@@ -17,6 +17,7 @@
     "art:contract": "tsx scripts/make-contract.ts",
     "art:import": "tsx scripts/import-art.ts",
     "art:status": "tsx scripts/import-art.ts --status",
+    "art:preview": "tsx tests/e2e/character.ts",
     "lint:content": "tsx scripts/lint-content.ts",
     "test": "vitest run",
     "test:e2e": "npm run build && tsx tests/e2e/full-game.ts && tsx tests/e2e/layouts.ts"

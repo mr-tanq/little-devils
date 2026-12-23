@@ -1,0 +1,55 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { io } from 'socket.io-client';
+import type { Ack, View } from '../../shared/types';
+
+export const socket = io({ autoConnect: true, reconnectionDelay: 400, reconnectionDelayMax: 2500 });
+export const store = { get(k: string) { try { return localStorage.getItem('ld:' + k); } catch { return mem.get(k) ?? null; } }, set(k: string, v: string) { mem.set(k, v); try { localStorage.setItem('ld:' + k, v); } catch { /* private mode */ } }, del(k: string) { mem.delete(k); try { localStorage.removeItem('ld:' + k); } catch { /* private mode */ } } };
+const mem = new Map<string, string>();
+export const send = (event: string, data: unknown = {}): Promise<Ack> => new Promise(done => {
+  const t = setTimeout(() => done({ ok: false, error: 'No answer from the game. Check your Wi-Fi and try again.', code: 'offline' }), 5000);
+  socket.emit(event, data, (a: Ack) => { clearTimeout(t); done(a); });
+});
+export const go = (p: string) => { history.pushState(null, '', p); dispatchEvent(new PopStateEvent('popstate')); };
+let offset = 0; export const serverNow = () => Date.now() + offset;
+export type Role = 'tv' | 'player' | 'host';
+export function useRoom(code: string, role: Role, token: string | null, on: boolean) {
+  const [view, setView] = useState<View | null>(null); const [online, setOnline] = useState(socket.connected); const [error, setError] = useState<{ text: string; code?: string } | null>(null); const phase = useRef('');
+  const attach = useCallback(async () => { if (!on) return; const a = await send('attach', { code, role, token: token ?? undefined }); if (!a.ok) setError({ text: a.error, code: a.code }); else setError(null); }, [code, role, token, on]);
+  useEffect(() => {
+    if (!on) return; const up = () => { setOnline(true); void attach(); }, down = () => setOnline(false);
+    const got = (v: View) => { if (v.code !== code) return; offset = v.serverNow - Date.now(); phase.current = v.phaseId; prune(v); setView(o => o && o.revision > v.revision ? o : v); }; const gone = (m: string) => { dropPhotos(); setView(null); setError({ text: m, code: 'gone' }); };
+    socket.on('connect', up); socket.on('disconnect', down); socket.on('view', got); socket.on('gone', gone); if (socket.connected) up();
+    return () => { socket.off('connect', up); socket.off('disconnect', down); socket.off('view', got); socket.off('gone', gone); };
+  }, [attach, code, on]);
+  const act = useCallback((type: string, extra: Record<string, unknown> = {}) => send('act', { code, type, phaseId: phase.current || undefined, actionId: Math.random().toString(36).slice(2) + Date.now().toString(36), ...extra }), [code]);
+  return { view, online, error, act, retry: attach };
+}
+export type Act = ReturnType<typeof useRoom>['act'];
+
+/** Seconds left, following the server clock. */
+export function useLeft(v: View, step = 200) {
+  const [, tick] = useState(0); useEffect(() => { if (!v.deadline || v.paused) return; const t = setInterval(() => tick(n => n + 1), step); return () => clearInterval(t); }, [v.phaseId, v.deadline, v.paused, step]);
+  const ms = v.paused ? v.pausedLeft ?? 0 : v.deadline ? Math.max(0, v.deadline - serverNow()) : 0; const total = v.deadline ? v.deadline - v.startedAt : 1; return { ms, s: Math.ceil(ms / 1000), part: Math.max(0, Math.min(1, ms / total)) };
+}
+export function useCalm() {
+  const mq = '(prefers-reduced-motion: reduce)'; const [sys, setSys] = useState(() => matchMedia(mq).matches); const [own, setOwn] = useState(() => store.get('calm') === '1');
+  useEffect(() => { const m = matchMedia(mq); const f = () => setSys(m.matches); if (m.addEventListener) m.addEventListener('change', f); else m.addListener(f); return () => { if (m.removeEventListener) m.removeEventListener('change', f); else m.removeListener(f); }; }, []);
+  const calm = sys || own; useEffect(() => { document.documentElement.classList.toggle('calm', calm); }, [calm]); return { calm, own, setOwn: (b: boolean) => { store.set('calm', b ? '1' : '0'); setOwn(b); } };
+}
+
+/** Photos travel separately from game updates, with the holder's token, and live only as object URLs. */
+const photos = new Map<string, { v: number; url: Promise<string | null> }>(); const urls = new Map<string, string>();
+const drop = (k: string) => { photos.delete(k); const u = urls.get(k); if (u) { URL.revokeObjectURL(u); urls.delete(k); } };
+/** Forget the picture of anyone who left or removed it. */
+const prune = (v: View) => { for (const k of [...photos.keys()]) { const [c, id] = k.split('/'); if (c === v.code && !v.players.some(p => p.id === id && p.photo)) drop(k); } };
+export const dropPhotos = () => { for (const k of [...photos.keys()]) drop(k); };
+export function usePhoto(code: string, id: string, v: number, token: string | null) {
+  const [url, setUrl] = useState<string | null>(null); const k = `${code}/${id}`;
+  useEffect(() => {
+    let live = true; if (!v || !token) { drop(k); setUrl(null); return; } let e = photos.get(k);
+    if (!e || e.v !== v) { drop(k); e = { v, url: fetch(`/api/photo/${code}/${id}`, { headers: { 'x-token': token }, cache: 'no-store' }).then(async r => { if (!r.ok) return null; const u = URL.createObjectURL(await r.blob()); if (photos.get(k)?.v !== v) { URL.revokeObjectURL(u); return null; } urls.set(k, u); return u; }).catch(() => { photos.delete(k); return null; }) }; photos.set(k, e); }
+    void e.url.then(u => { if (live) setUrl(u); }); return () => { live = false; };
+  }, [k, v, token, code, id]); return url;
+}
+export async function uploadPhoto(code: string, token: string, b: Blob): Promise<Ack> { try { const r = await fetch(`/api/photo/${code}`, { method: 'POST', headers: { 'x-token': token, 'x-consent': 'yes', 'Content-Type': b.type }, body: b }); return await r.json(); } catch { return { ok: false, error: 'The photo did not arrive. Try again.' }; } }
+export async function deletePhoto(code: string, token: string): Promise<Ack> { try { return await (await fetch(`/api/photo/${code}`, { method: 'DELETE', headers: { 'x-token': token } })).json(); } catch { return { ok: false, error: 'Could not reach the game.' }; } }

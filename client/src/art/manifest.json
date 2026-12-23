@@ -235,24 +235,24 @@
  ],
  "assets": {
   "c01-bramble/shell": {
-   "file": "characters/c01-bramble/shell.svg",
-   "final": false
+   "file": "characters/c01-bramble/shell.webp",
+   "final": true
   },
   "c01-bramble/face-idle": {
-   "file": "characters/c01-bramble/face-idle.svg",
-   "final": false
+   "file": "characters/c01-bramble/face-idle.webp",
+   "final": true
   },
   "c01-bramble/face-smug": {
-   "file": "characters/c01-bramble/face-smug.svg",
-   "final": false
+   "file": "characters/c01-bramble/face-smug.webp",
+   "final": true
   },
   "c01-bramble/face-sulk": {
-   "file": "characters/c01-bramble/face-sulk.svg",
-   "final": false
+   "file": "characters/c01-bramble/face-sulk.webp",
+   "final": true
   },
   "c01-bramble/face-shock": {
-   "file": "characters/c01-bramble/face-shock.svg",
-   "final": false
+   "file": "characters/c01-bramble/face-shock.webp",
+   "final": true
   },
   "c01-bramble/face-blink": {
    "file": "characters/c01-bramble/face-blink.svg",

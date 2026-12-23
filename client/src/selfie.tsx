@@ -1,0 +1,39 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Avatar } from '../../shared/types'; import { Figure } from './devil';
+export const CONSENT = 'Optional selfie. Your cropped photo is visible to players in this room and the shared TV until you leave or the room expires.';
+interface Pose { x: number; y: number; zoom: number; turn: number; flip: boolean }
+const START: Pose = { x: 0, y: 0, zoom: 1, turn: 0, flip: false }; const OUT = 256;
+/** Reads the picture on this phone only, shrinks it, and forgets the original. */
+async function open(f: Blob): Promise<HTMLCanvasElement> {
+  if (f.type && !f.type.startsWith('image/')) throw new Error('That file is not a picture.'); if (f.size > 30e6) throw new Error('That picture is very large. Try another one.');
+  const url = URL.createObjectURL(f); try { const i = new Image(); await new Promise((ok, no) => { i.onload = ok; i.onerror = () => no(new Error('This phone cannot open that picture. Try a JPEG or PNG.')); i.src = url; }); if (i.naturalWidth < 64 || i.naturalHeight < 64) throw new Error('That picture is too small.');
+    const k = Math.min(1, 1100 / Math.max(i.naturalWidth, i.naturalHeight)); const c = document.createElement('canvas'); c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k); c.getContext('2d')!.drawImage(i, 0, 0, c.width, c.height); return c; } finally { URL.revokeObjectURL(url); }
+}
+function paint(to: HTMLCanvasElement, src: HTMLCanvasElement, p: Pose) { const g = to.getContext('2d')!, n = to.width, k = n / Math.min(src.width, src.height) * p.zoom; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#24212E'; g.fillRect(0, 0, n, n); g.translate(n / 2 + p.x * n, n / 2 + p.y * n); g.rotate(p.turn * Math.PI / 180); g.scale(k * (p.flip ? -1 : 1), k); g.drawImage(src, -src.width / 2, -src.height / 2); }
+const blob = (c: HTMLCanvasElement, q: number) => new Promise<Blob | null>(ok => c.toBlob(ok, 'image/jpeg', q));
+async function encode(src: HTMLCanvasElement, p: Pose) { const c = document.createElement('canvas'); c.width = c.height = OUT; paint(c, src, p); for (const q of [.88, .75, .6, .45]) { const b = await blob(c, q); if (b && b.size <= 100 * 1024) return b; } throw new Error('This photo could not be made small enough.'); }
+
+export function Selfie({ avatar, onUse, onCartoon }: { avatar: Avatar; onUse: (b: Blob) => void; onCartoon: () => void }) {
+  const [src, setSrc] = useState<HTMLCanvasElement | null>(null); const [pose, setPose] = useState<Pose>(START); const [err, setErr] = useState(''); const [cam, setCam] = useState<MediaStream | null>(null); const [asking, setAsking] = useState(false); const view = useRef<HTMLCanvasElement>(null), video = useRef<HTMLVideoElement>(null), fingers = useRef(new Map<number, { x: number; y: number }>());
+  const live = typeof navigator.mediaDevices?.getUserMedia === 'function' && window.isSecureContext;
+  const stop = useCallback(() => setCam(c => { c?.getTracks().forEach(t => t.stop()); return null; }), []); const holder = useRef<MediaStream | null>(null); holder.current = cam; useEffect(() => () => { holder.current?.getTracks().forEach(t => t.stop()); }, []);
+  useEffect(() => { if (cam && video.current) { video.current.srcObject = cam; void video.current.play().catch(() => {}); } }, [cam]); useEffect(() => { if (view.current && src) paint(view.current, src, pose); });
+  const take = async (f?: Blob | null) => { if (!f) return; try { setSrc(await open(f)); setPose(START); setErr(''); } catch (e) { setErr((e as Error).message); } };
+  const camera = async () => { setErr(''); setAsking(true); try { setCam(await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 960 } }, audio: false })); } catch (e) { setErr((e as Error).name === 'NotAllowedError' ? 'The camera is blocked for this page. Choose a photo or use the cartoon face.' : 'No camera was found. Choose a photo or use the cartoon face.'); } setAsking(false); };
+  const snap = () => { const v = video.current; if (!v?.videoWidth) return; const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d')!.drawImage(v, 0, 0); stop(); setSrc(c); setPose({ ...START, flip: true }); };
+  const put = (n: Partial<Pose>) => setPose(p => { const q = { ...p, ...n }; const m = .5 * q.zoom + .3; return { ...q, zoom: Math.max(.6, Math.min(4, q.zoom)), x: Math.max(-m, Math.min(m, q.x)), y: Math.max(-m, Math.min(m, q.y)) }; });
+  const down = (e: React.PointerEvent) => { e.currentTarget.setPointerCapture(e.pointerId); fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); };
+  const move = (e: React.PointerEvent) => { const f = fingers.current, o = f.get(e.pointerId); if (!o) return; const now = { x: e.clientX, y: e.clientY }, w = view.current!.clientWidth; const other = [...f].find(([k]) => k !== e.pointerId)?.[1]; if (other) { const d = (a: { x: number; y: number }) => Math.hypot(a.x - other.x, a.y - other.y); put({ zoom: pose.zoom * d(now) / Math.max(1, d(o)) }); } else put({ x: pose.x + (now.x - o.x) / w, y: pose.y + (now.y - o.y) / w }); f.set(e.pointerId, now); };
+  const up = (e: React.PointerEvent) => { fingers.current.delete(e.pointerId); };
+  const pick = (cap: boolean, text: string, cls: string) => <label className={`btn big ${cls}`}>{text}<input type="file" accept="image/*" {...(cap ? { capture: 'user' as const } : {})} onChange={e => { void take(e.target.files?.[0]); e.target.value = ''; }} /></label>;
+  if (cam) return <section className="selfie"><h2>Hold still, or do not</h2><div className="stage"><Figure avatar={avatar} still face={<video ref={video} playsInline muted className="mirror" aria-label="Camera preview" />} /></div><button className="btn main big" onClick={snap}>Take the photo</button><button className="btn" onClick={stop}>Cancel</button></section>;
+  if (src) return <section className="selfie"><h2>Fit your face</h2>
+    <div className="stage grab" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}><Figure avatar={avatar} still face={<canvas ref={view} width={512} height={512} aria-label="Your photo inside the character" />} /></div>
+    <p className="hint">Drag to move. Pinch or use the slider to zoom.</p>
+    <div className="sliders"><label htmlFor="zoom">Zoom</label><input id="zoom" type="range" min=".6" max="4" step=".02" value={pose.zoom} onChange={e => put({ zoom: +e.target.value })} /><label htmlFor="turn">Turn</label><input id="turn" type="range" min="-180" max="180" step="1" value={pose.turn} onChange={e => put({ turn: +e.target.value })} /></div>
+    <div className="row"><button className="btn small" aria-pressed={pose.flip} onClick={() => put({ flip: !pose.flip })}>Mirror</button><button className="btn small" onClick={() => setPose(START)}>Reset</button><button className="btn small" onClick={() => setSrc(null)}>Other photo</button></div>
+    <p className="consent">{CONSENT}</p>{err && <p className="err" role="alert">{err}</p>}
+    <button className="btn main big" onClick={async () => { try { onUse(await encode(src, pose)); } catch (e) { setErr((e as Error).message); } }}>Share this photo with the room</button><button className="btn" onClick={onCartoon}>Use the cartoon face instead</button></section>;
+  return <section className="selfie"><h2>Put your face in it?</h2><div className="stage"><Figure avatar={avatar} mood="idle" /></div><p className="consent">{CONSENT}</p>{err && <p className="err" role="alert">{err}</p>}
+    {live ? <button className="btn main big" disabled={asking} onClick={camera}>{asking ? 'Waiting for the camera…' : 'Take a selfie'}</button> : pick(true, 'Take a selfie', 'main')}{pick(false, 'Choose a photo', '')}<button className="btn big" onClick={onCartoon}>Use the cartoon face</button></section>;
+}

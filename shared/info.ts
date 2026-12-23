@@ -19,5 +19,8 @@ export const POWER: Record<Power, { name: string; how: string; attack: boolean }
   mirror: { name: 'Mirror', how: 'Bounce one attack back on this question.', attack: false },
   double: { name: 'Double or Nothing', how: 'Double your points, or lose up to 300.', attack: false },
 };
-export const SHAPES = ['Imp', 'Brick', 'Bat', 'Toadstool', 'Ghoul', 'Egg', 'Cat', 'Candle', 'Moon', 'Spike'];
-export const COLORS = ['#e2432e', '#ffc247', '#7ed3a6', '#9a7be0', '#ff94a4', '#5b8def', '#f4822f', '#f7ebd3', '#b6d94c', '#4fc3d0'];
+/** The coloured disc behind each creature. */
+export const COLORS = [
+  { name: 'Lime', hex: '#C9EF78' }, { name: 'Coral', hex: '#F47B6B' }, { name: 'Lilac', hex: '#AD96E5' }, { name: 'Amber', hex: '#E4BA6D' }, { name: 'Teal', hex: '#6FBFB4' },
+  { name: 'Rose', hex: '#E08BAF' }, { name: 'Sky', hex: '#83B4E0' }, { name: 'Bone', hex: '#F3E7D2' }, { name: 'Rust', hex: '#C4693F' }, { name: 'Moss', hex: '#7F9A56' },
+];

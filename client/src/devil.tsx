@@ -1,0 +1,42 @@
+import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { COLORS } from '../../shared/info';
+import type { Avatar, Power, PublicPlayer } from '../../shared/types';
+import manifest from './art/manifest.json';
+import { usePhoto } from './net';
+
+const files = manifest.assets as Record<string, { file: string; final: boolean }>;
+export const art = (id: string): string | null => files[id] ? '/art/' + files[id].file : null;
+export const CREATURES = manifest.creatures;
+/** An optional layer that is still a stand-in would clash with finished artwork, so it is left out once the shell is final. */
+const extra = (c: string, part: string) => files[`${c}/shell`]?.final && !files[`${c}/${part}`]?.final ? null : art(`${c}/${part}`);
+export type Mood = 'idle' | 'think' | 'right' | 'wrong' | 'shock' | 'win' | 'iced';
+const FACE: Record<Mood, string> = { idle: 'idle', think: 'idle', right: 'smug', win: 'smug', wrong: 'sulk', shock: 'shock', iced: 'shock' };
+const FX: Partial<Record<Mood, string>> = { think: 'fx/dots', right: 'fx/stars', wrong: 'fx/sweat' };
+export const RoomCtx = createContext<{ code: string; token: string | null }>({ code: '', token: null });
+const pc = (n: number) => `${n * 100}%`;
+
+/** Layers: disc, back, face or photo, shell, power overlay, reaction. All placement comes from the manifest. */
+export function Figure({ avatar, mood = 'idle', photo, face, power, still, crown, label }: { avatar: Avatar; mood?: Mood; photo?: string | null; face?: ReactNode; power?: Power | null; still?: boolean; crown?: boolean; label?: string }) {
+  const c = CREATURES[avatar.creature] ?? CREATURES[0], a = c.aperture, side = 2 * Math.max(a.rx, a.ry); const [blink, setBlink] = useState(false); const canBlink = !still && !photo && !face && !!extra(c.id, 'face-blink') && FACE[mood] === 'idle';
+  useEffect(() => { if (!canBlink) return; let t = 0, u = 0; const go = () => { t = window.setTimeout(() => { setBlink(true); u = window.setTimeout(() => { setBlink(false); go(); }, 140); }, 2200 + Math.random() * 4200); }; go(); return () => { clearTimeout(t); clearTimeout(u); }; }, [canBlink]);
+  const grow = 1.03; const hole: CSSProperties = { left: pc(a.cx - a.rx * grow), top: pc(a.cy - a.ry * grow), width: pc(a.rx * 2 * grow), height: pc(a.ry * 2 * grow), transform: `rotate(${a.rot}deg)` };
+  const inner: CSSProperties = { width: pc(side / (a.rx * 2 * grow)), height: pc(side / (a.ry * 2 * grow)), left: pc(.5 - side / (a.rx * 4 * grow)), top: pc(.5 - side / (a.ry * 4 * grow)), transform: `rotate(${-a.rot}deg)` };
+  const back = extra(c.id, 'back'), fx = FX[mood];
+  return <div className={`devil m-${mood}${still ? ' still' : ''}`} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+    <div className="disc" style={{ background: COLORS[avatar.color]?.hex }} />
+    <div className="rig">
+      {back && <img className="lay back" src={back} alt="" style={{ transformOrigin: `${pc(c.tail[0])} ${pc(c.tail[1])}` }} />}
+      <div className="hole" style={hole}><div className="in" style={inner}>{face ?? <img src={photo ?? art(`${c.id}/face-${blink ? 'blink' : FACE[mood]}`)!} alt="" draggable={false} />}</div></div>
+      <img className="lay" src={art(`${c.id}/shell`)!} alt="" draggable={false} />
+      {power && <img className={`lay pow p-${power}`} src={art(`power/${power}/overlay`)!} alt="" />}
+      {fx && <img className="fx" src={art(fx)!} alt="" style={{ left: pc(c.fx[0]), top: pc(c.fx[1]) }} />}
+      {crown && <img className="crown" src={art('fx/crown')!} alt="" />}
+    </div>
+  </div>;
+}
+export function Devil({ p, ...rest }: { p: PublicPlayer } & Omit<Parameters<typeof Figure>[0], 'avatar' | 'photo'>) { const r = useContext(RoomCtx); const photo = usePhoto(r.code, p.id, p.photo, r.token); return <Figure avatar={p.avatar} photo={photo} {...rest} />; }
+export function Wordmark() { const f = art('logo/wordmark'); if (f) return <img className="wordmark" src={f} alt="Little Devils" />;
+  const w = (s: string, k: number) => <span className="wl">{[...s].map((c, i) => <i key={i} style={{ transform: `rotate(${[-4, 3, -2, 5, -3, 2][(i + k) % 6]}deg) translateY(${[0, 5, -3, 3, -4, 2][(i * 2 + k) % 6] / 100}em)` }}>{c}</i>)}</span>;
+  return <h1 className="wordmark text" aria-label="Little Devils"><span aria-hidden="true">{w('Little', 0)}{w('Devils', 3)}</span></h1>; }
+export const PowerIcon = ({ p }: { p: Power }) => <img className="picon" src={art(`power/${p}/icon`)!} alt="" />;
+export const Mark = ({ i }: { i: number }) => <span className="mark" aria-hidden="true"><svg viewBox="0 0 40 40">{[<path key="a" d="M20 5l16 29H4z" />, <circle key="b" cx="20" cy="20" r="15" />, <path key="c" d="M6 6h28v28H6z" />, <path key="d" d="M20 2l18 18-18 18L2 20z" />][i % 4]}<text x="20" y={i % 4 === 0 ? 30 : 26} textAnchor="middle">{'ABCDEFGHIJKL'[i]}</text></svg></span>;

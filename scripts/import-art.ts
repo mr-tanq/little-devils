@@ -23,6 +23,11 @@ for (const a of ASSETS) {
     if (Math.abs(w / h - a.w / a.h) > .01) errs.push(`shape is ${w} x ${h}, expected ${a.w} x ${a.h}`);
     else if (w < a.w && !src.endsWith('.svg')) errs.push(`too small: ${w} x ${h}, expected ${a.w} x ${a.h}`);
     for (let i = 0; i < data.length; i += 4) if (data[i] > 215 && data[i + 1] < 70 && data[i + 2] > 215) data[i + 3] = 0; // flat magenta becomes a hole
+    if (a.alpha === 'required') { // the key colour also bleeds a few pixels into the ink around a hole: take the pink out of that rim
+      const near = new Uint8Array(w * h); const R = Math.round(w * .006);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (data[(y * w + x) * 4 + 3] < 128 && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([p, q]) => x + p >= 0 && x + p < w && y + q >= 0 && y + q < h && data[((y + q) * w + x + p) * 4 + 3] >= 128)) for (let q = -R; q <= R; q++) for (let p = -R; p <= R; p++) if (x + p >= 0 && x + p < w && y + q >= 0 && y + q < h) near[(y + q) * w + x + p] = 1;
+      for (let i = 0; i < near.length; i++) if (near[i]) { const k = i * 4, r = data[k], g = data[k + 1], b = data[k + 2]; if (r > g * 1.7 && b > g * 1.7 && b > r * .72 && Math.min(r, b) - g > 28) { data[k] = Math.min(r, g + 14); data[k + 2] = Math.min(b, g + 14); } }
+    }
     const alpha = (x: number, y: number) => data[(Math.min(h - 1, Math.max(0, Math.round(y * h))) * w + Math.min(w - 1, Math.max(0, Math.round(x * w)))) * 4 + 3];
     let clear = 0; for (let i = 3; i < data.length; i += 4) if (data[i] < 20) clear++;
     if (a.alpha === 'required' && clear < w * h * .02) errs.push('no transparent background');

@@ -17,8 +17,8 @@ export type Power = 'ice' | 'wobble' | 'thief' | 'mirror' | 'double';
 export type Phase = 'LOBBY' | 'COUNTDOWN' | 'INTRO' | 'POWER_SELECT' | 'READ' | 'OBSERVE' | 'QUESTION' | 'BLUFF_WRITE' | 'BLUFF_VOTE' | 'LOCKED' | 'REVEAL' | 'INTERMISSION' | 'FINAL_WAGER' | 'FINAL_QUESTION' | 'FINAL_REVEAL' | 'PODIUM';
 export type Length = 'quick' | 'classic' | 'full';
 export interface Settings { length: Length; difficulty: 'mixed' | 'easy' | 'hard'; powers: boolean; pictures: boolean; pace: 'brisk' | 'party' }
-export interface Avatar { shape: number; color: number; eyes: number }
-export interface PublicPlayer { id: string; name: string; avatar: Avatar; score: number; rank: number; ready: boolean; connected: boolean; answered: boolean; streak: number }
+export interface Avatar { creature: number; color: number }
+export interface PublicPlayer { id: string; name: string; avatar: Avatar; photo: number; score: number; rank: number; ready: boolean; connected: boolean; answered: boolean; streak: number }
 export interface Attack { by: string; target: string; power: 'ice' | 'wobble' | 'thief'; reflected: boolean; negated: boolean }
 export interface Award { playerId: string; title: string; detail: string }
 /** Only sent once answers have closed. */
@@ -41,7 +41,7 @@ export interface View {
   number: number; total: number;
   question?: { mechanic: Mechanic; category: Category; prompt: string; options?: Option[]; unit?: string; range?: [number, number]; ends?: [string, string]; imageUrl?: string; stage?: number; variant?: string; powers: boolean };
   finalCategory?: Category; attacks?: Attack[]; reveal?: Reveal; awards?: Award[]; skipped?: boolean;
-  me?: { id: string; name: string; avatar: Avatar; score: number; ready: boolean; inventory: Power[]; streak: number; locked: boolean; submission?: unknown; draftHint?: string; ownOptionId?: string; power?: { power: Power; target?: string } | 'skip'; targets?: { id: string; ok: boolean; why?: string }[]; effect?: { power: 'ice' | 'wobble'; until: number; cracks: number; by: string }; maxWager?: number };
+  me?: { id: string; name: string; avatar: Avatar; photo: number; score: number; ready: boolean; inventory: Power[]; streak: number; locked: boolean; submission?: unknown; draftHint?: string; ownOptionId?: string; power?: { power: Power; target?: string } | 'skip'; targets?: { id: string; ok: boolean; why?: string }[]; effect?: { power: 'ice' | 'wobble'; until: number; cracks: number; by: string }; maxWager?: number };
   isHost?: boolean;
 }
 export type Ack = { ok: true; [k: string]: unknown } | { ok: false; error: string; code?: string };
