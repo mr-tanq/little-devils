@@ -131,3 +131,12 @@
 .lead.dare{display:flex;align-items:center;justify-content:center;color:var(--gold);font-weight:700}.lead.dare img{width:6rem;margin-right:1.8rem;transform:rotate(-8deg)}
 .strip.told .devil{width:14.6rem}.strip.told.n9 .devil,.strip.told.n10 .devil{width:13rem}.strip.told small{white-space:nowrap}.strip.told.n9 small,.strip.told.n10 small{font-size:2rem}
 .chaos.polite .mc{left:50%;right:auto;top:34rem;width:42rem;margin-left:-21rem}.chaos.polite .mc img{transform:none}.chaos.polite .mc p{display:none}
+
+/* ---- read from the sofa: 43 inches, two and a half metres away ---- */
+.strip{bottom:2rem;height:25.5rem}.seat .devil{width:19rem}.seat b{font-size:3.4rem;line-height:1.1}.seat small{font-size:3.4rem;line-height:1.15;min-height:3.9rem}.seat .tick svg{width:3.8rem;height:3.8rem}.strip.told .devil{width:17.4rem}.strip.told small{padding:0 1.2rem;border-radius:.8rem}
+.strip.n7 b,.strip.n8 b{font-size:2.9rem}.strip.n7 small,.strip.n8 small{font-size:2.8rem}.strip.n7 .devil,.strip.n8 .devil{width:17.6rem}.strip.n9 b,.strip.n10 b{font-size:2.4rem}.strip.n9 small,.strip.n10 small,.strip.told.n9 small,.strip.told.n10 small{font-size:2.3rem;padding:0 .6rem}.strip.n9 .devil,.strip.n10 .devil{width:15.6rem}
+.strip.told .plus{background:var(--gold);color:var(--ink);animation:cheer .5s cubic-bezier(.2,.8,.3,1.2) both}.strip.told .some{background:rgba(19,18,24,.82);color:var(--gold);animation:pop .3s both}.strip.told .bad{animation:sulk .45s linear both}@keyframes cheer{from{transform:scale(.5)}55%{transform:scale(1.22)}to{transform:none}}@keyframes sulk{0%,100%{transform:none}20%,60%{transform:translateX(-.7rem)}40%,80%{transform:translateX(.7rem)}}.settled.told small{animation:none!important}
+.nm,.taker b{font-size:3.3rem}.star .nm{font-size:5rem}.tags,.pw{font-size:3.6rem}.tags .picon,.pw .picon{width:5rem;height:5rem}
+/* the attack: the stage leans in, the lamp shivers, and whoever got away with it enjoys the view */
+.tense .floor{transform-origin:50% 82%;animation:lean 1.5s cubic-bezier(.3,0,.6,1) both}@keyframes lean{to{transform:scale(1.045)}}.tense .lamp{animation:shiver .16s linear infinite alternate}@keyframes shiver{from{opacity:.42}to{opacity:.62}}.gloat{animation:gloat .34s ease-in-out .5s 4 alternate both}@keyframes gloat{from{transform:none}to{transform:translateY(-.55em) scale(1.03,.98)}}.settled .floor,.settled .lamp,.settled .gloat,.calm .floor,.calm .lamp,.calm .gloat{animation:none}
+.actor .nm{margin:0 -.5rem}.actor.star .nm{margin:0 -3rem}

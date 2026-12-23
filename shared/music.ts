@@ -13,13 +13,25 @@ export const TRACKS = {
 } satisfies Record<string, Track>;
 export type Song = keyof typeof TRACKS;
 const SLY = ['fake', 'who', 'read'];
-/** What plays now, and from which moment of the phase. A low bed while people think, nothing at all from "locked in" to the end of a reveal, and the finale once the winner has had the fanfare. */
-export function score(v: View): { song: Song; at: number } | null {
+/** The Last Bargain has its own track, from its curtain to the winner. */
+const last = (v: View) => v.phase.startsWith('FINAL') || v.block?.name === 'The Last Bargain';
+export interface Step { at: number; song: Song; /** How far the music steps forward: 1 is the full bed. */ level: number }
+/** The score of a phase: which track plays and how strongly, from which moment. There is always music. It leans back under words and results, and holds its breath for well under a second just before a verdict. */
+export function score(v: View): Step[] {
+  const bed: Song = last(v) ? 'final' : SLY.includes(v.question?.mechanic ?? '') ? 'bluff' : 'thinking'; const b = beats(v), t = (n: string) => b.find(x => x.name === n)?.at ?? 0; const on = (level: number, song: Song = bed, at = 0): Step => ({ at, song, level });
   switch (v.phase) {
-    case 'LOBBY': return { song: 'lobby', at: 0 }; case 'INTERMISSION': return { song: 'intermission', at: 0 }; case 'FINAL_WAGER': case 'FINAL_QUESTION': return { song: 'final', at: 0 };
-    case 'DEAL': case 'POWER_SELECT': case 'ATTACK': case 'READ': case 'OBSERVE': case 'QUESTION': case 'BLUFF_WRITE': case 'BLUFF_VOTE': return { song: SLY.includes(v.question?.mechanic ?? '') ? 'bluff' : 'thinking', at: 0 };
-    case 'PODIUM': return { song: 'victory', at: (beats(v).find(b => b.name === 'first')?.at ?? 0) + 2900 }; default: return null;
+    case 'LOBBY': return [on(1, 'lobby')]; case 'COUNTDOWN': return [on(.8, 'lobby')];
+    case 'INTRO': return [on(.6), on(.85, bed, t('name'))]; case 'INTERMISSION': return [on(1, 'intermission')];
+    case 'ATTACK': return [on(.6), on(.9, bed, t(v.attacks?.length ? 'hit' : 'after'))];
+    case 'LOCKED': return [on(.75)];
+    case 'REVEAL': case 'FINAL_REVEAL': { const verdict = t('verdict'), hush = Math.max(0, verdict - 650); return [on(.7), on(.2, bed, hush), on(.75, bed, verdict + 60), on(.95, bed, t('points') + 900)]; }
+    /* the bet: it creeps closer while everybody hesitates */
+    case 'FINAL_WAGER': { const len = v.deadline ? v.deadline - v.startedAt : 0; return [on(.7), on(.85, bed, Math.round(len * .35)), on(1, bed, Math.round(len * .7))]; }
+    case 'PODIUM': { const first = t('first'); return [on(.6, 'final'), on(.2, 'final', Math.max(0, first - 600)), on(.55, 'final', first + 150), on(1, 'victory', first + 2700)]; }
+    default: return [on(1)];
   }
 }
+/** The step that counts at this moment of the phase. */
+export const stepAt = (s: Step[], ms: number) => { let i = 0; while (i + 1 < s.length && s[i + 1].at <= ms) i++; return i; };
 /** What to have ready before its scene starts. */
-export const upNext = (v: View): Song | null => v.phase === 'FINAL_REVEAL' ? 'victory' : v.phase === 'COUNTDOWN' || v.phase === 'INTRO' ? (v.block?.name === 'The Last Bargain' ? 'final' : 'thinking') : null;
+export const upNext = (v: View): Song | null => v.phase === 'FINAL_REVEAL' || v.phase === 'PODIUM' ? 'victory' : v.phase === 'COUNTDOWN' ? 'thinking' : v.phase === 'INTERMISSION' && v.number >= v.total - 1 ? 'final' : null;
