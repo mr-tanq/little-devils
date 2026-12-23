@@ -75,7 +75,7 @@ A group can add characters of its own. This repository is public, so their drawi
 
 - `scripts/roster-faces.py` lines up the supplied heads with the bodies; `scripts/roster-pack.ts` seals the result with AES-256-GCM.
 - The server needs `ROSTER_KEY` (64 hexadecimal characters) and `ROSTER_WORD` (5 or more characters) in its environment. Without them, nothing changes in the game.
-- In the lobby, five quick taps on the logo at the bottom of the phone ask for the word. One right answer opens the characters for that room only. Drawings then travel like photos: with a room token, never cached.
+- In the lobby, five quick taps on your own character (or on the logo below it) ask for the word. One right answer opens the characters for that room only. Drawings then travel like photos: with a room token, never cached.
 - The word is limited to a few guesses a minute. Anyone who is in an opened room can see the drawings, and can of course take a screenshot.
 
 ## Play from a website
