@@ -45,8 +45,17 @@ npm run art:import      check and import files from art-source/
 npm run art:preview -- "The Devil" selfie.jpg
 ```
 
-## Hosting it online
-Not deployed anywhere. It would need one always-on Node process with WebSocket support behind HTTPS: `npm ci && npm run build`, then `npm start`, with `PORT` set and `TRUST_PROXY=1` behind a proxy. Run **one instance only**, because rooms live in memory. Serverless hosts will not work. There is no database and no outside service; playing at home costs nothing.
+## Play from a website
+No computer needed on the night: the TV and the phones all open the same address.
+
+1. Sign in at [render.com](https://render.com) with GitHub.
+2. Open [this link](https://render.com/deploy?repo=https://github.com/mr-tanq/little-devils) and confirm. [render.yaml](render.yaml) holds the settings, including the free plan.
+3. When it says **Live**, open the `onrender.com` address on the TV and choose **Host a game**.
+
+Or choose **New > Web Service**, paste the repository address and enter: build `npm ci --include=dev && npm run build`, start `npm start`, instance type **Free**.
+
+- The free plan sleeps after 15 quiet minutes and takes about a minute to wake. Open rooms keep it awake; a room is lost if it sleeps or redeploys. Do not deploy during a party.
+- Any other host works if it runs one always-on Node process with WebSockets behind HTTPS. Set `TRUST_PROXY=1` there. Run **one instance only**, because rooms live in memory.
 
 ## Tests
 | Command | Covers |

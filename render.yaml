@@ -1,0 +1,15 @@
+# One free, always-the-same address for the TV and the phones. See "Play from a website" in README.md.
+services:
+  - type: web
+    name: little-devils
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    autoDeploy: false
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"

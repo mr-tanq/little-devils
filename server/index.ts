@@ -22,7 +22,7 @@ export const limiter = (max: number, ms: number) => { const m = new Map<string, 
 export interface Options { port?: number; host?: string; dev?: boolean; speed?: number; seed?: number; ttl?: number; quiet?: boolean; createLimit?: number }
 export async function startServer(o: Options = {}) {
   const rooms = new Map<string, Room>(); const app = express(); const http = createServer(app); app.disable('x-powered-by');
-  const proxied = process.env.TRUST_PROXY === '1'; if (proxied) app.set('trust proxy', 1);
+  const proxied = process.env.TRUST_PROXY === '1' || !!process.env.RENDER; if (proxied) app.set('trust proxy', 1);
   const ipOf = (h: Record<string, unknown>, addr?: string) => proxied && typeof h['x-forwarded-for'] === 'string' ? h['x-forwarded-for'].split(',').at(-1)!.trim() : addr ?? '?';
   const mayCreate = limiter(o.createLimit ?? 20, 600e3), mayMiss = limiter(30, 60e3), mayUpload = limiter(40, 60e3);
   const sameOrigin = (h: Record<string, unknown>) => { const g = h.origin; if (!g) return true; try { return new URL(String(g)).host === String(proxied && h['x-forwarded-host'] || h.host); } catch { return false; } };
