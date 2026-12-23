@@ -27,6 +27,7 @@ export function addBots(room: Room, speed = 1) {
   const bots = ['Turnip', 'Pickle', 'Noodle', 'Waffle', 'Biscuit', 'Sprout'].map((n, i) => { const id = (room.join(n, { creature: i, color: [1, 4, 3, 2, 6, 0][i] }) as unknown as { playerId: string }).playerId; room.act(id, 'ready', {}); return id; });
   let last = '', prey = ''; const any = <T>(a: T[]) => a[Math.floor(Math.random() * a.length)];
   return () => {
+    if (room.phase === 'PODIUM') { const ids = room.view('tv').again!.ids; if (ids.some(i => !bots.includes(i))) for (const b of bots) if (!ids.includes(b) && room.players.has(b)) queueMicrotask(() => { if (room.phase === 'PODIUM') room.act(b, 'again', {}); }); }
     if (room.phaseId === last) return; const id = last = room.phaseId;
     if (room.phase === 'LOBBY') { for (const b of bots) if (room.players.has(b)) queueMicrotask(() => room.act(b, 'ready', {})); return; }
     if (room.phase === 'POWER_SELECT') prey = any([...room.players.keys()]); if (!['POWER_SELECT', 'QUESTION', 'BLUFF_WRITE', 'BLUFF_VOTE', 'FINAL_WAGER', 'FINAL_QUESTION'].includes(room.phase)) return;

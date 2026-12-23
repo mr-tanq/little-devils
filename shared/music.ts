@@ -1,7 +1,7 @@
 import { beats } from './beats';
 import type { View } from './types';
 /** The soundtrack: the owner's own Suno recordings, in client/public/music. A missing file is simply silence, or the old synthesised tune in the lobby. The first type the TV can play is used. */
-export interface Track { file: string; types: readonly string[]; gain: number; loop?: readonly [number, number] }
+export interface Track { file: string; types: readonly string[]; gain: number; loop?: readonly [number, number]; /** What plays when this one is over. */ then?: 'lobby' }
 const both = ['ogg', 'mp3'] as const;
 export const TRACKS = {
   /* The Cursed Swan */ lobby: { file: 'lobby', types: ['mp3'], gain: .62, loop: [3.83, 92.8275] },
@@ -9,7 +9,7 @@ export const TRACKS = {
   /* Beautiful Little Lies */ bluff: { file: 'bluff', types: both, gain: .66, loop: [0, 59.975] },
   /* The Last Bargain */ final: { file: 'final', types: both, gain: .72, loop: [0, 46.5] },
   /* Intermission in Hell */ intermission: { file: 'intermission', types: both, gain: .8, loop: [0, 58.47] },
-  /* Devil of the Night */ victory: { file: 'victory', types: both, gain: 1 },
+  /* Devil of the Night */ victory: { file: 'victory', types: both, gain: 1, then: 'lobby' },
 } satisfies Record<string, Track>;
 export type Song = keyof typeof TRACKS;
 const SLY = ['fake', 'who', 'read'];

@@ -63,7 +63,7 @@ export async function startServer(o: Options = {}) {
   const io = new Server(http, { maxHttpBufferSize: 8192, allowRequest: (q, cb) => cb(null, sameOrigin(q.headers)), pingInterval: 5000, pingTimeout: 6000 });
   interface Seat { room: Room; role: 'tv' | 'player' | 'host'; pid?: string; host: boolean }
   const seats = new Map<Socket, Seat>(); const queued = new Set<Room>();
-  const push = (room: Room) => { if (queued.has(room)) return; queued.add(room); setImmediate(() => { queued.delete(room); for (const [s, seat] of seats) if (seat.room === room) { if (seat.pid && !room.players.has(seat.pid)) { seats.delete(s); s.emit('gone', 'You have left this room.'); } else s.emit('view', { ...room.view(seat.role, seat.pid), isHost: seat.host || undefined }); } }); };
+  const push = (room: Room) => { if (queued.has(room)) return; queued.add(room); setImmediate(() => { queued.delete(room); for (const [s, seat] of seats) if (seat.room === room) { if (seat.pid && (!room.players.has(seat.pid) || room.hasQuit(seat.pid))) { seats.delete(s); s.emit('gone', 'You have left this room.'); } else s.emit('view', { ...room.view(seat.role, seat.pid), isHost: seat.host || undefined }); } }); };
   const close = (room: Room, why: string) => { room.dispose(); rooms.delete(room.code); for (const [s, seat] of seats) if (seat.room === room) { seats.delete(s); s.emit('gone', why); } };
   const sweep = () => { for (const r of rooms.values()) if (Date.now() - r.lastActivity > (o.ttl ?? TTL)) close(r, 'This room has expired.'); }; const sweeper = setInterval(sweep, Math.min(60e3, o.ttl ?? TTL)); sweeper.unref();
 

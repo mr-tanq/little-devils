@@ -21,7 +21,7 @@ export interface Settings { length: Length; difficulty: 'mixed' | 'easy' | 'hard
 export interface Avatar { creature: number; color: number; secret?: string }
 /** A finished portrait: one body, and a square (left, top, side) where the face of the moment goes. Fractions of the drawing. */
 export interface Portrait { id: string; name: string; face: [number, number, number]; fx: [number, number] }
-export interface PublicPlayer { id: string; name: string; avatar: Avatar; photo: number; score: number; rank: number; ready: boolean; connected: boolean; answered: boolean; streak: number; /** Place in the queue of accepted answers. Says nothing about being right. */ place?: number }
+export interface PublicPlayer { id: string; name: string; avatar: Avatar; photo: number; score: number; rank: number; ready: boolean; connected: boolean; answered: boolean; streak: number }
 export interface Attack { by: string; target: string; power: 'ice' | 'wobble' | 'smoke' | 'thief' | 'voodoo'; reflected: boolean }
 /** A power somebody plays on themselves. */
 export interface Cast { by: string; power: 'mirror' | 'double' | 'luck' }
@@ -38,7 +38,7 @@ export interface Reveal {
   /** What the question itself paid. */
   points: Record<string, number>;
   /** Order in which answers were accepted, and rank among the right (or closest) ones. */
-  places: Record<string, number>; rightRank?: Record<string, number>;
+  /** Who was first, second and so on among the right answers. */ rightRank?: Record<string, number>;
   counts?: Record<string, number>; winners?: string[];
   fakes?: { id: string; text: string; authors: string[]; voters: string[]; truth: boolean }[];
   thefts?: { by: string; from: string; amount: number }[];
@@ -47,6 +47,7 @@ export interface Reveal {
 }
 export interface View {
   code: string; revision: number; phaseId: string; phase: Phase; serverNow: number; startedAt: number; deadline: number | null; paused: boolean; pausedLeft?: number;
+  /** On the podium: who wants another round, and how many are still here. */ again?: { ids: string[]; of: number };
   /** Only in a room that knows the secret word. */ roster?: Portrait[];
   settings: Settings; players: PublicPlayer[]; minPlayers: number; maxPlayers: number; minutes: Record<Length, number>;
   block?: { name: string; blurb: string; index: number; count: number; art: number };

@@ -34,11 +34,18 @@ export class Room {
   /** The private characters, once somebody here has said the secret word. */ roster: Portrait[] | null = null;
   openRoster(list: Portrait[]) { if (!this.roster) { this.roster = list; this.bump(); } }
 
+  /** The podium: who tapped "Play again", and who went home. Those who quit stay on the podium until the next game. */
+  private again = new Set<string>(); private quit = new Set<string>();
+  private staying() { return [...this.players.values()].filter(p => p.connected && !this.quit.has(p.id)); }
+  hasQuit(id: string) { return this.quit.has(id); }
+  private maybeAgain() { if (this.phase !== 'PODIUM') return; const here = this.staying(); if (here.length >= MIN && here.every(p => this.again.has(p.id))) { this.toLobby(); this.start(); } }
+
   // ---- players -------------------------------------------------------------
   join(name: unknown, avatar: Avatar): Ack {
     if (this.phase !== 'LOBBY' && this.phase !== 'PODIUM') return fail('This game has already started. You can join the next one.', 'underway');
     const n = typeof name === 'string' ? name.normalize('NFC').replace(/[\p{C}<>]/gu, '').replace(/\s+/g, ' ').trim() : '';
     if ([...n].length < 2 || [...n].length > 20) return fail('Nicknames need 2 to 20 characters.', 'name');
+    for (const o of [...this.players.values()]) if (this.quit.has(o.id) && o.name.toLowerCase() === n.toLowerCase()) this.remove(o.id);
     if ([...this.players.values()].some(p => p.name.toLowerCase() === n.toLowerCase())) return fail('Somebody already took that nickname.', 'name');
     if (this.players.size >= MAX) return fail('This room is full. Ten devils is the limit.', 'full');
     const p: Player = { id: this.id(6), name: n, avatar, token: this.id(32), score: 0, ready: false, connected: true, lostAt: 0, inventory: [], streak: 0, best: 0, fooled: 0, truths: 0, stolen: 0, firsts: 0, photo: null, photoV: 0 };
@@ -47,14 +54,14 @@ export class Room {
   byToken(t: unknown) { return typeof t === 'string' ? [...this.players.values()].find(p => p.token === t) : undefined; }
   connected(id: string, on: boolean) {
     const p = this.players.get(id); if (!p || p.connected === on) return; p.connected = on; p.lostAt = on ? 0 : this.clock.now(); this.bump();
-    if (!on) this.maybeClose();
+    if (!on) { this.maybeClose(); this.maybeAgain(); }
   }
   setPhoto(id: string, buf: Buffer | null): Ack {
     const p = this.players.get(id); if (!p) return fail('You are not in this room.');
     if (buf && this.phase !== 'LOBBY') return fail('Photos can only be added in the lobby.');
     p.photo?.fill(0); p.photo = buf; p.photoV = buf ? ++this.seq : 0; this.bump(); return OK;
   }
-  remove(id: string) { const p = this.players.get(id); if (!p) return; p.photo?.fill(0); p.photo = null; this.players.delete(id); this.subs.delete(id); this.fakes.delete(id); this.wagers.delete(id); this.queue = this.queue.filter(x => x !== id); this.bump(); this.maybeClose(); }
+  remove(id: string) { const p = this.players.get(id); if (!p) return; p.photo?.fill(0); p.photo = null; this.players.delete(id); this.quit.delete(id); this.again.delete(id); this.subs.delete(id); this.fakes.delete(id); this.wagers.delete(id); this.queue = this.queue.filter(x => x !== id); this.bump(); this.maybeClose(); }
   dispose() { this.closed = true; this.stop(); for (const p of this.players.values()) { p.photo?.fill(0); p.photo = null; } this.players.clear(); this.assets.clear(); }
 
   // ---- host ----------------------------------------------------------------
@@ -68,7 +75,7 @@ export class Room {
       this.startedAt += gone; this.deadline! += gone; for (const l of this.effects.values()) for (const e of l) e.until += gone; const left = this.paused.left; this.paused = null; this.arm(left); this.mysteryTimers(); this.effectTimer(); this.bump(); this.maybeClose(); return OK;
     }
     if (type === 'kick') { const p = this.players.get(a.playerId ?? ''); if (!p) return fail('That player is not here.'); if (!['LOBBY', 'INTERMISSION', 'PODIUM'].includes(this.phase)) return fail('Players can only be removed between rounds.'); if (this.phase === 'INTERMISSION' && p.connected) return fail('Only players who left can be removed during a game.'); this.remove(p.id); return OK; }
-    if (type === 'end') { if (this.phase === 'LOBBY') return fail('No game is running.'); this.paused = null; this.pending = null; this.enter('PODIUM', null); return OK; }
+    if (type === 'end') { this.again.clear(); if (this.phase === 'LOBBY') return fail('No game is running.'); this.paused = null; this.pending = null; this.enter('PODIUM', null); return OK; }
     if (type === 'replay') { if (this.phase !== 'PODIUM') return fail('Finish this game first.'); this.toLobby(); return this.start(); }
     if (type === 'lobby') { if (this.phase !== 'PODIUM') return fail('Finish this game first.'); this.toLobby(); return OK; }
     if (type === 'skip') {
@@ -84,7 +91,7 @@ export class Room {
     }
     return fail('Unknown action.');
   }
-  private toLobby() { this.stop(); this.reset(); this.phase = 'LOBBY'; this.phaseId = `p${++this.seq}`; this.deadline = null; this.paused = null; for (const p of this.players.values()) p.ready = false; this.bump(); }
+  private toLobby() { for (const id of this.quit) this.players.delete(id); this.quit.clear(); this.again.clear(); this.stop(); this.reset(); this.phase = 'LOBBY'; this.phaseId = `p${++this.seq}`; this.deadline = null; this.paused = null; for (const p of this.players.values()) p.ready = false; this.bump(); }
   /** Pretend players may peek. Real rooms never answer this. */
   rehearsalAnswer(): unknown { if (!this.rehearsal || !this.q) return undefined; return this.q.mechanic === 'order' ? this.q.liveOrder!.map(o => o.id) : this.q.mechanic === 'fake' ? this.options.find(o => o.truth)?.id : this.q.liveCorrect; }
   private standing = new Map<string, number>();
@@ -194,7 +201,8 @@ export class Room {
     const p = this.players.get(pid); if (!p) return fail('You are no longer in this room.', 'gone'); this.lastActivity = this.clock.now();
     if (type === 'ready') { if (this.phase !== 'LOBBY') return fail('The game has already started.'); p.ready = a.value !== false; this.bump(); return OK; }
     if (type === 'avatar') { if (this.phase !== 'LOBBY') return fail('Characters can only be changed in the lobby.'); const s = a.avatar?.secret; if (s && !this.roster?.some(c => c.id === s)) return fail('That character is not here.'); if (s && [...this.players.values()].some(o => o !== p && o.avatar.secret === s)) return fail('Somebody is already wearing that one.', 'taken'); if (a.avatar) p.avatar = a.avatar; this.bump(); return OK; }
-    if (type === 'leave') { this.remove(pid); return OK; }
+    if (type === 'leave') { if (this.phase === 'PODIUM') { this.quit.add(pid); this.again.delete(pid); p.token = this.id(32); p.connected = false; p.lostAt = this.clock.now(); this.bump(); this.maybeAgain(); } else this.remove(pid); return OK; }
+    if (type === 'again') { if (this.phase !== 'PODIUM') return fail('The next game has already started.', 'stale'); if (a.value === false) this.again.delete(pid); else this.again.add(pid); this.bump(); this.maybeAgain(); return OK; }
     if (a.phaseId !== this.phaseId) return fail('Too late, that round has closed.', 'stale');
     if (this.paused) return fail('The game is paused.');
     const now = this.clock.now(); if (this.deadline && now > this.deadline) return fail('Time is up.', 'stale');
@@ -241,7 +249,7 @@ export class Room {
   private pending: { total: Map<string, number>; correct: Set<string> } | null = null;
   private score() {
     const q = this.q!; const before = new Map([...this.players.values()].map(p => [p.id, p.score])); const base = new Map<string, number>(); const right = new Set<string>();
-    const r: Reveal = { deltas: {}, points: {}, places: Object.fromEntries(this.queue.map((id, i) => [id, i + 1])), explanation: q.explanation || undefined, answers: {} }; const subs = this.queue.filter(id => this.players.has(id) && this.subs.has(id)).map(id => [id, this.subs.get(id)!] as const); const label = (id: string) => q.liveOptions?.find(o => o.id === id)?.text;
+    const r: Reveal = { deltas: {}, points: {}, explanation: q.explanation || undefined, answers: {} }; const subs = this.queue.filter(id => this.players.has(id) && this.subs.has(id)).map(id => [id, this.subs.get(id)!] as const); const label = (id: string) => q.liveOptions?.find(o => o.id === id)?.text;
     if (this.isFinal()) { r.correctId = q.liveCorrect; r.wagers = {}; for (const id of before.keys()) { const w = this.wagers.get(id) ?? 0, v = this.subs.get(id)?.value as string | undefined; const ok = v === q.liveCorrect; if (ok) right.add(id); r.wagers[id] = w; base.set(id, ok ? w : -w); if (v) r.answers![id] = { optionId: v, text: label(v), correct: ok }; } }
     else if (q.mechanic === 'pick' || q.mechanic === 'real' || q.mechanic === 'odd' || q.mechanic === 'blink' || q.mechanic === 'mystery') {
       r.correctId = q.liveCorrect; if (q.mechanic === 'blink') r.proof = q.proof;
@@ -276,7 +284,7 @@ export class Room {
   view(role: 'tv' | 'player' | 'host', pid?: string): View {
     const now = this.clock.now(), q = this.q, ph = this.phase, rk = S.ranks(new Map([...this.players.values()].map(p => [p.id, p.score]))); const answered = (id: string) => ph === 'POWER_SELECT' ? this.passed.has(id) || this.intents.some(i => i.by === id) : ph === 'BLUFF_WRITE' ? this.fakes.has(id) : ph === 'FINAL_WAGER' ? this.wagers.has(id) : this.subs.has(id);
     const v: View = { code: this.code, revision: this.revision, phaseId: this.phaseId, phase: ph, serverNow: now, startedAt: this.startedAt, deadline: this.deadline, paused: !!this.paused, pausedLeft: this.paused?.left, settings: this.settings, minPlayers: MIN, maxPlayers: MAX, minutes: this.minutes(), number: Math.max(0, this.index + 1), total: this.deck.length, skipped: this.skipped || undefined,
-      players: [...this.players.values()].map(p => ({ id: p.id, name: p.name, avatar: p.avatar, photo: p.avatar.secret ? 0 : p.photoV, score: p.score, rank: rk.get(p.id)!, ready: p.ready, connected: p.connected, answered: answered(p.id), streak: p.streak, place: ['QUESTION', 'BLUFF_VOTE', 'FINAL_QUESTION', 'LOCKED', 'REVEAL', 'FINAL_REVEAL'].includes(ph) && this.queue.includes(p.id) ? this.queue.indexOf(p.id) + 1 : undefined })) };
+      players: [...this.players.values()].map(p => ({ id: p.id, name: p.name, avatar: p.avatar, photo: p.avatar.secret ? 0 : p.photoV, score: p.score, rank: rk.get(p.id)!, ready: p.ready, connected: p.connected, answered: answered(p.id), streak: p.streak })) };
     if (this.roster) v.roster = this.roster;
     const card = this.deck[this.index]; if (card && ph !== 'PODIUM') { const b = PLANS[this.settings.length][card.block]; v.block = { name: b.name, blurb: b.blurb, index: card.block + 1, count: PLANS[this.settings.length].length, art: card.block }; }
     const open = ['QUESTION', 'FINAL_QUESTION', 'BLUFF_VOTE', 'LOCKED', 'REVEAL', 'FINAL_REVEAL'].includes(ph);
@@ -290,7 +298,7 @@ export class Room {
     if (['REVEAL', 'FINAL_REVEAL'].includes(ph) && this.reveal) v.reveal = this.reveal;
     if (this.rehearsal) v.demo = true;
     if (ph === 'INTERMISSION') { const was = new Map([...this.players.keys()].map(id => [id, this.standing.get(id) ?? 0])), r = S.ranks(was); v.before = Object.fromEntries([...was].map(([id, score]) => [id, { score, rank: r.get(id)! }])); }
-    if (ph === 'PODIUM') v.awards = this.awards();
+    if (ph === 'PODIUM') { v.awards = this.awards(); v.again = { ids: [...this.again], of: this.staying().length }; }
     if (role === 'host') v.isHost = true;
     const p = role === 'player' && pid ? this.players.get(pid) : undefined;
     if (p) {
