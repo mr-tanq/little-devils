@@ -18,7 +18,7 @@ export const cue = {
 /** Newer moments, and the live sound that stands in for each. */
 const newer = { ready: 'join', tap: null, lie: 'tick', truth: 'right', settle: null, earned: 'mild' } as const;
 export type Cue = keyof typeof cue | keyof typeof newer; const samples = new Map<Cue, AudioBuffer>();
-export async function loadEffects() { await Promise.all(([...Object.keys(cue), ...Object.keys(newer)] as Cue[]).map(async c => { if (!ctx || samples.has(c)) return; try { const r = await fetch(`/sfx/${c}.mp3?${EDITION}`); if (!r.ok) return; const raw = await r.arrayBuffer(); samples.set(c, await new Promise<AudioBuffer>((ok, no) => { void ctx!.decodeAudioData(raw, ok, no); })); } catch { /* the live sound stands in */ } })); }
+export async function loadEffects() { await Promise.all(([...Object.keys(cue), ...Object.keys(newer)] as Cue[]).map(async c => { if (!ctx || samples.has(c)) return; try { const r = await fetch(`/sfx/${c}.mp3?${EDITION}`); if (!r.ok) return; const raw = await r.arrayBuffer(); samples.set(c, await new Promise<AudioBuffer>((ok, no) => { (ctx!.decodeAudioData(raw, ok, no) as Promise<AudioBuffer> | undefined)?.catch(() => { /* told through no */ }); })); } catch { /* the live sound stands in */ } })); }
 export const play = (c: Cue) => { if (!ready() || muted || !ctx || !out) return; const b = samples.get(c); if (b) { const s = ctx.createBufferSource(); s.buffer = b; s.connect(out); s.start(); return; } const live = c in newer ? newer[c as keyof typeof newer] : c as keyof typeof cue; if (live) cue[live](); };
 /** A sneaky pizzicato waltz for the lobby. */
 export const lobby = (on: boolean) => { clearInterval(loop); loop = 0; if (!on) return; const bass = [38, 45, 43, 38, 46, 43, 45, 45], top = [[62, 65], [61, 64], [58, 62], [57, 62], [62, 65], [58, 62], [61, 64], [61, 67]], tune = [74, 0, 73, 0, 69, 70, 73, 0]; let bar = 0; const go = () => { if (!ready() || muted || document.hidden) return; const b = bar++ % 8; pluck(bass[b], 0, .13); for (const k of [.42, .84]) for (const n of top[b]) pluck(n, k, .035); if (tune[b]) bell(tune[b], .42, .035); }; go(); loop = window.setInterval(go, 1260); };
@@ -33,7 +33,7 @@ const tapes = new Map<string, AudioBuffer>(); const asked = new Set<string>(); l
 export const onVoice = (f: () => void) => { ears.add(f); return () => { ears.delete(f); }; }; export const talking = () => talk?.file ?? '';
 /** True when this line will be heard, so it does not have to be written. */
 export const voiced = (file: string) => ready() && !muted && level > 0 && tapes.has(file);
-export async function loadVoice(files: string[]) { for (const f of files) { if (!ctx || asked.has(f)) continue; asked.add(f); try { const r = await fetch(`/voice/${f}.mp3?${EDITION}`); if (!r.ok) throw new Error('voice'); const raw = await r.arrayBuffer(); tapes.set(f, await new Promise<AudioBuffer>((ok, no) => { void ctx!.decodeAudioData(raw, ok, no); })); tell(); } catch { asked.delete(f); } } }
+export async function loadVoice(files: string[]) { for (const f of files) { if (!ctx || asked.has(f)) continue; asked.add(f); try { const r = await fetch(`/voice/${f}.mp3?${EDITION}`); if (!r.ok) throw new Error('voice'); const raw = await r.arrayBuffer(); tapes.set(f, await new Promise<AudioBuffer>((ok, no) => { (ctx!.decodeAudioData(raw, ok, no) as Promise<AudioBuffer> | undefined)?.catch(() => { /* told through no */ }); })); tell(); } catch { asked.delete(f); } } }
 export const hush = () => { if (!talk || !ctx) return; const t = talk; talk = null; duck(false); t.g.gain.setTargetAtTime(0, ctx.currentTime, .07); try { t.src.stop(ctx.currentTime + .35); } catch { /* already over */ } tell(); };
 /** The scene is over: a last word may finish, a speech may not. */
 export const wrapUp = () => { if (talk && ctx && talk.end - ctx.currentTime > 1.6) hush(); };
@@ -44,7 +44,7 @@ export function speak(file: string) { if (!voiced(file) || !ctx || !out) return;
 const files = new Map<Song, ArrayBuffer[]>(); const reels = new Map<Song, AudioBuffer>(); const missing = new Set<Song>(); const spot = new Map<Song, number>(); const ROOM = 2;
 let now: { song: Song; src: AudioBufferSourceNode; g: GainNode; began: number } | null = null, want: Song | null = null;
 const grab = async (s: Song, type: string) => { const r = await fetch(`/music/${TRACKS[s].file}.${type}?${EDITION}`); if (!r.ok || !/audio|ogg/.test(r.headers.get('content-type') ?? '')) throw new Error('music'); return r.arrayBuffer(); };
-const unpack = (raw: ArrayBuffer) => new Promise<AudioBuffer>((ok, no) => { void ctx!.decodeAudioData(raw.slice(0), ok, no); });
+const unpack = (raw: ArrayBuffer) => new Promise<AudioBuffer>((ok, no) => { (ctx!.decodeAudioData(raw.slice(0), ok, no) as Promise<AudioBuffer> | undefined)?.catch(() => { /* told through no */ }); });
 const busy = new Map<Song, Promise<void>>();
 /** Get a track ready to play. Falls back to the next file type when the TV cannot read the first. */
 export function reel(s: Song): Promise<void> { if (!ctx || missing.has(s)) return Promise.resolve(); if (reels.has(s)) { const b = reels.get(s)!; reels.delete(s); reels.set(s, b); return Promise.resolve(); }
