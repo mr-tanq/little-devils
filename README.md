@@ -99,6 +99,7 @@ Or choose **New > Web Service**, paste the repository address and enter: build `
 | `npx tsx tests/e2e/roster.ts` | Secret characters from five taps to the podium. `FAKE_ROSTER=1` uses invented ones |
 | `npx tsx tests/e2e/pictures.ts` | Every picture question once on a TV page; prints ids and counts only, saves nothing |
 | `npx tsx tests/e2e/break.ts` | The ten-tap ice, the moving answers of the Voodoo Curse and the Devil's Break. `ice`, `curse` or `rest` for one of them |
+| `npx tsx tests/e2e/lobby.ts` | Every button of the phone's lobby, with normal and secret characters |
 | `npx tsx tests/e2e/cast.ts face.jpg` | Pictures of all ten characters with every cartoon face and with a photo |
 
 These use automated Chromium. The TV lobby, question and reveal were also opened in Chromium 69 (2018), standing in for an older TV. **No physical TV or phone has been tested.**
