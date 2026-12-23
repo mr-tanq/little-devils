@@ -539,8 +539,8 @@
    "final": false
   },
   "bg/stage": {
-   "file": "backgrounds/stage.svg",
-   "final": false
+   "file": "backgrounds/stage.webp",
+   "final": true
   },
   "bg/podium": {
    "file": "backgrounds/podium.svg",
@@ -617,6 +617,10 @@
   "fx/confetti": {
    "file": "fx/confetti.svg",
    "final": false
+  },
+  "logo/wordmark": {
+   "file": "logo/wordmark.webp",
+   "final": true
   }
  }
 }

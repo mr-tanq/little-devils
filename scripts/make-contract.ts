@@ -65,7 +65,8 @@ SVG is accepted wherever the format column says so. Same path, \`.svg\` ending.
 | Near-black | #131218 | Ink and background |
 | Charcoal aubergine | #24212E | Panels |
 | Warm bone | #F3E7D2 | Text, highlights |
-| Acid lime | #C9EF78 | Active, correct |
+| Scarlet | #D94146 | Main accent, buttons, active |
+| Burgundy | #7A1F2B | Wrong answers (with a cross), panels in darker shades |
 | Burnt coral | #F47B6B | Danger, comic error |
 | Muted lilac | #AD96E5 | Magic, powers |
 | Muted amber | #E4BA6D | Gold, score |

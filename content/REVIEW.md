@@ -1,0 +1,14 @@
+# Fact check status
+This file contains spoilers.
+
+The 248 questions were written for this game. An automatic check (`npm run lint:content`) covers structure only: one right answer, no duplicates, sensible ranges, mechanic and category counts. It cannot tell whether a fact is true.
+
+| Status | What it covers |
+|---|---|
+| Checked against web search summaries | About 55 of the less obvious facts, mostly Greece, Poland, the Netherlands and the odd-facts category |
+| Not looked up | The remaining common-knowledge items, for example the release order of the four video games and what holds a stroopwafel together |
+| No outside fact involved | Social prompts, logic, observation and the picture rounds, which describe drawings made for this game |
+
+The Wikipedia page names attached to questions are pointers for a human reviewer. **The pages themselves were not opened**, because the build environment blocked them. Treat them as places to look, not as proof.
+
+Last batch looked up: Afsluitdijk (32 km), knocker-ups and pea shooters, fierljeppen, Oxford (teaching by 1096) and Tenochtitlan (1325), Rysy, Miffy/Nijntje, New Amsterdam (1664), pepper heat order. All agreed with the text in the game.

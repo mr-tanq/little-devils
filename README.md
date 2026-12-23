@@ -1,4 +1,67 @@
 # Little Devils
-**Good friends. Bad intentions.** A party game for one TV and 2 to 10 phones. In development.
+**Good friends. Bad intentions.** A party game for one TV and 2 to 10 phones. Nobody installs an app.
 
-Artists: start with [docs/ASSET_MANIFEST.md](docs/ASSET_MANIFEST.md).
+> This repository contains every answer. If your friends might look, make it private.
+
+## Play tonight
+You need a computer with [Node.js](https://nodejs.org) 20 or newer, on the same Wi-Fi as the phones and the TV.
+
+```
+git clone https://github.com/mr-tanq/little-devils
+cd little-devils
+npm install
+npm run party
+```
+
+It prints two addresses.
+
+1. On the TV's browser, open the **On your Wi-Fi** address and choose **Host a game**. If the TV browser struggles, open it on the computer and connect that by HDMI.
+2. Everyone scans the QR code, then picks a nickname and a creature. A selfie is optional.
+3. Press **Start the game** on the TV, or use the host controls.
+
+Keep the computer awake and the terminal open. Closing it ends the game.
+
+### If something will not connect
+| Problem | Try |
+|---|---|
+| Phones cannot open the address | Allow Node.js through the computer's firewall for private networks. Avoid guest Wi-Fi, which often stops devices from seeing each other. |
+| The QR shows the wrong address | On the TV, open the printed Wi-Fi address, not `localhost`. |
+| No live camera | Phones allow the in-page camera only over HTTPS. On home Wi-Fi the game opens the phone's own camera or photo picker instead. A drawn face always works. |
+| A phone locks or drops out | Reopen the same page. The seat and score are kept. |
+| No sound | Press **Turn sound on** on the TV. Browsers need one press first. |
+
+## The game
+Ten kinds of round, five powers and a secret last bet. Quick has 12 rounds, Classic 22 and Full 36. The lobby shows the longest each can take. Difficulty, powers, picture rounds and pace are under **Change**.
+
+## Photos
+Photos are optional and need consent. They are cropped on the phone, re-encoded by the server without metadata, and held in memory only. Only that room's players and its TV can load them. They go when the player removes them or leaves, or when the room closes.
+
+## Art
+Bramble, the stage and the wordmark are final. Everything else is a stand-in with the right size and position. See [docs/ASSET_MANIFEST.md](docs/ASSET_MANIFEST.md).
+
+```
+npm run art:status      what is still missing
+npm run art:import      check and import files from art-source/
+npm run art:preview -- Bramble selfie.jpg
+```
+
+## Hosting it online
+Not deployed anywhere. It would need one always-on Node process with WebSocket support behind HTTPS: `npm ci && npm run build`, then `npm start`, with `PORT` set and `TRUST_PROXY=1` behind a proxy. Run **one instance only**, because rooms live in memory. Serverless hosts will not work. There is no database and no outside service; playing at home costs nothing.
+
+## Tests
+| Command | Covers |
+|---|---|
+| `npm test` | 56 tests: scoring, question decks, room rules, sockets, photo access |
+| `npm run test:e2e` | A full Classic game with six phone browsers and a TV browser, including reloads and a dropped connection. Then 36 screens at six sizes with ten players and very long names |
+| `npx tsx tests/e2e/layouts.ts 6` | The same screens with another number of players |
+
+These use automated Chromium. The TV lobby, question and reveal were also opened in Chromium 69 (2018), standing in for an older TV. **No physical TV or phone has been tested.**
+
+## Known limits
+- Restarting the server ends every room.
+- Not every fact has been looked up. See [content/REVIEW.md](content/REVIEW.md) (spoilers).
+
+## Differences from the blueprint
+- Short countdown and reading phases were added so everyone starts together.
+- A Party or Brisk pace setting was added.
+- Game lengths are calculated from the actual rounds rather than fixed.

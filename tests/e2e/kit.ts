@@ -17,5 +17,5 @@ export async function joinPhone(browser: Browser, url: string, code: string, nam
   await page.getByRole('button', { name: 'Join the room' }).click(); await page.getByRole('button', { name: 'I am ready' }).click(); return { name, page, ctx };
 }
 /** Test-only peek at server state. The browsers never receive any of this. */
-export const inside = (r: Room) => r as unknown as { q: { mechanic: string; liveCorrect?: string; liveOptions?: { id: string }[]; liveOrder?: { id: string }[]; answer?: number }; deck: { q: { mechanic: string } }[]; index: number; options: { id: string; truth: boolean; authors: string[] }[] };
+export const inside = (r: Room) => r as unknown as { q: { mechanic: string; liveCorrect?: string; liveOptions?: { id: string }[]; liveOrder?: { id: string }[]; answer?: number; range?: number[] }; deck: { q: { mechanic: string } }[]; index: number; options: { id: string; truth: boolean; authors: string[] }[] };
 export const until = async (f: () => boolean, ms = 30000, what = 'condition') => { const t = Date.now(); while (!f()) { if (Date.now() - t > ms) throw new Error(`timed out waiting for ${what}`); await new Promise(r => setTimeout(r, 15)); } };

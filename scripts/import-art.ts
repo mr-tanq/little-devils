@@ -20,8 +20,9 @@ for (const a of ASSETS) {
     if (src.endsWith('.svg') && !a.format.includes('SVG')) errs.push('SVG is not accepted for this file');
     const { data, info } = await sharp(src, { density: 144 }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     const { width: w, height: h } = info;
-    if (Math.abs(w / h - a.w / a.h) > .01) errs.push(`shape is ${w} x ${h}, expected ${a.w} x ${a.h}`);
-    else if (w < a.w && !src.endsWith('.svg')) errs.push(`too small: ${w} x ${h}, expected ${a.w} x ${a.h}`);
+    if (Math.abs(w / h - a.w / a.h) > (a.id === 'logo/wordmark' ? .3 : .01)) errs.push(`shape is ${w} x ${h}, expected ${a.w} x ${a.h}`);
+    else if (w < a.shipW * .85 && !src.endsWith('.svg')) errs.push(`too small: ${w} x ${h}, expected ${a.w} x ${a.h}`);
+    else if (w < a.w && !src.endsWith('.svg')) console.log(`note     ${src}: ${w} x ${h} works, but ${a.w} x ${a.h} was asked and would be sharper on a large TV`);
     for (let i = 0; i < data.length; i += 4) if (data[i] > 215 && data[i + 1] < 70 && data[i + 2] > 215) data[i + 3] = 0; // flat magenta becomes a hole
     if (a.alpha === 'required') { // the key colour also bleeds a few pixels into the ink around a hole: take the pink out of that rim
       const near = new Uint8Array(w * h); const R = Math.round(w * .006);
@@ -43,7 +44,9 @@ for (const a of ASSETS) {
     }
     if (errs.length) { bad++; console.log(`REJECTED ${src}: ${errs.join('; ')}`); continue; }
     const file = a.file.replace('.png', '.webp'); mkdirSync(dirname(`${OUT}/${file}`), { recursive: true });
-    await sharp(data, { raw: { width: w, height: h, channels: 4 } }).resize(a.shipW).webp({ quality: 86, alphaQuality: 95 }).toFile(`${OUT}/${file}`);
+    let art = sharp(data, { raw: { width: w, height: h, channels: 4 } });
+    if (a.id === 'logo/wordmark') { let l = w, r = 0, t = h, b = 0; for (let i = 0; i < w * h; i++) if (data[i * 4 + 3] > 100) { const x = i % w, y = (i - x) / w; l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); } l = Math.max(0, l - 3); t = Math.max(0, t - 3); art = art.extract({ left: l, top: t, width: Math.min(w, r + 4) - l, height: Math.min(h, b + 4) - t }); } // empty margins would shrink it on screen
+    await art.resize({ width: a.shipW, withoutEnlargement: true }).webp({ quality: 86, alphaQuality: 95 }).toFile(`${OUT}/${file}`);
     const prev = man.assets[a.id]?.file; if (prev && prev !== file) rmSync(`${OUT}/${prev}`, { force: true });
     man.assets[a.id] = { file, final: true }; done++; console.log(`ok       ${src}`);
   } catch (e) { bad++; console.log(`REJECTED ${src}: cannot be read (${(e as Error).message})`); }

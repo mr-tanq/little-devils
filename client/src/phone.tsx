@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CATEGORY, COLORS, MECHANIC, POWER } from '../../shared/info'; import type { Ack, Avatar, Option, Power, View } from '../../shared/types';
-import { art, CREATURES, Devil, Figure, Mark, PowerIcon, RoomCtx } from './devil'; import { go, deletePhoto, dropPhotos, send, serverNow, store, uploadPhoto, useCalm, useLeft, useRoom, type Act } from './net'; import { Selfie } from './selfie';
+import { art, CREATURES, Devil, Figure, Mark, PowerIcon, RoomCtx, Sign } from './devil'; import { go, deletePhoto, dropPhotos, send, serverNow, store, uploadPhoto, useCalm, useLeft, useRoom, type Act } from './net'; import { Selfie } from './selfie';
 type Me = NonNullable<View['me']>;
 const plural = (n: number) => `${n.toLocaleString('en-GB')} ${n === 1 ? 'point' : 'points'}`;
 export function Play({ code }: { code: string }) {
@@ -104,5 +104,5 @@ function Result({ v, me }: { v: View; me: Me }) {
   const r = v.reveal!, d = r.deltas[me.id] ?? 0, a = r.answers?.[me.id], p = v.players.find(x => x.id === me.id)!, m = v.question!.mechanic; const social = m === 'who'; const name = (id: string) => v.players.find(x => x.id === id)?.name ?? 'someone';
   const fake = r.fakes?.find(f => f.authors.includes(me.id)); const good = d > 0 || !!a?.correct; const title = social ? 'The room has spoken' : m === 'read' ? (d > 0 ? 'You know them well' : 'Not the popular choice') : m === 'fake' ? (d > 0 ? 'Nicely played' : 'No luck this time') : m === 'almost' || m === 'order' ? (d > 0 ? (a?.correct ? 'Spot on' : 'Not bad') : 'No answer') : a?.correct ? 'Right!' : a ? 'Wrong, sadly' : 'No answer';
   const notes = [r.thefts?.filter(t => t.by === me.id).map(t => `You stole ${t.amount} from ${name(t.from)}.`), r.thefts?.filter(t => t.from === me.id).map(t => `${name(t.by)} stole ${t.amount} from you.`), r.doubles?.filter(x => x.id === me.id).map(x => x.won ? `Double worked: ${x.amount} extra.` : `Double failed: you lost ${x.amount}.`), fake?.voters.length ? [`Your lie fooled ${fake.voters.map(name).join(', ')}.`] : [], r.earned?.filter(x => x.id === me.id).map(x => `Three in a row! New power: ${POWER[x.power].name}.`)].flat().filter(Boolean) as string[];
-  return <div className={`result ${good ? 'good' : social ? '' : 'poor'}`} role="status"><div className="stage"><Devil p={p} mood={social ? 'idle' : good ? 'right' : 'wrong'} /></div><h2>{title}</h2>{!social && <p className="delta">{d > 0 ? '+' : d < 0 ? '−' : ''}{Math.abs(d)}</p>}{notes.map(n => <p key={n} className="note">{n}</p>)}</div>;
+  return <div className={`result ${good ? 'good' : social ? '' : 'poor'}`} role="status"><div className="stage"><Devil p={p} mood={social ? 'idle' : good ? 'right' : 'wrong'} /></div><h2>{!social && <Sign ok={good} />}{title}</h2>{!social && <p className="delta">{d > 0 ? '+' : d < 0 ? '−' : ''}{Math.abs(d)}</p>}{notes.map(n => <p key={n} className="note">{n}</p>)}</div>;
 }

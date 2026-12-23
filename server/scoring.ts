@@ -19,7 +19,7 @@ export function plurality(votes: Iterable<string>): { counts: Record<string, num
   const top = Math.max(0, ...Object.values(counts));
   return { counts, winners: top ? Object.keys(counts).filter(k => counts[k] === top) : [] };
 }
-export const normalise = (s: string) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').replace(/^(a|an|the) /, '').trim();
+export const normalise = (s: string) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/^(a|an|the) /, '');
 export interface BluffOption { id: string; text: string; authors: string[]; truth: boolean }
 export function bluffScores(options: BluffOption[], votes: Map<string, string>): { scores: Map<string, number>; fooled: Map<string, number> } {
   const scores = new Map<string, number>(), earned = new Map<string, number>(), fooled = new Map<string, number>();

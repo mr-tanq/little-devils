@@ -92,7 +92,7 @@ export async function startServer(o: Options = {}) {
   });
   const port = o.port ?? Number(process.env.PORT ?? 3000); await new Promise<void>(ok => http.listen(port, o.host ?? '0.0.0.0', ok)); const actual = (http.address() as { port: number }).port;
   if (!o.quiet) { console.log(`\nLittle Devils is awake.\n  On this computer:  http://localhost:${actual}`); for (const i of Object.values(networkInterfaces()).flat()) if (i && i.family === 'IPv4' && !i.internal) console.log(`  On your Wi-Fi:     http://${i.address}:${actual}`); console.log(''); }
-  return { port: actual, rooms, sweep, close: () => new Promise<void>(ok => { clearInterval(sweeper); for (const r of rooms.values()) r.dispose(); io.close(() => ok()); }) };
+  return { port: actual, rooms, sweep, /** Tests only: breaks a player's connection the way bad Wi-Fi does. */ cut: (pid: string) => { for (const [s, x] of seats) if (x.pid === pid) s.conn.close(); }, close: () => new Promise<void>(ok => { clearInterval(sweeper); for (const r of rooms.values()) r.dispose(); io.close(() => ok()); }) };
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   // The faster clock exists for automated tests only.
