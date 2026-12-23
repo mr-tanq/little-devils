@@ -1,7 +1,7 @@
 // Renders the original vector art to PNG. The server hands these out through one-time links, so file names never reach a player.
 import { Resvg } from '@resvg/resvg-js';
 import sharp from 'sharp';
-import { mkdirSync, writeFileSync, copyFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs';
 import { SCENES, renderScene } from '../content/scenes.js';
 import { PICTURES } from '../content/pictures.js';
 import { svg } from './art-kit.js';
@@ -25,5 +25,7 @@ for (const p of PICTURES) {
   }
   await save(`${p.id}-full`, full, false, 960, 720);
 }
+// the painted pictures were not made here: keep their entries, and never touch their files
+const drawn = new Set(manifest.map(m => m.id)); if (existsSync('assets/manifest.json')) manifest.push(...(JSON.parse(readFileSync('assets/manifest.json', 'utf8')) as Record<string, unknown>[]).filter(m => String(m.id).startsWith('vx-') && !drawn.has(m.id)));
 writeFileSync('assets/manifest.json', JSON.stringify(manifest, null, 1));
 console.log(`${manifest.length} images written`);

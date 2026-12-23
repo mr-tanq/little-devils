@@ -16,3 +16,6 @@ Last batch looked up: Afsluitdijk (32 km), knocker-ups and pea shooters, fierlje
 
 ## December expansion (155 questions, ids `xp-dec26-…`)
 Every one of the 125 items with a factual or logical answer was read through once more for a wrong key, a second right answer or a loose claim. Eight of the less obvious ones were also checked with a web search. The linked pages were not opened. Reworded because of that: pick-021, pick-027, pick-034, fake-010, fake-017.
+
+## Picture rounds (32 questions, ids `vx-…`)
+They replace the first 30 picture questions in every game. Files, sizes, stages, proof boxes and the whole flow were checked by program. Whether each answer matches its picture rests on the pack's own review: nobody looked at them here, so the owner can play.
