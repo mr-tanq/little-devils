@@ -56,7 +56,7 @@ npx tsx tests/e2e/selfie.ts folder-with-mjpeg-clips
 Only the TV makes sound, after one press. Voice, music and effects have their own levels; the music steps back while the host talks, and a reveal is never covered by music.
 
 - **Host:** 74 lines, written in `shared/voice.ts`, recorded once on a computer with `scripts/voice.py` and `scripts/voice-master.py`. The actor is invented: `scripts/host.wav` was made from a written description with [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) (Apache 2.0). If the TV has no sound, most lines are written instead.
-- **Music:** "The Cursed Swan", the owner's own Suno arrangement of Tchaikovsky's Swan Lake theme, cut into lobby, interval, final and victory by `scripts/music.py`. Check the Suno plan's terms before using it outside a private party.
+- **Music:** six recordings the owner made with Suno: The Cursed Swan (after Tchaikovsky's Swan Lake) in the lobby, The Devil Thinks, Beautiful Little Lies, The Last Bargain, Intermission in Hell and Devil of the Night. Where each one plays is in `shared/music.ts`. Check the Suno plan's terms before using them outside a private party.
 - **Effects:** built from scratch by `scripts/effects.py`, in the key of the theme. Simple live sounds stand in if a file is missing.
 
 Raise `EDITION` in `client/src/sound.ts` after replacing any recording. Nothing is generated or sent anywhere during a game.

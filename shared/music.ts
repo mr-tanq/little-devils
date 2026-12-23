@@ -1,12 +1,25 @@
 import { beats } from './beats';
 import type { View } from './types';
-/** The music. Files live in client/public/music and are cut by scripts/music.py. A missing file is simply silence, or the old synthesised tune in the lobby. */
-export interface Track { file: string; gain: number; loop?: [number, number] }
+/** The soundtrack: the owner's own Suno recordings, in client/public/music. A missing file is simply silence, or the old synthesised tune in the lobby. The first type the TV can play is used. */
+export interface Track { file: string; types: readonly string[]; gain: number; loop?: readonly [number, number] }
+const both = ['ogg', 'mp3'] as const;
 export const TRACKS = {
-  lobby: { file: 'lobby', gain: .62, loop: [3.83, 92.8275] }, interval: { file: 'interval', gain: .42, loop: [0.49, 11.2765] }, final: { file: 'final', gain: .34, loop: [0.36, 17.5299] }, victory: { file: 'victory', gain: .7 },
+  /* The Cursed Swan */ lobby: { file: 'lobby', types: ['mp3'], gain: .62, loop: [3.83, 92.8275] },
+  /* The Devil Thinks */ thinking: { file: 'thinking', types: both, gain: .62, loop: [0, 60.7] },
+  /* Beautiful Little Lies */ bluff: { file: 'bluff', types: both, gain: .66, loop: [0, 59.975] },
+  /* The Last Bargain */ final: { file: 'final', types: both, gain: .72, loop: [0, 46.5] },
+  /* Intermission in Hell */ intermission: { file: 'intermission', types: both, gain: .8, loop: [0, 58.47] },
+  /* Devil of the Night */ victory: { file: 'victory', types: both, gain: 1 },
 } satisfies Record<string, Track>;
 export type Song = keyof typeof TRACKS;
-/** What plays now, and from which moment of the phase. Questions stay quiet so people can talk, and a reveal is never covered. */
+const SLY = ['fake', 'who', 'read'];
+/** What plays now, and from which moment of the phase. A low bed while people think, nothing at all from "locked in" to the end of a reveal, and the finale once the winner has had the fanfare. */
 export function score(v: View): { song: Song; at: number } | null {
-  switch (v.phase) { case 'LOBBY': return { song: 'lobby', at: 0 }; case 'INTERMISSION': return { song: 'interval', at: 0 }; case 'FINAL_WAGER': case 'FINAL_QUESTION': return { song: 'final', at: 0 }; case 'PODIUM': return { song: 'victory', at: beats(v).find(b => b.name === 'first')?.at ?? 0 }; default: return null; }
+  switch (v.phase) {
+    case 'LOBBY': return { song: 'lobby', at: 0 }; case 'INTERMISSION': return { song: 'intermission', at: 0 }; case 'FINAL_WAGER': case 'FINAL_QUESTION': return { song: 'final', at: 0 };
+    case 'POWER_SELECT': case 'READ': case 'OBSERVE': case 'QUESTION': case 'BLUFF_WRITE': case 'BLUFF_VOTE': return { song: SLY.includes(v.question?.mechanic ?? '') ? 'bluff' : 'thinking', at: 0 };
+    case 'PODIUM': return { song: 'victory', at: (beats(v).find(b => b.name === 'first')?.at ?? 0) + 2900 }; default: return null;
+  }
 }
+/** What to have ready before its scene starts. */
+export const upNext = (v: View): Song | null => v.phase === 'FINAL_REVEAL' ? 'victory' : v.phase === 'COUNTDOWN' || v.phase === 'INTRO' ? (v.block?.name === 'The Last Bargain' ? 'final' : 'thinking') : null;

@@ -24,7 +24,7 @@ export const play = (c: Cue) => { if (!ready() || muted || !ctx || !out) return;
 export const lobby = (on: boolean) => { clearInterval(loop); loop = 0; if (!on) return; const bass = [38, 45, 43, 38, 46, 43, 45, 45], top = [[62, 65], [61, 64], [58, 62], [57, 62], [62, 65], [58, 62], [61, 64], [61, 67]], tune = [74, 0, 73, 0, 69, 70, 73, 0]; let bar = 0; const go = () => { if (!ready() || muted || document.hidden) return; const b = bar++ % 8; pluck(bass[b], 0, .13); for (const k of [.42, .84]) for (const n of top[b]) pluck(n, k, .035); if (tune[b]) bell(tune[b], .42, .035); }; go(); loop = window.setInterval(go, 1260); };
 
 /** Goes up whenever recordings are replaced, so a TV never keeps old ones. */
-const EDITION = 'v2';
+const EDITION = 'v3';
 /** While the host talks, the music steps back and the effects a little. */
 const duck = (on: boolean) => { if (!ctx) return; musicBus?.gain.setTargetAtTime(on ? .36 : 1, ctx.currentTime, on ? .05 : .2); out?.gain.setTargetAtTime(on ? .62 : 1, ctx.currentTime, on ? .05 : .2); };
 
@@ -40,13 +40,20 @@ export const wrapUp = () => { if (talk && ctx && talk.end - ctx.currentTime > 1.
 export function speak(file: string) { if (!voiced(file) || !ctx || !out) return; hush(); const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = tapes.get(file)!; g.gain.value = 1.25; src.connect(g); g.connect(voiceBus!); duck(true); const me = { file, src, g, end: ctx.currentTime + src.buffer.duration }; talk = me; src.onended = () => { if (talk === me) { talk = null; duck(false); tell(); } }; src.start(); tell(); }
 
 // ---- the music: one track at a time, melting into the next ----
-const reels = new Map<Song, AudioBuffer>(); const missing = new Set<Song>(); let now: { song: Song; src: AudioBufferSourceNode; g: GainNode } | null = null, want: Song | null = null;
-export const hasSong = (s: Song) => reels.has(s);
-async function reel(s: Song) { if (!ctx || reels.has(s) || missing.has(s)) return; try { const r = await fetch(`/music/${TRACKS[s].file}.mp3?${EDITION}`); if (!r.ok || !(r.headers.get('content-type') ?? '').startsWith('audio')) throw new Error('music'); const raw = await r.arrayBuffer(); reels.set(s, await new Promise<AudioBuffer>((ok, no) => { void ctx!.decodeAudioData(raw, ok, no); })); } catch { missing.add(s); } }
-export async function loadMusic() { for (const s of Object.keys(TRACKS) as Song[]) await reel(s); }
-/** Start, swap or stop (null) the music. The synthesised waltz plays in the lobby only when the recording is not there. */
+// Files wait in memory as they are (small). Only the few in use are unpacked, because a TV has little room and an unpacked minute is over 20 MB.
+const files = new Map<Song, ArrayBuffer[]>(); const reels = new Map<Song, AudioBuffer>(); const missing = new Set<Song>(); const spot = new Map<Song, number>(); const ROOM = 2;
+let now: { song: Song; src: AudioBufferSourceNode; g: GainNode; began: number } | null = null, want: Song | null = null;
+const grab = async (s: Song, type: string) => { const r = await fetch(`/music/${TRACKS[s].file}.${type}?${EDITION}`); if (!r.ok || !/audio|ogg/.test(r.headers.get('content-type') ?? '')) throw new Error('music'); return r.arrayBuffer(); };
+const unpack = (raw: ArrayBuffer) => new Promise<AudioBuffer>((ok, no) => { void ctx!.decodeAudioData(raw.slice(0), ok, no); });
+const busy = new Map<Song, Promise<void>>();
+/** Get a track ready to play. Falls back to the next file type when the TV cannot read the first. */
+export function reel(s: Song): Promise<void> { if (!ctx || missing.has(s)) return Promise.resolve(); if (reels.has(s)) { const b = reels.get(s)!; reels.delete(s); reels.set(s, b); return Promise.resolve(); }
+  const going = busy.get(s); if (going) return going; const job = (async () => { for (const [i, type] of TRACKS[s].types.entries()) { try { const raw = files.get(s)?.[i] ?? await grab(s, type); files.set(s, Object.assign([], files.get(s), { [i]: raw })); const b = await unpack(raw); for (const k of [...reels.keys()]) if (reels.size >= ROOM && k !== now?.song && k !== want) reels.delete(k); reels.set(s, b); return; } catch { /* try the next type */ } } missing.add(s); })().finally(() => busy.delete(s)); busy.set(s, job); return job; }
+/** Fetch the files early, without unpacking them. */
+export async function loadMusic() { for (const s of Object.keys(TRACKS) as Song[]) if (!files.has(s) && !reels.has(s)) try { files.set(s, [await grab(s, TRACKS[s].types[0])]); } catch { /* asked again when needed */ } }
+/** Start, swap or stop (null) the music. A bed goes on from where it stopped, so it never starts over at every question. The synthesised waltz plays in the lobby only when the recording is not there. */
 export async function music(s: Song | null, fade = .5) {
-  want = s; if (now && now.song !== s && ctx) { const old = now; now = null; old.g.gain.setTargetAtTime(0, ctx.currentTime, fade / 2); try { old.src.stop(ctx.currentTime + fade * 3); } catch { /* already over */ } }
-  if (s !== 'lobby') lobby(false); if (!s || !ctx || now) return; await reel(s); if (want !== s || now || !ctx || !musicBus) return; const b = reels.get(s); if (!b) { if (s === 'lobby') lobby(true); return; }
-  const t = TRACKS[s] as { gain: number; loop?: number[] }, src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = b; if (t.loop) { src.loop = true; src.loopStart = t.loop[0]; src.loopEnd = t.loop[1]; } g.gain.setValueAtTime(.0001, ctx.currentTime); g.gain.setTargetAtTime(t.gain, ctx.currentTime, t.loop ? fade / 2 : .01); src.connect(g); g.connect(musicBus); src.start(); const me = { song: s, src, g }; now = me; src.onended = () => { if (now === me) now = null; };
+  want = s; if (now && now.song !== s && ctx) { const old = now; now = null; const l = (TRACKS[old.song] as { loop?: readonly number[] }).loop; if (l && old.song !== 'lobby') spot.set(old.song, l[0] + (ctx.currentTime - old.began) % (l[1] - l[0])); else spot.delete(old.song); old.g.gain.setTargetAtTime(0, ctx.currentTime, fade / 2); try { old.src.stop(ctx.currentTime + fade * 3); } catch { /* already over */ } }
+  if (s === 'lobby') spot.clear(); else lobby(false); if (!s || !ctx || now) return; await reel(s); if (want !== s || now || !ctx || !musicBus) return; const b = reels.get(s); if (!b) { if (s === 'lobby') lobby(true); return; }
+  const t = TRACKS[s] as { gain: number; loop?: readonly number[] }, src = ctx.createBufferSource(), g = ctx.createGain(), from = spot.get(s) ?? 0; src.buffer = b; if (t.loop) { src.loop = true; src.loopStart = t.loop[0]; src.loopEnd = Math.min(t.loop[1], b.duration); } g.gain.setValueAtTime(.0001, ctx.currentTime); g.gain.setTargetAtTime(t.gain, ctx.currentTime, t.loop ? fade / 2 : .05); src.connect(g); g.connect(musicBus); src.start(0, from); const me = { song: s, src, g, began: ctx.currentTime - from }; now = me; src.onended = () => { if (now === me) now = null; };
 }
