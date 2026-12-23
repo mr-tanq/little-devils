@@ -4,7 +4,7 @@ import * as S from './scoring.js';
 
 export interface Clock { now(): number; set(fn: () => void, ms: number): unknown; clear(h: unknown): void }
 export const realClock: Clock = { now: () => Date.now(), set: (f, ms) => setTimeout(f, ms), clear: h => clearTimeout(h as NodeJS.Timeout) };
-export const T = { COUNTDOWN: 5, INTRO: 10.5, READ: 3.3, OBSERVE: 8, LOCKED: 1.5, FINAL_WAGER: 18, FINAL_QUESTION: 25, BLUFF_WRITE: 28, BLUFF_VOTE: 22,
+export const T = { COUNTDOWN: 7, INTRO: 10.5, READ: 4.6, OBSERVE: 8, LOCKED: 1.5, FINAL_WAGER: 18, FINAL_QUESTION: 25, BLUFF_WRITE: 28, BLUFF_VOTE: 22,
   ANSWER: { pick: 20, almost: 22, blink: 18, real: 15, mystery: 21, order: 25, read: 18, who: 18, odd: 20, fake: 0 } as Record<Question['mechanic'], number>,
   REVEAL: { pick: 8, almost: 9, fake: 14, blink: 9, real: 8, mystery: 8, order: 9, read: 8, who: 9, odd: 8 } as Record<Question['mechanic'], number> };
 export const MIN = 2, MAX = 10, CAP = 3; const GRACE = 5000, EFFECT = 5000;
@@ -127,7 +127,7 @@ export class Room {
     if (this.isFinal()) return this.enter('FINAL_WAGER', T.FINAL_WAGER);
     const live = [...this.players.values()].filter(p => p.connected);
     if (this.powered()) { this.hitBefore = new Set(this.lastHit); if (live.some(p => p.inventory.length)) return this.enter('POWER_SELECT', this.settings.pace === 'party' ? 8 : 6); this.lastHit.clear(); }
-    this.enter('READ', this.settings.pace === 'party' ? 4 : T.READ);
+    this.enter('READ', this.settings.pace === 'party' ? 5 : T.READ);
   }
   private powered() { return this.settings.powers && !this.isFinal() && !!this.q && POWERED.includes(this.q.mechanic); }
   private advance() {
@@ -135,7 +135,7 @@ export class Room {
     switch (this.phase) {
       case 'COUNTDOWN': return this.next();
       case 'INTRO': return this.begin();
-      case 'POWER_SELECT': this.attacks = S.resolveAttacks(this.intents); this.lastHit = new Set(this.attacks.filter(a => !a.negated).map(a => S.landing(a).victim)); return this.enter('READ', this.attacks.length ? 5.3 : this.settings.pace === 'party' ? 4 : T.READ);
+      case 'POWER_SELECT': this.attacks = S.resolveAttacks(this.intents); this.lastHit = new Set(this.attacks.filter(a => !a.negated).map(a => S.landing(a).victim)); return this.enter('READ', this.attacks.length ? 5.3 : this.settings.pace === 'party' ? 5 : T.READ);
       case 'READ': return this.q!.mechanic === 'fake' ? this.enter('BLUFF_WRITE', T.BLUFF_WRITE) : this.q!.mechanic === 'blink' ? this.enter('OBSERVE', T.OBSERVE) : this.enter('QUESTION', T.ANSWER[this.q!.mechanic] + (slow > 1 ? 4 : 0)); /* nobody sees the question early, so a party gets time to read it */
       case 'OBSERVE': return this.enter('QUESTION', T.ANSWER.blink + (slow > 1 ? 4 : 0));
       case 'BLUFF_WRITE': this.buildBluffs(); return this.enter('BLUFF_VOTE', T.BLUFF_VOTE);
@@ -253,7 +253,7 @@ export class Room {
   // ---- projection ----------------------------------------------------------
   private bump() { this.revision++; this.onChange(); }
   minutes(): Record<Length, number> {
-    const slow = this.settings.pace === 'party' ? 1.5 : 1, read = slow > 1 ? 8 : T.READ, pw = this.settings.powers ? (slow > 1 ? 9.3 : 8) : 0; const est = (l: Length) => { let t = T.COUNTDOWN + T.FINAL_WAGER + T.FINAL_QUESTION + 10 * slow; PLANS[l].forEach((b, i) => { t += T.INTRO; if (i === PLANS[l].length - 1) return; t += 11 * slow; for (const [m] of b.slots) t += m.reduce((s, x) => s + read + (x === 'fake' ? 50 : T.ANSWER[x]) + (x === 'blink' ? 8 : 0) + (POWERED.includes(x) ? pw : 0) + T.REVEAL[x] * slow + T.LOCKED, 0) / m.length; }); return Math.ceil(t / 60); };
+    const slow = this.settings.pace === 'party' ? 1.5 : 1, read = slow > 1 ? 9 : T.READ, pw = this.settings.powers ? (slow > 1 ? 9.3 : 8) : 0; const est = (l: Length) => { let t = T.COUNTDOWN + T.FINAL_WAGER + T.FINAL_QUESTION + 10 * slow; PLANS[l].forEach((b, i) => { t += T.INTRO; if (i === PLANS[l].length - 1) return; t += 11 * slow; for (const [m] of b.slots) t += m.reduce((s, x) => s + read + (x === 'fake' ? 50 : T.ANSWER[x]) + (x === 'blink' ? 8 : 0) + (POWERED.includes(x) ? pw : 0) + T.REVEAL[x] * slow + T.LOCKED, 0) / m.length; }); return Math.ceil(t / 60); };
     return { quick: est('quick'), classic: est('classic'), full: est('full') };
   }
   view(role: 'tv' | 'player' | 'host', pid?: string): View {

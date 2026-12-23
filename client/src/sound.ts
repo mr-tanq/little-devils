@@ -1,7 +1,8 @@
-// Every sound is made here, live: plucked strings, a glassy celesta and a wooden knock. Nothing is recorded or borrowed.
-let ctx: AudioContext | null = null, out: GainNode | null = null, loop = 0; let muted = false, level = .7;
-export const unlock = () => { if (!ctx) { const C = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext; if (!C) return; ctx = new C(); out = ctx.createGain(); out.gain.value = muted ? 0 : level; out.connect(ctx.destination); } void ctx.resume(); };
-export const setVolume = (v: number, m: boolean) => { level = v; muted = m; if (out && ctx) out.gain.setTargetAtTime(m ? 0 : v, ctx.currentTime, .03); };
+// The TV's sound: voice, music and effects, each on its own bus. Effects are files made by scripts/effects.py; the simple live ones below stand in when a file is missing.
+import { TRACKS, type Song } from '../../shared/music';
+let ctx: AudioContext | null = null, master: GainNode | null = null, out: GainNode | null = null, voiceBus: GainNode | null = null, musicBus: GainNode | null = null, loop = 0; let muted = false, level = .7;
+export const unlock = () => { if (!ctx) { const C = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext; if (!C) return; ctx = new C(); master = ctx.createGain(); master.gain.value = muted ? 0 : level; const lid = ctx.createDynamicsCompressor(); lid.threshold.value = -5; lid.knee.value = 4; lid.ratio.value = 14; lid.attack.value = .003; lid.release.value = .2; master.connect(lid); lid.connect(ctx.destination); const bus = () => { const g = ctx!.createGain(); g.connect(master!); return g; }; out = bus(); voiceBus = bus(); musicBus = bus(); } void ctx.resume(); };
+export const setVolume = (v: number, m: boolean) => { level = v; muted = m; if (master && ctx) master.gain.setTargetAtTime(m ? 0 : v, ctx.currentTime, .03); };
 export const ready = () => !!ctx && ctx.state === 'running';
 const hz = (n: number) => 440 * 2 ** ((n - 69) / 12);
 function note(n: number, at: number, len: number, vol: number, type: OscillatorType, bite: number) { if (!ctx || !out) return; const t = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter(); o.type = type; o.frequency.value = hz(n); f.type = 'lowpass'; f.frequency.setValueAtTime(hz(n) * bite, t); f.frequency.exponentialRampToValueAtTime(hz(n) * 1.2, t + len); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(f); f.connect(g); g.connect(out); o.start(t); o.stop(t + len + .05); }
@@ -14,15 +15,38 @@ export const cue = {
   mild: () => { bell(69); pluck(64, .12); pluck(68, .24); }, ice: () => { [88, 93, 86, 95].forEach((n, i) => bell(n, i * .05, .08)); }, wobble: () => { slide(60, 68, 0, .2); slide(68, 58, .2, .2); slide(58, 66, .4, .25); }, thief: () => { knock(0, 50, .14); knock(.12, 52, .14); bell(88, .3, .1); bell(93, .36, .1); }, mirror: () => { bell(81); bell(80, .1); bell(76, .2); }, double: () => { knock(0, 40); knock(.16, 40); pluck(57, .16); },
   board: () => { [57, 60, 64, 69].forEach((n, i) => pluck(n, i * .11, .14)); }, final: () => { slide(45, 38, 0, 1.2, .2); bell(62, .5); bell(61, 1); }, podium: () => { [62, 66, 69, 74, 73, 74, 78, 81].forEach((n, i) => { pluck(n, i * .14); if (i % 2) knock(i * .14, 45, .16); }); [74, 78, 81, 86].forEach(n => bell(n, 1.2)); },
 };
-export type Cue = keyof typeof cue; export const play = (c: Cue) => { if (ready() && !muted) cue[c](); };
+/** Newer moments, and the live sound that stands in for each. */
+const newer = { ready: 'join', tap: null, lie: 'tick', truth: 'right', settle: null, earned: 'mild' } as const;
+export type Cue = keyof typeof cue | keyof typeof newer; const samples = new Map<Cue, AudioBuffer>();
+export async function loadEffects() { await Promise.all(([...Object.keys(cue), ...Object.keys(newer)] as Cue[]).map(async c => { if (!ctx || samples.has(c)) return; try { const r = await fetch(`/sfx/${c}.mp3?${EDITION}`); if (!r.ok) return; const raw = await r.arrayBuffer(); samples.set(c, await new Promise<AudioBuffer>((ok, no) => { void ctx!.decodeAudioData(raw, ok, no); })); } catch { /* the live sound stands in */ } })); }
+export const play = (c: Cue) => { if (!ready() || muted || !ctx || !out) return; const b = samples.get(c); if (b) { const s = ctx.createBufferSource(); s.buffer = b; s.connect(out); s.start(); return; } const live = c in newer ? newer[c as keyof typeof newer] : c as keyof typeof cue; if (live) cue[live](); };
 /** A sneaky pizzicato waltz for the lobby. */
 export const lobby = (on: boolean) => { clearInterval(loop); loop = 0; if (!on) return; const bass = [38, 45, 43, 38, 46, 43, 45, 45], top = [[62, 65], [61, 64], [58, 62], [57, 62], [62, 65], [58, 62], [61, 64], [61, 67]], tune = [74, 0, 73, 0, 69, 70, 73, 0]; let bar = 0; const go = () => { if (!ready() || muted || document.hidden) return; const b = bar++ % 8; pluck(bass[b], 0, .13); for (const k of [.42, .84]) for (const n of top[b]) pluck(n, k, .035); if (tune[b]) bell(tune[b], .42, .035); }; go(); loop = window.setInterval(go, 1260); };
 
+/** Goes up whenever recordings are replaced, so a TV never keeps old ones. */
+const EDITION = 'v2';
+/** While the host talks, the music steps back and the effects a little. */
+const duck = (on: boolean) => { if (!ctx) return; musicBus?.gain.setTargetAtTime(on ? .36 : 1, ctx.currentTime, on ? .05 : .2); out?.gain.setTargetAtTime(on ? .62 : 1, ctx.currentTime, on ? .05 : .2); };
+
 // ---- the host's voice: short recordings from this server, fetched once the TV may make sound ----
-const tapes = new Map<string, AudioBuffer>(); const asked = new Set<string>(); let talk: { file: string; src: AudioBufferSourceNode; g: GainNode } | null = null; const ears = new Set<() => void>(); const tell = () => ears.forEach(f => f());
+const tapes = new Map<string, AudioBuffer>(); const asked = new Set<string>(); let talk: { file: string; src: AudioBufferSourceNode; g: GainNode; end: number } | null = null; const ears = new Set<() => void>(); const tell = () => ears.forEach(f => f());
 export const onVoice = (f: () => void) => { ears.add(f); return () => { ears.delete(f); }; }; export const talking = () => talk?.file ?? '';
 /** True when this line will be heard, so it does not have to be written. */
 export const voiced = (file: string) => ready() && !muted && level > 0 && tapes.has(file);
-export async function loadVoice(files: string[]) { for (const f of files) { if (!ctx || asked.has(f)) continue; asked.add(f); try { const r = await fetch(`/voice/${f}.mp3`); if (!r.ok) throw new Error('voice'); const raw = await r.arrayBuffer(); tapes.set(f, await new Promise<AudioBuffer>((ok, no) => { void ctx!.decodeAudioData(raw, ok, no); })); tell(); } catch { asked.delete(f); } } }
-export const hush = () => { if (!talk || !ctx) return; const t = talk; talk = null; t.g.gain.setTargetAtTime(0, ctx.currentTime, .07); try { t.src.stop(ctx.currentTime + .35); } catch { /* already over */ } tell(); };
-export function speak(file: string) { if (!voiced(file) || !ctx || !out) return; hush(); const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = tapes.get(file)!; g.gain.value = 1.25; src.connect(g); g.connect(out); const me = { file, src, g }; talk = me; src.onended = () => { if (talk === me) { talk = null; tell(); } }; src.start(); tell(); }
+export async function loadVoice(files: string[]) { for (const f of files) { if (!ctx || asked.has(f)) continue; asked.add(f); try { const r = await fetch(`/voice/${f}.mp3?${EDITION}`); if (!r.ok) throw new Error('voice'); const raw = await r.arrayBuffer(); tapes.set(f, await new Promise<AudioBuffer>((ok, no) => { void ctx!.decodeAudioData(raw, ok, no); })); tell(); } catch { asked.delete(f); } } }
+export const hush = () => { if (!talk || !ctx) return; const t = talk; talk = null; duck(false); t.g.gain.setTargetAtTime(0, ctx.currentTime, .07); try { t.src.stop(ctx.currentTime + .35); } catch { /* already over */ } tell(); };
+/** The scene is over: a last word may finish, a speech may not. */
+export const wrapUp = () => { if (talk && ctx && talk.end - ctx.currentTime > 1.6) hush(); };
+export function speak(file: string) { if (!voiced(file) || !ctx || !out) return; hush(); const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = tapes.get(file)!; g.gain.value = 1.25; src.connect(g); g.connect(voiceBus!); duck(true); const me = { file, src, g, end: ctx.currentTime + src.buffer.duration }; talk = me; src.onended = () => { if (talk === me) { talk = null; duck(false); tell(); } }; src.start(); tell(); }
+
+// ---- the music: one track at a time, melting into the next ----
+const reels = new Map<Song, AudioBuffer>(); const missing = new Set<Song>(); let now: { song: Song; src: AudioBufferSourceNode; g: GainNode } | null = null, want: Song | null = null;
+export const hasSong = (s: Song) => reels.has(s);
+async function reel(s: Song) { if (!ctx || reels.has(s) || missing.has(s)) return; try { const r = await fetch(`/music/${TRACKS[s].file}.mp3?${EDITION}`); if (!r.ok || !(r.headers.get('content-type') ?? '').startsWith('audio')) throw new Error('music'); const raw = await r.arrayBuffer(); reels.set(s, await new Promise<AudioBuffer>((ok, no) => { void ctx!.decodeAudioData(raw, ok, no); })); } catch { missing.add(s); } }
+export async function loadMusic() { for (const s of Object.keys(TRACKS) as Song[]) await reel(s); }
+/** Start, swap or stop (null) the music. The synthesised waltz plays in the lobby only when the recording is not there. */
+export async function music(s: Song | null, fade = .5) {
+  want = s; if (now && now.song !== s && ctx) { const old = now; now = null; old.g.gain.setTargetAtTime(0, ctx.currentTime, fade / 2); try { old.src.stop(ctx.currentTime + fade * 3); } catch { /* already over */ } }
+  if (s !== 'lobby') lobby(false); if (!s || !ctx || now) return; await reel(s); if (want !== s || now || !ctx || !musicBus) return; const b = reels.get(s); if (!b) { if (s === 'lobby') lobby(true); return; }
+  const t = TRACKS[s] as { gain: number; loop?: number[] }, src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = b; if (t.loop) { src.loop = true; src.loopStart = t.loop[0]; src.loopEnd = t.loop[1]; } g.gain.setValueAtTime(.0001, ctx.currentTime); g.gain.setTargetAtTime(t.gain, ctx.currentTime, t.loop ? fade / 2 : .01); src.connect(g); g.connect(musicBus); src.start(); const me = { song: s, src, g }; now = me; src.onended = () => { if (now === me) now = null; };
+}

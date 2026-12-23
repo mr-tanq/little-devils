@@ -1,7 +1,7 @@
 import type { Power, View } from './types';
 /** The show. Every scene of a phase is worked out from the server's clock, so a pause, a refresh or a late screen lands on the right one. */
 export type Beat = { name: string; at: number };
-export type CueName = 'intro' | 'question' | 'lock' | 'reveal' | 'right' | 'wrong' | 'mild' | 'tick' | 'board' | 'final' | 'podium' | 'double' | Power;
+export type CueName = 'intro' | 'question' | 'lock' | 'reveal' | 'right' | 'wrong' | 'mild' | 'tick' | 'board' | 'final' | 'podium' | 'double' | 'lie' | 'truth' | 'settle' | 'earned' | Power;
 type Seen = Pick<View, 'phase' | 'startedAt' | 'deadline' | 'paused' | 'pausedLeft' | 'question' | 'reveal' | 'players' | 'attacks'>;
 export const elapsed = (v: Pick<View, 'startedAt' | 'deadline' | 'paused' | 'pausedLeft'>, now: number) => Math.max(0, v.paused && v.deadline ? v.deadline - v.startedAt - (v.pausedLeft ?? 0) : now - v.startedAt);
 /** Shares of the phase: when the verdict falls, and when the points and the explanation come. */
@@ -28,8 +28,8 @@ export function cues(v: Seen): { at: number; cue: CueName }[] {
     case 'QUESTION': case 'BLUFF_WRITE': case 'BLUFF_VOTE': case 'FINAL_QUESTION': return [{ at: 0, cue: 'question' }];
     case 'READ': return (v.attacks ?? []).slice(0, 5).map((a, i) => ({ at: 250 + i * 500, cue: a.reflected ? 'mirror' : a.power }));
     case 'REVEAL': case 'FINAL_REVEAL': { const m = v.question?.mechanic; const good = Object.values(r?.deltas ?? {}).some(d => d > 0);
-      return [...(m === 'fake' ? b.filter(x => x.name.startsWith('lie')).map(x => ({ at: x.at, cue: 'tick' as const })) : [{ at: 0, cue: 'reveal' as const }]), { at: t('verdict'), cue: m === 'who' || m === 'read' ? 'mild' : good ? 'right' : 'wrong' }, ...(r?.doubles?.length ? [{ at: t('points') + 100, cue: 'double' as const }] : []), ...(r?.thefts?.length ? [{ at: t('points') + 600, cue: 'thief' as const }] : [])]; }
-    case 'INTERMISSION': return [{ at: t('move'), cue: 'board' }];
+      return [...(m === 'fake' ? b.filter(x => x.name.startsWith('lie')).map(x => ({ at: x.at, cue: 'lie' as const })) : [{ at: 0, cue: 'reveal' as const }]), { at: t('verdict'), cue: m === 'fake' ? 'truth' : m === 'who' || m === 'read' ? 'mild' : good ? 'right' : 'wrong' }, ...(good ? [{ at: t('points') + 60, cue: 'settle' as const }] : []), ...(r?.doubles?.length ? [{ at: t('points') + 100, cue: 'double' as const }] : []), ...(r?.thefts?.length ? [{ at: t('points') + 600, cue: 'thief' as const }] : [])]; }
+    case 'INTERMISSION': return [{ at: t('move'), cue: 'board' }, ...(r?.earned?.length ? [{ at: t('gifts'), cue: 'earned' as const }] : [])];
     case 'PODIUM': return b.filter(x => ['third', 'second', 'first'].includes(x.name)).map(x => ({ at: x.at, cue: x.name === 'first' ? 'podium' : 'lock' }));
     default: return [];
   }
