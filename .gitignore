@@ -3,3 +3,5 @@ dist/
 *.log
 .DS_Store
 test-output/
+# The private roster: drawings of real people, their names, keys
+private/

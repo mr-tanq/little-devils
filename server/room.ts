@@ -1,4 +1,4 @@
-import type { Ack, Attack, Avatar, Award, Cast, Effect, Length, Option, Phase, Power, Question, Reveal, Settings, View } from '../shared/types.js';
+import type { Ack, Attack, Avatar, Award, Cast, Effect, Length, Option, Phase, Power, Question, Reveal, Settings, View, Portrait } from '../shared/types.js';
 import { WORKS } from '../shared/info.js';
 import { buildDeck, PLANS, shuffle, type Card, type Rng } from './deck.js';
 import * as S from './scoring.js';
@@ -30,6 +30,9 @@ export class Room {
   private effects = new Map<string, Effect[]>(); private burned = new Map<string, string[]>(); private cursed = new Map<string, string[]>();
   private reveal: Reveal | null = null; private seen = new Set<string>(); private skipped = false; private assets = new Map<string, string>(); private url: string | undefined; private closed = false;
   constructor(readonly code: string, readonly hostToken: string, private bank: Question[], private clock: Clock, private rng: Rng, private id: (n: number) => string, public onChange: () => void = () => {}, private speed = 1, private rehearsal?: () => Card[]) { this.createdAt = this.lastActivity = clock.now(); }
+
+  /** The private characters, once somebody here has said the secret word. */ roster: Portrait[] | null = null;
+  openRoster(list: Portrait[]) { if (!this.roster) { this.roster = list; this.bump(); } }
 
   // ---- players -------------------------------------------------------------
   join(name: unknown, avatar: Avatar): Ack {
@@ -190,7 +193,7 @@ export class Room {
   act(pid: string, type: string, a: { phaseId?: string; value?: unknown; power?: Power; target?: string; avatar?: Avatar }): Ack {
     const p = this.players.get(pid); if (!p) return fail('You are no longer in this room.', 'gone'); this.lastActivity = this.clock.now();
     if (type === 'ready') { if (this.phase !== 'LOBBY') return fail('The game has already started.'); p.ready = a.value !== false; this.bump(); return OK; }
-    if (type === 'avatar') { if (this.phase !== 'LOBBY') return fail('Characters can only be changed in the lobby.'); if (a.avatar) p.avatar = a.avatar; this.bump(); return OK; }
+    if (type === 'avatar') { if (this.phase !== 'LOBBY') return fail('Characters can only be changed in the lobby.'); const s = a.avatar?.secret; if (s && !this.roster?.some(c => c.id === s)) return fail('That character is not here.'); if (s && [...this.players.values()].some(o => o !== p && o.avatar.secret === s)) return fail('Somebody is already wearing that one.', 'taken'); if (a.avatar) p.avatar = a.avatar; this.bump(); return OK; }
     if (type === 'leave') { this.remove(pid); return OK; }
     if (a.phaseId !== this.phaseId) return fail('Too late, that round has closed.', 'stale');
     if (this.paused) return fail('The game is paused.');
@@ -273,7 +276,8 @@ export class Room {
   view(role: 'tv' | 'player' | 'host', pid?: string): View {
     const now = this.clock.now(), q = this.q, ph = this.phase, rk = S.ranks(new Map([...this.players.values()].map(p => [p.id, p.score]))); const answered = (id: string) => ph === 'POWER_SELECT' ? this.passed.has(id) || this.intents.some(i => i.by === id) : ph === 'BLUFF_WRITE' ? this.fakes.has(id) : ph === 'FINAL_WAGER' ? this.wagers.has(id) : this.subs.has(id);
     const v: View = { code: this.code, revision: this.revision, phaseId: this.phaseId, phase: ph, serverNow: now, startedAt: this.startedAt, deadline: this.deadline, paused: !!this.paused, pausedLeft: this.paused?.left, settings: this.settings, minPlayers: MIN, maxPlayers: MAX, minutes: this.minutes(), number: Math.max(0, this.index + 1), total: this.deck.length, skipped: this.skipped || undefined,
-      players: [...this.players.values()].map(p => ({ id: p.id, name: p.name, avatar: p.avatar, photo: p.photoV, score: p.score, rank: rk.get(p.id)!, ready: p.ready, connected: p.connected, answered: answered(p.id), streak: p.streak, place: ['QUESTION', 'BLUFF_VOTE', 'FINAL_QUESTION', 'LOCKED', 'REVEAL', 'FINAL_REVEAL'].includes(ph) && this.queue.includes(p.id) ? this.queue.indexOf(p.id) + 1 : undefined })) };
+      players: [...this.players.values()].map(p => ({ id: p.id, name: p.name, avatar: p.avatar, photo: p.avatar.secret ? 0 : p.photoV, score: p.score, rank: rk.get(p.id)!, ready: p.ready, connected: p.connected, answered: answered(p.id), streak: p.streak, place: ['QUESTION', 'BLUFF_VOTE', 'FINAL_QUESTION', 'LOCKED', 'REVEAL', 'FINAL_REVEAL'].includes(ph) && this.queue.includes(p.id) ? this.queue.indexOf(p.id) + 1 : undefined })) };
+    if (this.roster) v.roster = this.roster;
     const card = this.deck[this.index]; if (card && ph !== 'PODIUM') { const b = PLANS[this.settings.length][card.block]; v.block = { name: b.name, blurb: b.blurb, index: card.block + 1, count: PLANS[this.settings.length].length, art: card.block }; }
     const open = ['QUESTION', 'FINAL_QUESTION', 'BLUFF_VOTE', 'LOCKED', 'REVEAL', 'FINAL_REVEAL'].includes(ph);
     if (q && ['POWER_SELECT', 'ATTACK', 'READ', 'OBSERVE', 'BLUFF_WRITE'].concat(open ? [ph] : []).includes(ph)) {

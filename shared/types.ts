@@ -17,7 +17,10 @@ export type Power = 'ice' | 'wobble' | 'smoke' | 'thief' | 'mirror' | 'double' |
 export type Phase = 'LOBBY' | 'COUNTDOWN' | 'INTRO' | 'DEAL' | 'POWER_SELECT' | 'ATTACK' | 'READ' | 'OBSERVE' | 'QUESTION' | 'BLUFF_WRITE' | 'BLUFF_VOTE' | 'LOCKED' | 'REVEAL' | 'INTERMISSION' | 'FINAL_WAGER' | 'FINAL_QUESTION' | 'FINAL_REVEAL' | 'PODIUM';
 export type Length = 'quick' | 'classic' | 'full';
 export interface Settings { length: Length; difficulty: 'mixed' | 'easy' | 'hard'; powers: boolean; pictures: boolean; pace: 'brisk' | 'party' }
-export interface Avatar { creature: number; color: number }
+/** `secret` names a character of the private roster; the creature underneath is what a screen shows if it may not see the drawing. */
+export interface Avatar { creature: number; color: number; secret?: string }
+/** A finished portrait: one body, and a square (left, top, side) where the face of the moment goes. Fractions of the drawing. */
+export interface Portrait { id: string; name: string; face: [number, number, number]; fx: [number, number] }
 export interface PublicPlayer { id: string; name: string; avatar: Avatar; photo: number; score: number; rank: number; ready: boolean; connected: boolean; answered: boolean; streak: number; /** Place in the queue of accepted answers. Says nothing about being right. */ place?: number }
 export interface Attack { by: string; target: string; power: 'ice' | 'wobble' | 'smoke' | 'thief' | 'voodoo'; reflected: boolean }
 /** A power somebody plays on themselves. */
@@ -44,6 +47,7 @@ export interface Reveal {
 }
 export interface View {
   code: string; revision: number; phaseId: string; phase: Phase; serverNow: number; startedAt: number; deadline: number | null; paused: boolean; pausedLeft?: number;
+  /** Only in a room that knows the secret word. */ roster?: Portrait[];
   settings: Settings; players: PublicPlayer[]; minPlayers: number; maxPlayers: number; minutes: Record<Length, number>;
   block?: { name: string; blurb: string; index: number; count: number; art: number };
   number: number; total: number;

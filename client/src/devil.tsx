@@ -1,9 +1,9 @@
 import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { COLORS } from '../../shared/info';
-import type { Avatar, Power, PublicPlayer } from '../../shared/types';
+import type { Avatar, Portrait, Power, PublicPlayer } from '../../shared/types';
 import { slot } from '../../shared/fit';
 import manifest from './art/manifest.json';
-import { usePhoto } from './net';
+import { usePhoto, usePortrait, type PortraitArt } from './net';
 
 const files = manifest.assets as Record<string, { file: string; final: boolean }>;
 export const art = (id: string): string | null => files[id] ? '/art/' + files[id].file : null;
@@ -19,24 +19,27 @@ const extra = (c: string, part: string) => files[`${c}/shell`]?.final && !files[
 export type Mood = 'idle' | 'think' | 'right' | 'wrong' | 'shock' | 'win' | 'iced';
 const FACE: Record<Mood, string> = { idle: 'idle', think: 'idle', right: 'smug', win: 'smug', wrong: 'sulk', shock: 'shock', iced: 'shock' };
 const FX: Partial<Record<Mood, string>> = { think: 'fx/dots', right: 'fx/stars', wrong: 'fx/sweat' };
-export const RoomCtx = createContext<{ code: string; token: string | null }>({ code: '', token: null });
+export const RoomCtx = createContext<{ code: string; token: string | null; roster?: Portrait[] }>({ code: '', token: null });
 const pc = (n: number) => `${n * 100}%`;
 
+/** A fixed portrait: the body never changes; the four faces wait on the same spot and only one is visible. */
+const Likeness = ({ fit, pics, mood, one }: { fit: Portrait; pics: PortraitArt; mood: string; one?: boolean }) => { const [x, y, w] = fit.face; return <><img className="lay" src={pics.body} alt="" draggable={false} />{(['idle', 'smug', 'sulk', 'shock'] as const).filter(m => !one || m === mood).map(m => <img key={m} className={`likeness ${m === mood ? 'on' : ''}`} src={pics[m]} alt="" draggable={false} style={{ left: pc(x), top: pc(y), width: pc(w), height: pc(w) }} />)}</>; };
 /** Layers: disc, back, face or photo, shell, power overlay, reaction. All placement comes from the manifest. */
 export function Figure({ avatar, mood = 'idle', photo, face, power, still, crown, label }: { avatar: Avatar; mood?: Mood; photo?: string | null; face?: ReactNode; power?: Power | null; still?: boolean; crown?: boolean; label?: string }) {
   const c = CREATURES[avatar.creature] ?? CREATURES[0], a = c.aperture, side = slot(a); const [blink, setBlink] = useState(false); const canBlink = !still && !photo && !face && !!extra(c.id, 'face-blink') && FACE[mood] === 'idle';
   useEffect(() => { if (!canBlink) return; let t = 0, u = 0; const go = () => { t = window.setTimeout(() => { setBlink(true); u = window.setTimeout(() => { setBlink(false); go(); }, 140); }, 2200 + Math.random() * 4200); }; go(); return () => { clearTimeout(t); clearTimeout(u); }; }, [canBlink]);
+  const room = useContext(RoomCtx), fit = avatar.secret ? room.roster?.find(x => x.id === avatar.secret) : undefined, pics = usePortrait(room.code, room.token, fit?.id);
   const grow = 1.03; const hole: CSSProperties = { left: pc(a.cx - a.rx * grow), top: pc(a.cy - a.ry * grow), width: pc(a.rx * 2 * grow), height: pc(a.ry * 2 * grow), transform: `rotate(${a.rot}deg)` };
   const inner: CSSProperties = { width: pc(side / (a.rx * 2 * grow)), height: pc(side / (a.ry * 2 * grow)), left: pc(.5 - side / (a.rx * 4 * grow)), top: pc(.5 - side / (a.ry * 4 * grow)), transform: `rotate(${-a.rot}deg)` };
-  const back = extra(c.id, 'back'), fx = FX[mood];
+  const back = extra(c.id, 'back'), fx = FX[mood], spot = fit && pics !== null ? fit.fx : c.fx;
   return <div className={`devil m-${mood}${still ? ' still' : ''}`} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
     <div className="disc" style={{ background: COLORS[avatar.color]?.hex }} />
     <div className="rig">
-      {back && <img className="lay back" src={back} alt="" style={{ transformOrigin: `${pc(c.tail[0])} ${pc(c.tail[1])}` }} />}
+      {fit && pics !== null ? pics && <Likeness fit={fit} pics={pics} mood={FACE[mood]} one={still} /> : <>{back && <img className="lay back" src={back} alt="" style={{ transformOrigin: `${pc(c.tail[0])} ${pc(c.tail[1])}` }} />}
       <div className="hole" style={hole}><div className="in" style={inner}>{face ?? <img src={photo ?? art(`${c.id}/face-${blink ? 'blink' : FACE[mood]}`)!} alt="" draggable={false} />}</div></div>
-      <img className="lay" src={art(`${c.id}/shell`)!} alt="" draggable={false} />
+      <img className="lay" src={art(`${c.id}/shell`)!} alt="" draggable={false} /></>}
       {power && <img className={`lay pow p-${power}`} src={art(`power/${power}/overlay`)!} alt="" />}
-      {fx && <img className="fx" src={art(fx)!} alt="" style={{ left: pc(c.fx[0]), top: pc(c.fx[1]) }} />}
+      {fx && <img className="fx" src={art(fx)!} alt="" style={{ left: pc(spot[0]), top: pc(spot[1]) }} />}
       {crown && <img className="crown" src={art('fx/crown')!} alt="" />}
     </div>
   </div>;
