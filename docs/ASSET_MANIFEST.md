@@ -58,7 +58,7 @@ The photo sits **behind** the shell. Anything that should overlap the face, such
 - Keep the figure inside x 51 to 973 and y 41 to 963. Feet touch y = 963 (0.94).
 - Leave the face opening **transparent**. If your tool cannot do that, fill it with flat magenta `#FF00FF` and the importer will cut it out.
 - The opening may be hand-drawn and wobbly, but it must match the ellipse below to within 20 px. Shell details may overlap up to 15% of it, only at the edges. Keep the centre clear for eyes, nose and mouth.
-- Draw a visible rim around the opening, 10 to 18 px thick. It hides the edge of the photo.
+- Draw a visible, unbroken rim around the opening, at least 8 px thick. It hides the edge of the photo.
 
 ### Face files
 
@@ -82,16 +82,16 @@ Normalised 0 to 1, with x from the left and y from the top. Multiply by 1024 for
 
 | Character | Opening centre (x, y) | Opening radius (x, y) | Turn | Face square: left, top, side | `tail` pivot | `fx` point | `badge` point |
 |---|---|---|---|---|---|---|---|
-| `c01-bramble` | 0.50, 0.52 | 0.23, 0.25 | 0° | 0.25, 0.27, 0.50 | 0.8, 0.74 | 0.8, 0.2 | 0.5, 0.87 |
-| `c02-flutter` | 0.50, 0.40 | 0.19, 0.235 | 0° | 0.265, 0.165, 0.47 | 0.5, 0.56 | 0.76, 0.16 | 0.5, 0.72 |
-| `c03-chomp` | 0.50, 0.46 | 0.24, 0.23 | 0° | 0.26, 0.22, 0.48 | 0.84, 0.78 | 0.84, 0.16 | 0.5, 0.82 |
-| `c04-stitch` | 0.50, 0.44 | 0.21, 0.25 | -4° | 0.25, 0.19, 0.50 | 0.78, 0.8 | 0.78, 0.18 | 0.5, 0.8 |
-| `c05-owl` | 0.50, 0.43 | 0.23, 0.23 | 0° | 0.27, 0.20, 0.46 | 0.5, 0.86 | 0.8, 0.16 | 0.5, 0.78 |
-| `c06-shade` | 0.48, 0.42 | 0.20, 0.25 | 5° | 0.23, 0.17, 0.50 | 0.66, 0.84 | 0.76, 0.2 | 0.48, 0.77 |
-| `c07-wick` | 0.50, 0.50 | 0.19, 0.24 | 0° | 0.26, 0.26, 0.48 | 0.5, 0.16 | 0.78, 0.26 | 0.5, 0.83 |
-| `c08-bog` | 0.50, 0.46 | 0.24, 0.22 | 0° | 0.26, 0.22, 0.48 | 0.16, 0.8 | 0.84, 0.22 | 0.5, 0.8 |
-| `c09-shell` | 0.50, 0.41 | 0.21, 0.25 | 0° | 0.25, 0.16, 0.50 | 0.5, 0.52 | 0.79, 0.16 | 0.5, 0.73 |
-| `c10-kettle` | 0.48, 0.53 | 0.22, 0.225 | 0° | 0.255, 0.305, 0.45 | 0.86, 0.52 | 0.8, 0.2 | 0.48, 0.84 |
+| `c01-bramble` | 0.515, 0.409 | 0.183, 0.197 | 0° | 0.319, 0.212, 0.393 | 0.8, 0.74 | 0.7583, 0.2813 | 0.5154, 0.7257 |
+| `c02-flutter` | 0.502, 0.385 | 0.184, 0.204 | 0° | 0.298, 0.181, 0.409 | 0.5, 0.56 | 0.7465, 0.2522 | 0.502, 0.7093 |
+| `c03-chomp` | 0.524, 0.367 | 0.195, 0.208 | 0° | 0.316, 0.159, 0.416 | 0.84, 0.78 | 0.7791, 0.2319 | 0.5236, 0.6949 |
+| `c04-stitch` | 0.528, 0.376 | 0.201, 0.213 | 0° | 0.315, 0.163, 0.426 | 0.78, 0.8 | 0.7892, 0.2373 | 0.5281, 0.7086 |
+| `c05-owl` | 0.496, 0.375 | 0.193, 0.201 | 0° | 0.295, 0.174, 0.403 | 0.5, 0.86 | 0.749, 0.2444 | 0.4959, 0.6966 |
+| `c06-shade` | 0.513, 0.371 | 0.179, 0.231 | 0° | 0.282, 0.141, 0.462 | 0.66, 0.84 | 0.7521, 0.2215 | 0.5128, 0.7222 |
+| `c07-wick` | 0.529, 0.452 | 0.18, 0.225 | 0° | 0.304, 0.228, 0.45 | 0.5, 0.16 | 0.7695, 0.3063 | 0.5291, 0.7973 |
+| `c08-bog` | 0.502, 0.399 | 0.253, 0.225 | 0° | 0.248, 0.145, 0.506 | 0.16, 0.8 | 0.8147, 0.2525 | 0.5015, 0.7435 |
+| `c09-shell` | 0.501, 0.331 | 0.236, 0.274 | 0° | 0.227, 0.056, 0.549 | 0.5, 0.52 | 0.7966, 0.1525 | 0.5011, 0.7254 |
+| `c10-kettle` | 0.506, 0.388 | 0.215, 0.228 | 0° | 0.277, 0.159, 0.457 | 0.86, 0.52 | 0.7808, 0.239 | 0.5057, 0.736 |
 
 - `tail`: the point `back.png` swings around.
 - `fx`: centre of the sweat drop, stars or thought bubble.
@@ -109,16 +109,16 @@ These briefs are a starting point. Silhouettes may change as long as the opening
 
 | Character | Silhouette | Details |
 |---|---|---|
-| `c01-bramble` (Bramble) | Round, thorny ball on tiny legs | Uneven thorns all around, two crooked horns, stubby hands on hips |
-| `c02-flutter` (Flutter) | Tall, narrow and moth-like | Feathered antennae, ragged folded wings as a cloak, long thin legs |
-| `c03-chomp` (Chomp) | Square gremlin, wider than it should be | Big underbite whose teeth overlap the bottom of the face opening, one chipped horn |
-| `c04-stitch` (Patch) | Slumped, sleepy, stuffed | Visible stitches, odd patches, one floppy horn, a button on the chest |
-| `c05-owl` (Hoot) | Crooked little owl, leaning | Tufted brows of different heights, folded wings, enormous talons |
-| `c06-shade` (Shade) | Restless shadow with mismatched ears | One long ear and one short, smoky lower edge instead of feet, thin fingers |
-| `c07-wick` (Wick) | Lopsided candle that got ideas | Wax drips over the top of the face opening, bent wick with a small flame, saucer for feet |
-| `c08-bog` (Bog) | Wide swamp thing, almost no neck | Two eye-bumps on top, dripping weeds, webbed hands, tiny crown of reeds |
-| `c09-shell` (Yolko) | Cracked egg on long legs | Broken shell edge as a hat and a collar, small bat wings, dignified shoes |
-| `c10-kettle` (Kettle) | Haunted teapot with an attitude | Lid as a hat, bent spout, handle as an arm on the hip, clawed feet |
+| `c01-bramble` (The Devil) | Small, proud devil | Two ridged horns, pointed ears, white collar, high boots, arrow tail |
+| `c02-flutter` (The Vampire) | Neat vampire in a wide cape | White streak in the hair, tall red collar, waistcoat, brooch |
+| `c03-chomp` (The Creature) | Stitched-together creature | Messy hair, neck bolts, red scarf, tailcoat |
+| `c04-stitch` (The Mummy) | Mummy coming undone | Loose bandages, tufts of hair, red sash |
+| `c05-owl` (The Werewolf) | Shaggy werewolf | Uneven ears, thick mane, torn shirt, bushy tail, big claws |
+| `c06-shade` (The Ghost) | Ragged floating ghost | Smoky wisps, torn hem, no feet |
+| `c07-wick` (The Witch) | Witch under an enormous hat | Bent red hat, wild curls, short cape, belt |
+| `c08-bog` (The Zombie) | Sleepy zombie | Exposed brow, large ears, torn shirt, bare knees |
+| `c09-shell` (The Skeleton) | Well-dressed skeleton | Cracked skull, open red coat, visible ribs |
+| `c10-kettle` (The Reaper) | Small, patient reaper | Deep hood, long robe, rope belt with a moon charm |
 
 ### Character files
 

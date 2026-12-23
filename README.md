@@ -37,12 +37,12 @@ Ten kinds of round, five powers and a secret last bet. Quick has 12 rounds, Clas
 Photos are optional and need consent. They are cropped on the phone, re-encoded by the server without metadata, and held in memory only. Only that room's players and its TV can load them. They go when the player removes them or leaves, or when the room closes.
 
 ## Art
-Bramble, the stage and the wordmark are final. Everything else is a stand-in with the right size and position. See [docs/ASSET_MANIFEST.md](docs/ASSET_MANIFEST.md).
+All ten characters, the stage and the wordmark are final. The host mascot, powers, reactions and other backgrounds are stand-ins with the right size and position. See [docs/ASSET_MANIFEST.md](docs/ASSET_MANIFEST.md).
 
 ```
 npm run art:status      what is still missing
 npm run art:import      check and import files from art-source/
-npm run art:preview -- Bramble selfie.jpg
+npm run art:preview -- "The Devil" selfie.jpg
 ```
 
 ## Hosting it online
@@ -54,6 +54,7 @@ Not deployed anywhere. It would need one always-on Node process with WebSocket s
 | `npm test` | 56 tests: scoring, question decks, room rules, sockets, photo access |
 | `npm run test:e2e` | A full Classic game with six phone browsers and a TV browser, including reloads and a dropped connection. Then 36 screens at six sizes with ten players and very long names |
 | `npx tsx tests/e2e/layouts.ts 6` | The same screens with another number of players |
+| `npx tsx tests/e2e/cast.ts face.jpg` | Pictures of all ten characters with every cartoon face and with a photo |
 
 These use automated Chromium. The TV lobby, question and reveal were also opened in Chromium 69 (2018), standing in for an older TV. **No physical TV or phone has been tested.**
 

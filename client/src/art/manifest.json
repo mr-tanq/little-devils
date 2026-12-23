@@ -4,12 +4,12 @@
  "creatures": [
   {
    "id": "c01-bramble",
-   "name": "Bramble",
+   "name": "The Devil",
    "aperture": {
-    "cx": 0.5,
-    "cy": 0.52,
-    "rx": 0.23,
-    "ry": 0.25,
+    "cx": 0.51541,
+    "cy": 0.4091,
+    "rx": 0.18289,
+    "ry": 0.19662,
     "rot": 0
    },
    "tail": [
@@ -17,22 +17,22 @@
     0.74
    ],
    "fx": [
-    0.8,
-    0.2
+    0.7583,
+    0.2813
    ],
    "badge": [
-    0.5,
-    0.87
+    0.5154,
+    0.7257
    ]
   },
   {
    "id": "c02-flutter",
-   "name": "Flutter",
+   "name": "The Vampire",
    "aperture": {
-    "cx": 0.5,
-    "cy": 0.4,
-    "rx": 0.19,
-    "ry": 0.235,
+    "cx": 0.50205,
+    "cy": 0.38497,
+    "rx": 0.1844,
+    "ry": 0.20432,
     "rot": 0
    },
    "tail": [
@@ -40,22 +40,22 @@
     0.56
    ],
    "fx": [
-    0.76,
-    0.16
+    0.7465,
+    0.2522
    ],
    "badge": [
-    0.5,
-    0.72
+    0.502,
+    0.7093
    ]
   },
   {
    "id": "c03-chomp",
-   "name": "Chomp",
+   "name": "The Creature",
    "aperture": {
-    "cx": 0.5,
-    "cy": 0.46,
-    "rx": 0.24,
-    "ry": 0.23,
+    "cx": 0.5236,
+    "cy": 0.367,
+    "rx": 0.19549,
+    "ry": 0.20791,
     "rot": 0
    },
    "tail": [
@@ -63,45 +63,45 @@
     0.78
    ],
    "fx": [
-    0.84,
-    0.16
+    0.7791,
+    0.2319
    ],
    "badge": [
-    0.5,
-    0.82
+    0.5236,
+    0.6949
    ]
   },
   {
    "id": "c04-stitch",
-   "name": "Patch",
+   "name": "The Mummy",
    "aperture": {
-    "cx": 0.5,
-    "cy": 0.44,
-    "rx": 0.21,
-    "ry": 0.25,
-    "rot": -4
+    "cx": 0.52812,
+    "cy": 0.37569,
+    "rx": 0.20104,
+    "ry": 0.21288,
+    "rot": 0
    },
    "tail": [
     0.78,
     0.8
    ],
    "fx": [
-    0.78,
-    0.18
+    0.7892,
+    0.2373
    ],
    "badge": [
-    0.5,
-    0.8
+    0.5281,
+    0.7086
    ]
   },
   {
    "id": "c05-owl",
-   "name": "Hoot",
+   "name": "The Werewolf",
    "aperture": {
-    "cx": 0.5,
-    "cy": 0.43,
-    "rx": 0.23,
-    "ry": 0.23,
+    "cx": 0.49591,
+    "cy": 0.37523,
+    "rx": 0.19308,
+    "ry": 0.20135,
     "rot": 0
    },
    "tail": [
@@ -109,45 +109,45 @@
     0.86
    ],
    "fx": [
-    0.8,
-    0.16
+    0.749,
+    0.2444
    ],
    "badge": [
-    0.5,
-    0.78
+    0.4959,
+    0.6966
    ]
   },
   {
    "id": "c06-shade",
-   "name": "Shade",
+   "name": "The Ghost",
    "aperture": {
-    "cx": 0.48,
-    "cy": 0.42,
-    "rx": 0.2,
-    "ry": 0.25,
-    "rot": 5
+    "cx": 0.51284,
+    "cy": 0.37149,
+    "rx": 0.17931,
+    "ry": 0.23076,
+    "rot": 0
    },
    "tail": [
     0.66,
     0.84
    ],
    "fx": [
-    0.76,
-    0.2
+    0.7521,
+    0.2215
    ],
    "badge": [
-    0.48,
-    0.77
+    0.5128,
+    0.7222
    ]
   },
   {
    "id": "c07-wick",
-   "name": "Wick",
+   "name": "The Witch",
    "aperture": {
-    "cx": 0.5,
-    "cy": 0.5,
-    "rx": 0.19,
-    "ry": 0.24,
+    "cx": 0.52905,
+    "cy": 0.45248,
+    "rx": 0.18044,
+    "ry": 0.22485,
     "rot": 0
    },
    "tail": [
@@ -155,22 +155,22 @@
     0.16
    ],
    "fx": [
-    0.78,
-    0.26
+    0.7695,
+    0.3063
    ],
    "badge": [
-    0.5,
-    0.83
+    0.5291,
+    0.7973
    ]
   },
   {
    "id": "c08-bog",
-   "name": "Bog",
+   "name": "The Zombie",
    "aperture": {
-    "cx": 0.5,
-    "cy": 0.46,
-    "rx": 0.24,
-    "ry": 0.22,
+    "cx": 0.50154,
+    "cy": 0.39862,
+    "rx": 0.25317,
+    "ry": 0.22485,
     "rot": 0
    },
    "tail": [
@@ -178,22 +178,22 @@
     0.8
    ],
    "fx": [
-    0.84,
-    0.22
+    0.8147,
+    0.2525
    ],
    "badge": [
-    0.5,
-    0.8
+    0.5015,
+    0.7435
    ]
   },
   {
    "id": "c09-shell",
-   "name": "Yolko",
+   "name": "The Skeleton",
    "aperture": {
-    "cx": 0.5,
-    "cy": 0.41,
-    "rx": 0.21,
-    "ry": 0.25,
+    "cx": 0.50106,
+    "cy": 0.33094,
+    "rx": 0.23557,
+    "ry": 0.27446,
     "rot": 0
    },
    "tail": [
@@ -201,22 +201,22 @@
     0.52
    ],
    "fx": [
-    0.79,
-    0.16
+    0.7966,
+    0.1525
    ],
    "badge": [
-    0.5,
-    0.73
+    0.5011,
+    0.7254
    ]
   },
   {
    "id": "c10-kettle",
-   "name": "Kettle",
+   "name": "The Reaper",
    "aperture": {
-    "cx": 0.48,
-    "cy": 0.53,
-    "rx": 0.22,
-    "ry": 0.225,
+    "cx": 0.50567,
+    "cy": 0.38754,
+    "rx": 0.21515,
+    "ry": 0.22845,
     "rot": 0
    },
    "tail": [
@@ -224,12 +224,12 @@
     0.52
    ],
    "fx": [
-    0.8,
-    0.2
+    0.7808,
+    0.239
    ],
    "badge": [
-    0.48,
-    0.84
+    0.5057,
+    0.736
    ]
   }
  ],
@@ -263,24 +263,24 @@
    "final": false
   },
   "c02-flutter/shell": {
-   "file": "characters/c02-flutter/shell.svg",
-   "final": false
+   "file": "characters/c02-flutter/shell.webp",
+   "final": true
   },
   "c02-flutter/face-idle": {
-   "file": "characters/c02-flutter/face-idle.svg",
-   "final": false
+   "file": "characters/c02-flutter/face-idle.webp",
+   "final": true
   },
   "c02-flutter/face-smug": {
-   "file": "characters/c02-flutter/face-smug.svg",
-   "final": false
+   "file": "characters/c02-flutter/face-smug.webp",
+   "final": true
   },
   "c02-flutter/face-sulk": {
-   "file": "characters/c02-flutter/face-sulk.svg",
-   "final": false
+   "file": "characters/c02-flutter/face-sulk.webp",
+   "final": true
   },
   "c02-flutter/face-shock": {
-   "file": "characters/c02-flutter/face-shock.svg",
-   "final": false
+   "file": "characters/c02-flutter/face-shock.webp",
+   "final": true
   },
   "c02-flutter/face-blink": {
    "file": "characters/c02-flutter/face-blink.svg",
@@ -291,24 +291,24 @@
    "final": false
   },
   "c03-chomp/shell": {
-   "file": "characters/c03-chomp/shell.svg",
-   "final": false
+   "file": "characters/c03-chomp/shell.webp",
+   "final": true
   },
   "c03-chomp/face-idle": {
-   "file": "characters/c03-chomp/face-idle.svg",
-   "final": false
+   "file": "characters/c03-chomp/face-idle.webp",
+   "final": true
   },
   "c03-chomp/face-smug": {
-   "file": "characters/c03-chomp/face-smug.svg",
-   "final": false
+   "file": "characters/c03-chomp/face-smug.webp",
+   "final": true
   },
   "c03-chomp/face-sulk": {
-   "file": "characters/c03-chomp/face-sulk.svg",
-   "final": false
+   "file": "characters/c03-chomp/face-sulk.webp",
+   "final": true
   },
   "c03-chomp/face-shock": {
-   "file": "characters/c03-chomp/face-shock.svg",
-   "final": false
+   "file": "characters/c03-chomp/face-shock.webp",
+   "final": true
   },
   "c03-chomp/face-blink": {
    "file": "characters/c03-chomp/face-blink.svg",
@@ -319,24 +319,24 @@
    "final": false
   },
   "c04-stitch/shell": {
-   "file": "characters/c04-stitch/shell.svg",
-   "final": false
+   "file": "characters/c04-stitch/shell.webp",
+   "final": true
   },
   "c04-stitch/face-idle": {
-   "file": "characters/c04-stitch/face-idle.svg",
-   "final": false
+   "file": "characters/c04-stitch/face-idle.webp",
+   "final": true
   },
   "c04-stitch/face-smug": {
-   "file": "characters/c04-stitch/face-smug.svg",
-   "final": false
+   "file": "characters/c04-stitch/face-smug.webp",
+   "final": true
   },
   "c04-stitch/face-sulk": {
-   "file": "characters/c04-stitch/face-sulk.svg",
-   "final": false
+   "file": "characters/c04-stitch/face-sulk.webp",
+   "final": true
   },
   "c04-stitch/face-shock": {
-   "file": "characters/c04-stitch/face-shock.svg",
-   "final": false
+   "file": "characters/c04-stitch/face-shock.webp",
+   "final": true
   },
   "c04-stitch/face-blink": {
    "file": "characters/c04-stitch/face-blink.svg",
@@ -347,24 +347,24 @@
    "final": false
   },
   "c05-owl/shell": {
-   "file": "characters/c05-owl/shell.svg",
-   "final": false
+   "file": "characters/c05-owl/shell.webp",
+   "final": true
   },
   "c05-owl/face-idle": {
-   "file": "characters/c05-owl/face-idle.svg",
-   "final": false
+   "file": "characters/c05-owl/face-idle.webp",
+   "final": true
   },
   "c05-owl/face-smug": {
-   "file": "characters/c05-owl/face-smug.svg",
-   "final": false
+   "file": "characters/c05-owl/face-smug.webp",
+   "final": true
   },
   "c05-owl/face-sulk": {
-   "file": "characters/c05-owl/face-sulk.svg",
-   "final": false
+   "file": "characters/c05-owl/face-sulk.webp",
+   "final": true
   },
   "c05-owl/face-shock": {
-   "file": "characters/c05-owl/face-shock.svg",
-   "final": false
+   "file": "characters/c05-owl/face-shock.webp",
+   "final": true
   },
   "c05-owl/face-blink": {
    "file": "characters/c05-owl/face-blink.svg",
@@ -375,24 +375,24 @@
    "final": false
   },
   "c06-shade/shell": {
-   "file": "characters/c06-shade/shell.svg",
-   "final": false
+   "file": "characters/c06-shade/shell.webp",
+   "final": true
   },
   "c06-shade/face-idle": {
-   "file": "characters/c06-shade/face-idle.svg",
-   "final": false
+   "file": "characters/c06-shade/face-idle.webp",
+   "final": true
   },
   "c06-shade/face-smug": {
-   "file": "characters/c06-shade/face-smug.svg",
-   "final": false
+   "file": "characters/c06-shade/face-smug.webp",
+   "final": true
   },
   "c06-shade/face-sulk": {
-   "file": "characters/c06-shade/face-sulk.svg",
-   "final": false
+   "file": "characters/c06-shade/face-sulk.webp",
+   "final": true
   },
   "c06-shade/face-shock": {
-   "file": "characters/c06-shade/face-shock.svg",
-   "final": false
+   "file": "characters/c06-shade/face-shock.webp",
+   "final": true
   },
   "c06-shade/face-blink": {
    "file": "characters/c06-shade/face-blink.svg",
@@ -403,24 +403,24 @@
    "final": false
   },
   "c07-wick/shell": {
-   "file": "characters/c07-wick/shell.svg",
-   "final": false
+   "file": "characters/c07-wick/shell.webp",
+   "final": true
   },
   "c07-wick/face-idle": {
-   "file": "characters/c07-wick/face-idle.svg",
-   "final": false
+   "file": "characters/c07-wick/face-idle.webp",
+   "final": true
   },
   "c07-wick/face-smug": {
-   "file": "characters/c07-wick/face-smug.svg",
-   "final": false
+   "file": "characters/c07-wick/face-smug.webp",
+   "final": true
   },
   "c07-wick/face-sulk": {
-   "file": "characters/c07-wick/face-sulk.svg",
-   "final": false
+   "file": "characters/c07-wick/face-sulk.webp",
+   "final": true
   },
   "c07-wick/face-shock": {
-   "file": "characters/c07-wick/face-shock.svg",
-   "final": false
+   "file": "characters/c07-wick/face-shock.webp",
+   "final": true
   },
   "c07-wick/face-blink": {
    "file": "characters/c07-wick/face-blink.svg",
@@ -431,24 +431,24 @@
    "final": false
   },
   "c08-bog/shell": {
-   "file": "characters/c08-bog/shell.svg",
-   "final": false
+   "file": "characters/c08-bog/shell.webp",
+   "final": true
   },
   "c08-bog/face-idle": {
-   "file": "characters/c08-bog/face-idle.svg",
-   "final": false
+   "file": "characters/c08-bog/face-idle.webp",
+   "final": true
   },
   "c08-bog/face-smug": {
-   "file": "characters/c08-bog/face-smug.svg",
-   "final": false
+   "file": "characters/c08-bog/face-smug.webp",
+   "final": true
   },
   "c08-bog/face-sulk": {
-   "file": "characters/c08-bog/face-sulk.svg",
-   "final": false
+   "file": "characters/c08-bog/face-sulk.webp",
+   "final": true
   },
   "c08-bog/face-shock": {
-   "file": "characters/c08-bog/face-shock.svg",
-   "final": false
+   "file": "characters/c08-bog/face-shock.webp",
+   "final": true
   },
   "c08-bog/face-blink": {
    "file": "characters/c08-bog/face-blink.svg",
@@ -459,24 +459,24 @@
    "final": false
   },
   "c09-shell/shell": {
-   "file": "characters/c09-shell/shell.svg",
-   "final": false
+   "file": "characters/c09-shell/shell.webp",
+   "final": true
   },
   "c09-shell/face-idle": {
-   "file": "characters/c09-shell/face-idle.svg",
-   "final": false
+   "file": "characters/c09-shell/face-idle.webp",
+   "final": true
   },
   "c09-shell/face-smug": {
-   "file": "characters/c09-shell/face-smug.svg",
-   "final": false
+   "file": "characters/c09-shell/face-smug.webp",
+   "final": true
   },
   "c09-shell/face-sulk": {
-   "file": "characters/c09-shell/face-sulk.svg",
-   "final": false
+   "file": "characters/c09-shell/face-sulk.webp",
+   "final": true
   },
   "c09-shell/face-shock": {
-   "file": "characters/c09-shell/face-shock.svg",
-   "final": false
+   "file": "characters/c09-shell/face-shock.webp",
+   "final": true
   },
   "c09-shell/face-blink": {
    "file": "characters/c09-shell/face-blink.svg",
@@ -487,24 +487,24 @@
    "final": false
   },
   "c10-kettle/shell": {
-   "file": "characters/c10-kettle/shell.svg",
-   "final": false
+   "file": "characters/c10-kettle/shell.webp",
+   "final": true
   },
   "c10-kettle/face-idle": {
-   "file": "characters/c10-kettle/face-idle.svg",
-   "final": false
+   "file": "characters/c10-kettle/face-idle.webp",
+   "final": true
   },
   "c10-kettle/face-smug": {
-   "file": "characters/c10-kettle/face-smug.svg",
-   "final": false
+   "file": "characters/c10-kettle/face-smug.webp",
+   "final": true
   },
   "c10-kettle/face-sulk": {
-   "file": "characters/c10-kettle/face-sulk.svg",
-   "final": false
+   "file": "characters/c10-kettle/face-sulk.webp",
+   "final": true
   },
   "c10-kettle/face-shock": {
-   "file": "characters/c10-kettle/face-shock.svg",
-   "final": false
+   "file": "characters/c10-kettle/face-shock.webp",
+   "final": true
   },
   "c10-kettle/face-blink": {
    "file": "characters/c10-kettle/face-blink.svg",
@@ -553,6 +553,10 @@
   "bg/phone": {
    "file": "backgrounds/phone.svg",
    "final": false
+  },
+  "logo/wordmark": {
+   "file": "logo/wordmark.webp",
+   "final": true
   },
   "logo/mark": {
    "file": "logo/mark.svg",
@@ -617,10 +621,6 @@
   "fx/confetti": {
    "file": "fx/confetti.svg",
    "final": false
-  },
-  "logo/wordmark": {
-   "file": "logo/wordmark.webp",
-   "final": true
   }
  }
 }

@@ -39,8 +39,14 @@ for (const a of ASSETS) {
       for (let i = 0; i < 40; i++) for (let j = 0; j < 40; j++) { const u = i / 20 - 1, v = j / 20 - 1, r = Math.hypot(u, v); if (r > .96) continue; const t = p.rot * Math.PI / 180, X = u * p.rx, Y = v * p.ry; const see = alpha(p.cx + X * Math.cos(t) - Y * Math.sin(t), p.cy + X * Math.sin(t) + Y * Math.cos(t)) < 40; n++; if (see) open++; if (r < .6) { cn++; if (see) core++; } }
       if (open / n < .8) errs.push(`face opening is only ${Math.round(open / n * 100)}% clear, needs 80%`);
       if (core / cn < .98) errs.push('something covers the middle of the face opening');
-      let rim = 0; for (let i = 0; i < 72; i++) { const q = i / 72 * Math.PI * 2, t = p.rot * Math.PI / 180, X = Math.cos(q) * (p.rx + .035), Y = Math.sin(q) * (p.ry + .035); if (alpha(p.cx + X * Math.cos(t) - Y * Math.sin(t), p.cy + X * Math.sin(t) + Y * Math.cos(t)) > 200) rim++; }
-      if (rim < 68) errs.push('the opening is larger than the contract, so the photo edge would show');
+      // Exact edge check. The game cuts the face 3% larger than the contract ellipse, so that edge must land on ink, never on empty space.
+      const flood = (from: number[], lim: number) => { const m = new Uint8Array(w * h), q = [...from]; for (const i of q) m[i] = 1; while (q.length) { const i = q.pop()!, x = i % w; for (const n of [x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (n >= 0 && n < w * h && !m[n] && data[n * 4 + 3] < lim) { m[n] = 1; q.push(n); } } return m; };
+      const t = p.rot * Math.PI / 180, dist = (i: number) => { const X = (i % w) / w - p.cx, Y = Math.floor(i / w) / h - p.cy; return Math.hypot((X * Math.cos(t) + Y * Math.sin(t)) / p.rx, (Y * Math.cos(t) - X * Math.sin(t)) / p.ry); };
+      const hole = flood([Math.round(p.cy * h) * w + Math.round(p.cx * w)], 128), air = flood([0, w - 1, w * (h - 1), w * h - 1], 128); let wide = 0, bare = 0, torn = 0;
+      for (let i = 0; i < w * h; i++) { if (hole[i] && air[i]) torn++; if (hole[i] && dist(i) > 1.05) wide++; if (air[i] && dist(i) < 1.025) bare++; }
+      if (torn) errs.push('the outline around the face opening is broken');
+      else if (wide) errs.push('the opening is larger than the contract, so the photo edge would show');
+      else if (bare) errs.push('the outline around the opening is too thin, so the photo would stick out');
     }
     if (errs.length) { bad++; console.log(`REJECTED ${src}: ${errs.join('; ')}`); continue; }
     const file = a.file.replace('.png', '.webp'); mkdirSync(dirname(`${OUT}/${file}`), { recursive: true });
