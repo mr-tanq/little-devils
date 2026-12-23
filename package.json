@@ -1,0 +1,50 @@
+{
+  "name": "little-devils",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Little Devils - Good friends. Bad intentions. A real-time party game for one TV and 2-10 phones.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "tsx watch server/index.ts --dev",
+    "build": "npm run typecheck && npm run lint:content && vite build && esbuild server/index.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/server/index.js",
+    "start": "node dist/server/index.js",
+    "party": "npm run build && npm start",
+    "typecheck": "tsc --noEmit",
+    "art": "tsx scripts/build-art.ts",
+    "art:contract": "tsx scripts/make-contract.ts",
+    "art:import": "tsx scripts/import-art.ts",
+    "art:status": "tsx scripts/import-art.ts --status",
+    "lint:content": "tsx scripts/lint-content.ts",
+    "test": "vitest run",
+    "test:e2e": "npm run build && tsx tests/e2e/full-game.ts && tsx tests/e2e/layouts.ts"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "qrcode-generator": "^1.5.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "socket.io": "^4.8.4",
+    "socket.io-client": "^4.8.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@fontsource/alegreya-sans": "^5.3.1",
+    "@fontsource/grenze-gotisch": "^5.3.1",
+    "@resvg/resvg-js": "^2.6.2",
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.20.8",
+    "@types/react": "^18.3.33",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^4.7.0",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.63.0",
+    "sharp": "^0.35.6",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6",
+    "vitest": "^3.2.7"
+  }
+}

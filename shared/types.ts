@@ -1,0 +1,47 @@
+export type Category = 'GP' | 'NL' | 'WORLD' | 'GEN' | 'POP' | 'FOOD' | 'WTF' | 'BRAIN' | 'SOCIAL';
+export type Mechanic = 'pick' | 'almost' | 'fake' | 'blink' | 'real' | 'mystery' | 'order' | 'read' | 'who' | 'odd';
+export type Difficulty = 'easy' | 'medium' | 'hard';
+export interface Option { id: string; text: string }
+export interface Box { x: number; y: number; w: number; h: number }
+interface Common { id: string; category: Category; difficulty: Difficulty; prompt: string; explanation: string; sources: string[]; tags: string[] }
+export type Question = Common & (
+  | { mechanic: 'pick' | 'real' | 'odd'; options: Option[]; correctId: string }
+  | { mechanic: 'almost'; answer: number; unit: string; range: [number, number] }
+  | { mechanic: 'fake'; truth: string; stock: string[] }
+  | { mechanic: 'blink'; options: Option[]; correctId: string; assetId: string; proof: Box[] }
+  | { mechanic: 'mystery'; options: Option[]; correctId: string; assetId: string; variant: 'pixel' | 'blur' | 'zoom' }
+  | { mechanic: 'order'; items: Option[]; correctOrder: string[]; ends: [string, string] }
+  | { mechanic: 'read'; options: Option[] }
+  | { mechanic: 'who' });
+export type Power = 'ice' | 'wobble' | 'thief' | 'mirror' | 'double';
+export type Phase = 'LOBBY' | 'COUNTDOWN' | 'INTRO' | 'POWER_SELECT' | 'READ' | 'OBSERVE' | 'QUESTION' | 'BLUFF_WRITE' | 'BLUFF_VOTE' | 'LOCKED' | 'REVEAL' | 'INTERMISSION' | 'FINAL_WAGER' | 'FINAL_QUESTION' | 'FINAL_REVEAL' | 'PODIUM';
+export type Length = 'quick' | 'classic' | 'full';
+export interface Settings { length: Length; difficulty: 'mixed' | 'easy' | 'hard'; powers: boolean; pictures: boolean; pace: 'brisk' | 'party' }
+export interface Avatar { shape: number; color: number; eyes: number }
+export interface PublicPlayer { id: string; name: string; avatar: Avatar; score: number; rank: number; ready: boolean; connected: boolean; answered: boolean; streak: number }
+export interface Attack { by: string; target: string; power: 'ice' | 'wobble' | 'thief'; reflected: boolean; negated: boolean }
+export interface Award { playerId: string; title: string; detail: string }
+/** Only sent once answers have closed. */
+export interface Reveal {
+  correctId?: string; answer?: number; truth?: string; correctOrder?: Option[]; explanation?: string;
+  /** What each player answered. Left out where anonymity is promised. */
+  answers?: Record<string, { text?: string; optionId?: string; value?: number; correct?: boolean }>;
+  deltas: Record<string, number>;
+  counts?: Record<string, number>; winners?: string[];
+  fakes?: { id: string; text: string; authors: string[]; voters: string[]; truth: boolean }[];
+  thefts?: { by: string; from: string; amount: number }[];
+  doubles?: { id: string; won: boolean; amount: number }[];
+  earned?: { id: string; power: Power; why: 'streak' | 'comeback' }[];
+  imageUrl?: string; proof?: Box[]; wagers?: Record<string, number>;
+}
+export interface View {
+  code: string; revision: number; phaseId: string; phase: Phase; serverNow: number; startedAt: number; deadline: number | null; paused: boolean; pausedLeft?: number;
+  settings: Settings; players: PublicPlayer[]; minPlayers: number; maxPlayers: number; minutes: Record<Length, number>;
+  block?: { name: string; blurb: string; index: number; count: number; art: number };
+  number: number; total: number;
+  question?: { mechanic: Mechanic; category: Category; prompt: string; options?: Option[]; unit?: string; range?: [number, number]; ends?: [string, string]; imageUrl?: string; stage?: number; variant?: string; powers: boolean };
+  finalCategory?: Category; attacks?: Attack[]; reveal?: Reveal; awards?: Award[]; skipped?: boolean;
+  me?: { id: string; name: string; avatar: Avatar; score: number; ready: boolean; inventory: Power[]; streak: number; locked: boolean; submission?: unknown; draftHint?: string; ownOptionId?: string; power?: { power: Power; target?: string } | 'skip'; targets?: { id: string; ok: boolean; why?: string }[]; effect?: { power: 'ice' | 'wobble'; until: number; cracks: number; by: string }; maxWager?: number };
+  isHost?: boolean;
+}
+export type Ack = { ok: true; [k: string]: unknown } | { ok: false; error: string; code?: string };

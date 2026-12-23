@@ -1,0 +1,622 @@
+{
+ "version": 1,
+ "ground": 0.94,
+ "creatures": [
+  {
+   "id": "c01-bramble",
+   "name": "Bramble",
+   "aperture": {
+    "cx": 0.5,
+    "cy": 0.52,
+    "rx": 0.23,
+    "ry": 0.25,
+    "rot": 0
+   },
+   "tail": [
+    0.8,
+    0.74
+   ],
+   "fx": [
+    0.8,
+    0.2
+   ],
+   "badge": [
+    0.5,
+    0.87
+   ]
+  },
+  {
+   "id": "c02-flutter",
+   "name": "Flutter",
+   "aperture": {
+    "cx": 0.5,
+    "cy": 0.4,
+    "rx": 0.19,
+    "ry": 0.235,
+    "rot": 0
+   },
+   "tail": [
+    0.5,
+    0.56
+   ],
+   "fx": [
+    0.76,
+    0.16
+   ],
+   "badge": [
+    0.5,
+    0.72
+   ]
+  },
+  {
+   "id": "c03-chomp",
+   "name": "Chomp",
+   "aperture": {
+    "cx": 0.5,
+    "cy": 0.46,
+    "rx": 0.24,
+    "ry": 0.23,
+    "rot": 0
+   },
+   "tail": [
+    0.84,
+    0.78
+   ],
+   "fx": [
+    0.84,
+    0.16
+   ],
+   "badge": [
+    0.5,
+    0.82
+   ]
+  },
+  {
+   "id": "c04-stitch",
+   "name": "Patch",
+   "aperture": {
+    "cx": 0.5,
+    "cy": 0.44,
+    "rx": 0.21,
+    "ry": 0.25,
+    "rot": -4
+   },
+   "tail": [
+    0.78,
+    0.8
+   ],
+   "fx": [
+    0.78,
+    0.18
+   ],
+   "badge": [
+    0.5,
+    0.8
+   ]
+  },
+  {
+   "id": "c05-owl",
+   "name": "Hoot",
+   "aperture": {
+    "cx": 0.5,
+    "cy": 0.43,
+    "rx": 0.23,
+    "ry": 0.23,
+    "rot": 0
+   },
+   "tail": [
+    0.5,
+    0.86
+   ],
+   "fx": [
+    0.8,
+    0.16
+   ],
+   "badge": [
+    0.5,
+    0.78
+   ]
+  },
+  {
+   "id": "c06-shade",
+   "name": "Shade",
+   "aperture": {
+    "cx": 0.48,
+    "cy": 0.42,
+    "rx": 0.2,
+    "ry": 0.25,
+    "rot": 5
+   },
+   "tail": [
+    0.66,
+    0.84
+   ],
+   "fx": [
+    0.76,
+    0.2
+   ],
+   "badge": [
+    0.48,
+    0.77
+   ]
+  },
+  {
+   "id": "c07-wick",
+   "name": "Wick",
+   "aperture": {
+    "cx": 0.5,
+    "cy": 0.5,
+    "rx": 0.19,
+    "ry": 0.24,
+    "rot": 0
+   },
+   "tail": [
+    0.5,
+    0.16
+   ],
+   "fx": [
+    0.78,
+    0.26
+   ],
+   "badge": [
+    0.5,
+    0.83
+   ]
+  },
+  {
+   "id": "c08-bog",
+   "name": "Bog",
+   "aperture": {
+    "cx": 0.5,
+    "cy": 0.46,
+    "rx": 0.24,
+    "ry": 0.22,
+    "rot": 0
+   },
+   "tail": [
+    0.16,
+    0.8
+   ],
+   "fx": [
+    0.84,
+    0.22
+   ],
+   "badge": [
+    0.5,
+    0.8
+   ]
+  },
+  {
+   "id": "c09-shell",
+   "name": "Yolko",
+   "aperture": {
+    "cx": 0.5,
+    "cy": 0.41,
+    "rx": 0.21,
+    "ry": 0.25,
+    "rot": 0
+   },
+   "tail": [
+    0.5,
+    0.52
+   ],
+   "fx": [
+    0.79,
+    0.16
+   ],
+   "badge": [
+    0.5,
+    0.73
+   ]
+  },
+  {
+   "id": "c10-kettle",
+   "name": "Kettle",
+   "aperture": {
+    "cx": 0.48,
+    "cy": 0.53,
+    "rx": 0.22,
+    "ry": 0.225,
+    "rot": 0
+   },
+   "tail": [
+    0.86,
+    0.52
+   ],
+   "fx": [
+    0.8,
+    0.2
+   ],
+   "badge": [
+    0.48,
+    0.84
+   ]
+  }
+ ],
+ "assets": {
+  "c01-bramble/shell": {
+   "file": "characters/c01-bramble/shell.svg",
+   "final": false
+  },
+  "c01-bramble/face-idle": {
+   "file": "characters/c01-bramble/face-idle.svg",
+   "final": false
+  },
+  "c01-bramble/face-smug": {
+   "file": "characters/c01-bramble/face-smug.svg",
+   "final": false
+  },
+  "c01-bramble/face-sulk": {
+   "file": "characters/c01-bramble/face-sulk.svg",
+   "final": false
+  },
+  "c01-bramble/face-shock": {
+   "file": "characters/c01-bramble/face-shock.svg",
+   "final": false
+  },
+  "c01-bramble/face-blink": {
+   "file": "characters/c01-bramble/face-blink.svg",
+   "final": false
+  },
+  "c01-bramble/back": {
+   "file": "characters/c01-bramble/back.svg",
+   "final": false
+  },
+  "c02-flutter/shell": {
+   "file": "characters/c02-flutter/shell.svg",
+   "final": false
+  },
+  "c02-flutter/face-idle": {
+   "file": "characters/c02-flutter/face-idle.svg",
+   "final": false
+  },
+  "c02-flutter/face-smug": {
+   "file": "characters/c02-flutter/face-smug.svg",
+   "final": false
+  },
+  "c02-flutter/face-sulk": {
+   "file": "characters/c02-flutter/face-sulk.svg",
+   "final": false
+  },
+  "c02-flutter/face-shock": {
+   "file": "characters/c02-flutter/face-shock.svg",
+   "final": false
+  },
+  "c02-flutter/face-blink": {
+   "file": "characters/c02-flutter/face-blink.svg",
+   "final": false
+  },
+  "c02-flutter/back": {
+   "file": "characters/c02-flutter/back.svg",
+   "final": false
+  },
+  "c03-chomp/shell": {
+   "file": "characters/c03-chomp/shell.svg",
+   "final": false
+  },
+  "c03-chomp/face-idle": {
+   "file": "characters/c03-chomp/face-idle.svg",
+   "final": false
+  },
+  "c03-chomp/face-smug": {
+   "file": "characters/c03-chomp/face-smug.svg",
+   "final": false
+  },
+  "c03-chomp/face-sulk": {
+   "file": "characters/c03-chomp/face-sulk.svg",
+   "final": false
+  },
+  "c03-chomp/face-shock": {
+   "file": "characters/c03-chomp/face-shock.svg",
+   "final": false
+  },
+  "c03-chomp/face-blink": {
+   "file": "characters/c03-chomp/face-blink.svg",
+   "final": false
+  },
+  "c03-chomp/back": {
+   "file": "characters/c03-chomp/back.svg",
+   "final": false
+  },
+  "c04-stitch/shell": {
+   "file": "characters/c04-stitch/shell.svg",
+   "final": false
+  },
+  "c04-stitch/face-idle": {
+   "file": "characters/c04-stitch/face-idle.svg",
+   "final": false
+  },
+  "c04-stitch/face-smug": {
+   "file": "characters/c04-stitch/face-smug.svg",
+   "final": false
+  },
+  "c04-stitch/face-sulk": {
+   "file": "characters/c04-stitch/face-sulk.svg",
+   "final": false
+  },
+  "c04-stitch/face-shock": {
+   "file": "characters/c04-stitch/face-shock.svg",
+   "final": false
+  },
+  "c04-stitch/face-blink": {
+   "file": "characters/c04-stitch/face-blink.svg",
+   "final": false
+  },
+  "c04-stitch/back": {
+   "file": "characters/c04-stitch/back.svg",
+   "final": false
+  },
+  "c05-owl/shell": {
+   "file": "characters/c05-owl/shell.svg",
+   "final": false
+  },
+  "c05-owl/face-idle": {
+   "file": "characters/c05-owl/face-idle.svg",
+   "final": false
+  },
+  "c05-owl/face-smug": {
+   "file": "characters/c05-owl/face-smug.svg",
+   "final": false
+  },
+  "c05-owl/face-sulk": {
+   "file": "characters/c05-owl/face-sulk.svg",
+   "final": false
+  },
+  "c05-owl/face-shock": {
+   "file": "characters/c05-owl/face-shock.svg",
+   "final": false
+  },
+  "c05-owl/face-blink": {
+   "file": "characters/c05-owl/face-blink.svg",
+   "final": false
+  },
+  "c05-owl/back": {
+   "file": "characters/c05-owl/back.svg",
+   "final": false
+  },
+  "c06-shade/shell": {
+   "file": "characters/c06-shade/shell.svg",
+   "final": false
+  },
+  "c06-shade/face-idle": {
+   "file": "characters/c06-shade/face-idle.svg",
+   "final": false
+  },
+  "c06-shade/face-smug": {
+   "file": "characters/c06-shade/face-smug.svg",
+   "final": false
+  },
+  "c06-shade/face-sulk": {
+   "file": "characters/c06-shade/face-sulk.svg",
+   "final": false
+  },
+  "c06-shade/face-shock": {
+   "file": "characters/c06-shade/face-shock.svg",
+   "final": false
+  },
+  "c06-shade/face-blink": {
+   "file": "characters/c06-shade/face-blink.svg",
+   "final": false
+  },
+  "c06-shade/back": {
+   "file": "characters/c06-shade/back.svg",
+   "final": false
+  },
+  "c07-wick/shell": {
+   "file": "characters/c07-wick/shell.svg",
+   "final": false
+  },
+  "c07-wick/face-idle": {
+   "file": "characters/c07-wick/face-idle.svg",
+   "final": false
+  },
+  "c07-wick/face-smug": {
+   "file": "characters/c07-wick/face-smug.svg",
+   "final": false
+  },
+  "c07-wick/face-sulk": {
+   "file": "characters/c07-wick/face-sulk.svg",
+   "final": false
+  },
+  "c07-wick/face-shock": {
+   "file": "characters/c07-wick/face-shock.svg",
+   "final": false
+  },
+  "c07-wick/face-blink": {
+   "file": "characters/c07-wick/face-blink.svg",
+   "final": false
+  },
+  "c07-wick/back": {
+   "file": "characters/c07-wick/back.svg",
+   "final": false
+  },
+  "c08-bog/shell": {
+   "file": "characters/c08-bog/shell.svg",
+   "final": false
+  },
+  "c08-bog/face-idle": {
+   "file": "characters/c08-bog/face-idle.svg",
+   "final": false
+  },
+  "c08-bog/face-smug": {
+   "file": "characters/c08-bog/face-smug.svg",
+   "final": false
+  },
+  "c08-bog/face-sulk": {
+   "file": "characters/c08-bog/face-sulk.svg",
+   "final": false
+  },
+  "c08-bog/face-shock": {
+   "file": "characters/c08-bog/face-shock.svg",
+   "final": false
+  },
+  "c08-bog/face-blink": {
+   "file": "characters/c08-bog/face-blink.svg",
+   "final": false
+  },
+  "c08-bog/back": {
+   "file": "characters/c08-bog/back.svg",
+   "final": false
+  },
+  "c09-shell/shell": {
+   "file": "characters/c09-shell/shell.svg",
+   "final": false
+  },
+  "c09-shell/face-idle": {
+   "file": "characters/c09-shell/face-idle.svg",
+   "final": false
+  },
+  "c09-shell/face-smug": {
+   "file": "characters/c09-shell/face-smug.svg",
+   "final": false
+  },
+  "c09-shell/face-sulk": {
+   "file": "characters/c09-shell/face-sulk.svg",
+   "final": false
+  },
+  "c09-shell/face-shock": {
+   "file": "characters/c09-shell/face-shock.svg",
+   "final": false
+  },
+  "c09-shell/face-blink": {
+   "file": "characters/c09-shell/face-blink.svg",
+   "final": false
+  },
+  "c09-shell/back": {
+   "file": "characters/c09-shell/back.svg",
+   "final": false
+  },
+  "c10-kettle/shell": {
+   "file": "characters/c10-kettle/shell.svg",
+   "final": false
+  },
+  "c10-kettle/face-idle": {
+   "file": "characters/c10-kettle/face-idle.svg",
+   "final": false
+  },
+  "c10-kettle/face-smug": {
+   "file": "characters/c10-kettle/face-smug.svg",
+   "final": false
+  },
+  "c10-kettle/face-sulk": {
+   "file": "characters/c10-kettle/face-sulk.svg",
+   "final": false
+  },
+  "c10-kettle/face-shock": {
+   "file": "characters/c10-kettle/face-shock.svg",
+   "final": false
+  },
+  "c10-kettle/face-blink": {
+   "file": "characters/c10-kettle/face-blink.svg",
+   "final": false
+  },
+  "c10-kettle/back": {
+   "file": "characters/c10-kettle/back.svg",
+   "final": false
+  },
+  "mc/idle": {
+   "file": "mc/idle.svg",
+   "final": false
+  },
+  "mc/point": {
+   "file": "mc/point.svg",
+   "final": false
+  },
+  "mc/shrug": {
+   "file": "mc/shrug.svg",
+   "final": false
+  },
+  "mc/gasp": {
+   "file": "mc/gasp.svg",
+   "final": false
+  },
+  "mc/bow": {
+   "file": "mc/bow.svg",
+   "final": false
+  },
+  "bg/lobby": {
+   "file": "backgrounds/lobby.svg",
+   "final": false
+  },
+  "bg/stage": {
+   "file": "backgrounds/stage.svg",
+   "final": false
+  },
+  "bg/podium": {
+   "file": "backgrounds/podium.svg",
+   "final": false
+  },
+  "bg/final": {
+   "file": "backgrounds/final.svg",
+   "final": false
+  },
+  "bg/phone": {
+   "file": "backgrounds/phone.svg",
+   "final": false
+  },
+  "logo/mark": {
+   "file": "logo/mark.svg",
+   "final": false
+  },
+  "power/ice/icon": {
+   "file": "powers/ice-icon.svg",
+   "final": false
+  },
+  "power/wobble/icon": {
+   "file": "powers/wobble-icon.svg",
+   "final": false
+  },
+  "power/thief/icon": {
+   "file": "powers/thief-icon.svg",
+   "final": false
+  },
+  "power/mirror/icon": {
+   "file": "powers/mirror-icon.svg",
+   "final": false
+  },
+  "power/double/icon": {
+   "file": "powers/double-icon.svg",
+   "final": false
+  },
+  "power/ice/overlay": {
+   "file": "powers/ice-overlay.svg",
+   "final": false
+  },
+  "power/wobble/overlay": {
+   "file": "powers/wobble-overlay.svg",
+   "final": false
+  },
+  "power/thief/overlay": {
+   "file": "powers/thief-overlay.svg",
+   "final": false
+  },
+  "power/mirror/overlay": {
+   "file": "powers/mirror-overlay.svg",
+   "final": false
+  },
+  "power/double/overlay": {
+   "file": "powers/double-overlay.svg",
+   "final": false
+  },
+  "fx/sweat": {
+   "file": "fx/sweat.svg",
+   "final": false
+  },
+  "fx/stars": {
+   "file": "fx/stars.svg",
+   "final": false
+  },
+  "fx/dots": {
+   "file": "fx/dots.svg",
+   "final": false
+  },
+  "fx/crown": {
+   "file": "fx/crown.svg",
+   "final": false
+  },
+  "fx/confetti": {
+   "file": "fx/confetti.svg",
+   "final": false
+  }
+ }
+}

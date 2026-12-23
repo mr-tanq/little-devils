@@ -1,0 +1,602 @@
+[
+ {
+  "id": "bl-01",
+  "file": "bl-01.png",
+  "width": 1280,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "bl-02",
+  "file": "bl-02.png",
+  "width": 1280,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "bl-03",
+  "file": "bl-03.png",
+  "width": 1280,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "bl-04",
+  "file": "bl-04.png",
+  "width": 1280,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "bl-05",
+  "file": "bl-05.png",
+  "width": 1280,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "bl-06",
+  "file": "bl-06.png",
+  "width": 1280,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "bl-07",
+  "file": "bl-07.png",
+  "width": 1280,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "bl-08",
+  "file": "bl-08.png",
+  "width": 1280,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "bl-09",
+  "file": "bl-09.png",
+  "width": 1280,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "bl-10",
+  "file": "bl-10.png",
+  "width": 1280,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "bl-11",
+  "file": "bl-11.png",
+  "width": 1280,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "bl-12",
+  "file": "bl-12.png",
+  "width": 1280,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "bl-13",
+  "file": "bl-13.png",
+  "width": 1280,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "bl-14",
+  "file": "bl-14.png",
+  "width": 1280,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "bl-15",
+  "file": "bl-15.png",
+  "width": 1280,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-gp-01-s1",
+  "file": "my-gp-01-s1.png",
+  "width": 1008,
+  "height": 756,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-gp-01-s2",
+  "file": "my-gp-01-s2.png",
+  "width": 1008,
+  "height": 756,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-gp-01-s3",
+  "file": "my-gp-01-s3.png",
+  "width": 1008,
+  "height": 756,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-gp-01-full",
+  "file": "my-gp-01-full.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-gp-02-s1",
+  "file": "my-gp-02-s1.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-gp-02-s2",
+  "file": "my-gp-02-s2.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-gp-02-s3",
+  "file": "my-gp-02-s3.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-gp-02-full",
+  "file": "my-gp-02-full.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-nl-01-s1",
+  "file": "my-nl-01-s1.png",
+  "width": 1008,
+  "height": 756,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-nl-01-s2",
+  "file": "my-nl-01-s2.png",
+  "width": 1008,
+  "height": 756,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-nl-01-s3",
+  "file": "my-nl-01-s3.png",
+  "width": 1008,
+  "height": 756,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-nl-01-full",
+  "file": "my-nl-01-full.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-nl-02-s1",
+  "file": "my-nl-02-s1.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-nl-02-s2",
+  "file": "my-nl-02-s2.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-nl-02-s3",
+  "file": "my-nl-02-s3.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-nl-02-full",
+  "file": "my-nl-02-full.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-nl-03-s1",
+  "file": "my-nl-03-s1.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-nl-03-s2",
+  "file": "my-nl-03-s2.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-nl-03-s3",
+  "file": "my-nl-03-s3.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-nl-03-full",
+  "file": "my-nl-03-full.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-nl-04-s1",
+  "file": "my-nl-04-s1.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-nl-04-s2",
+  "file": "my-nl-04-s2.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-nl-04-s3",
+  "file": "my-nl-04-s3.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-nl-04-full",
+  "file": "my-nl-04-full.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-wo-01-s1",
+  "file": "my-wo-01-s1.png",
+  "width": 1008,
+  "height": 756,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-wo-01-s2",
+  "file": "my-wo-01-s2.png",
+  "width": 1008,
+  "height": 756,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-wo-01-s3",
+  "file": "my-wo-01-s3.png",
+  "width": 1008,
+  "height": 756,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-wo-01-full",
+  "file": "my-wo-01-full.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-wo-02-s1",
+  "file": "my-wo-02-s1.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-wo-02-s2",
+  "file": "my-wo-02-s2.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-wo-02-s3",
+  "file": "my-wo-02-s3.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-wo-02-full",
+  "file": "my-wo-02-full.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-fo-01-s1",
+  "file": "my-fo-01-s1.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-fo-01-s2",
+  "file": "my-fo-01-s2.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-fo-01-s3",
+  "file": "my-fo-01-s3.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-fo-01-full",
+  "file": "my-fo-01-full.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-fo-02-s1",
+  "file": "my-fo-02-s1.png",
+  "width": 1008,
+  "height": 756,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-fo-02-s2",
+  "file": "my-fo-02-s2.png",
+  "width": 1008,
+  "height": 756,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-fo-02-s3",
+  "file": "my-fo-02-s3.png",
+  "width": 1008,
+  "height": 756,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-fo-02-full",
+  "file": "my-fo-02-full.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-ge-01-s1",
+  "file": "my-ge-01-s1.png",
+  "width": 1008,
+  "height": 756,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-ge-01-s2",
+  "file": "my-ge-01-s2.png",
+  "width": 1008,
+  "height": 756,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-ge-01-s3",
+  "file": "my-ge-01-s3.png",
+  "width": 1008,
+  "height": 756,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-ge-01-full",
+  "file": "my-ge-01-full.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-ge-02-s1",
+  "file": "my-ge-02-s1.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-ge-02-s2",
+  "file": "my-ge-02-s2.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-ge-02-s3",
+  "file": "my-ge-02-s3.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-ge-02-full",
+  "file": "my-ge-02-full.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-po-01-s1",
+  "file": "my-po-01-s1.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-po-01-s2",
+  "file": "my-po-01-s2.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-po-01-s3",
+  "file": "my-po-01-s3.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-po-01-full",
+  "file": "my-po-01-full.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-wt-01-s1",
+  "file": "my-wt-01-s1.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-wt-01-s2",
+  "file": "my-wt-01-s2.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-wt-01-s3",
+  "file": "my-wt-01-s3.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-wt-01-full",
+  "file": "my-wt-01-full.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-wt-02-s1",
+  "file": "my-wt-02-s1.png",
+  "width": 1008,
+  "height": 756,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-wt-02-s2",
+  "file": "my-wt-02-s2.png",
+  "width": 1008,
+  "height": 756,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-wt-02-s3",
+  "file": "my-wt-02-s3.png",
+  "width": 1008,
+  "height": 756,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "my-wt-02-full",
+  "file": "my-wt-02-full.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ }
+]
