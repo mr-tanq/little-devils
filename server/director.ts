@@ -1,104 +1,175 @@
 // The host's memory and his cue sheet. It works only from what the server has already decided: who answered when, who was right, what flew where.
 // Every phase that has a script gets it once, when the phase begins, so a refresh or a second screen reads the same words at the same moment.
-import type { Attack, Cast, Mechanic, Plan, Portrait, Power, Reveal, Say, Step } from '../shared/types.js';
+import type { Attack, Cast, Extra, Mechanic, Plan, Portrait, Power, Reveal, Say, Step } from '../shared/types.js';
 import { clipMs } from '../shared/clips.js';
 import { CALLS, LINES, slug, strike } from '../shared/voice.js';
-import { ranks } from './scoring.js';
+import { EXACT } from '../shared/beats.js'; import { landing, ranks } from './scoring.js';
 type Who = { id: string; name: string; avatar: { creature: number; secret?: string }; connected: boolean; score: number };
 type Rng = () => number;
 /** One answered question, as the server settled it. */
-export interface Round { mechanic: Mechanic; final: boolean; reveal: Reveal; /** Accepted answers, first to last. */ queue: string[]; right: ReadonlySet<string>; after: Map<string, number>; casts: Cast[] }
-interface Idea { cat: string; who?: string; /** 1 always wins, 4 is small talk. */ tier: 1 | 2 | 3 | 4 }
+export interface Round { mechanic: Mechanic; final: boolean; reveal: Reveal; /** Accepted answers, first to last. */ queue: string[]; right: ReadonlySet<string>; after: Map<string, number>; casts: Cast[]; attacks?: Attack[]; /** Milliseconds from the opening of the answers to each accepted one. */ took?: Map<string, number>; /** The span of a number question. */ range?: [number, number]; unit?: string }
+interface Clip { file: string; ms: number; text: string }
+interface Idea { cat: string; who?: string; /** 1 always wins, 4 is small talk. */ tier: 1 | 2 | 3 | 4; /** Said between the name and the remark: how long the streak is, which place, which power. */ parts?: [string, number][]; /** For a sentence with two people in it. */ on?: string }
+export interface Standing { score: number; rank: number }
+/** Two remarks that would sound like the same one: the same first words, or mostly the same words. */
+const words = (t: string) => t.toLowerCase().replace(/[^a-z' ]/g, ' ').split(/ +/).filter(Boolean);
+export const alike = (a: string, b: string) => { const x = words(a), y = words(b), set = new Set(x), both = [...new Set(y)].filter(w => set.has(w)).length; return x.slice(0, 2).join(' ') === y.slice(0, 2).join(' ') || both / Math.min(set.size, new Set(y).size) > .7; };
 /** Rounds in which a plain right or wrong exists for everybody. */
 export const CLEAR: Mechanic[] = ['pick', 'real', 'odd', 'blink', 'mystery'];
 const GAP = 160;
 export class Director {
-  private round = 0; private said = new Map<string, number>(); private teased = new Map<string, number>(); private turn = new Map<string, number>();
-  private good = new Map<string, number>(); private bad = new Map<string, number>(); private low = new Map<string, number>(); private leader: string | null = null;
+  private round = 0; private said = new Map<string, number>(); private teased = new Map<string, number>(); 
+  /* what has been said. `used` is this game; the rest is kept for as long as the room lives, so the next game sounds fresh */ private used = new Set<string>(); private when = new Map<string, number>(); private rendered: string[] = []; private tail: string[] = []; private count = 0; private games = 0;
+ 
+  private good = new Map<string, number>(); private bad = new Map<string, number>(); private low = new Map<string, number>(); private leader: string | null = null; private prev = new Map<string, Standing>(); private ran = false; private under = new Set<string>(); private met = new Set<Mechanic>(); private chatter = 0;
   private hurt = new Map<string, number>(); private feud = new Map<string, { n: number; last: number }>();
-  constructor(private rng: Rng, private roster: () => Portrait[] | null) {}
-  reset() { for (const m of [this.said, this.teased, this.good, this.bad, this.low, this.hurt, this.feud]) m.clear(); this.round = 0; this.leader = null; /* the turn of each line is kept, so a second game sounds fresh */ }
+  private extras = 0; private extraAt = -9; private told = new Set<string>();
+  constructor(private rng: Rng, private roster: () => Portrait[] | null, private extra: () => Extra[] = () => []) {}
+  reset() { for (const m of [this.said, this.teased, this.good, this.bad, this.low, this.hurt, this.feud, this.used, this.prev, this.under, this.met]) m.clear(); this.round = this.extras = this.chatter = 0; this.extraAt = -9; this.leader = null; this.ran = false; }
 
   // ---- clips ----
   private call(p: Who) { const s = p.avatar.secret && this.roster()?.find(c => c.id === p.avatar.secret); if (s && s.say) return { file: `@${s.id}`, ms: s.say }; const file = `call-${s ? CALLS.length : (p.avatar.creature % (CALLS.length - 1)) + 1}`; return { file, ms: clipMs(file) }; }
-  private line(cat: string) { const all = LINES[cat]; let i = this.turn.get(cat) ?? Math.floor(this.rng() * all.length); i = (i + 1) % all.length; this.turn.set(cat, i); const file = `${slug(cat)}-${i + 1}`; return { file, ms: clipMs(file), text: all[i] }; }
-  private fixed(cat: string, i: number) { const file = `${slug(cat)}-${i + 1}`; return { file, ms: clipMs(file), text: LINES[cat][i] }; }
+  private clip(cat: string, i: number): Clip { const file = `${slug(cat)}-${i + 1}`; return { file, ms: clipMs(file), text: LINES[cat][i] }; }
+  private free(cat: string) { return LINES[cat].some((_, i) => !this.used.has(`${slug(cat)}-${i + 1}`)); }
+  /** A line nobody has heard this game, the one that has rested longest in this room, and nothing that sounds like the last two. `must` is for the moments that cannot be silent: there an old line may come back. `about` is who it is for, so the same sentence about the same person rests longest of all. */
+  private line(cat: string, must = false, about = '', only?: number[]): Clip | null {
+    const all = LINES[cat].map((_, i) => this.clip(cat, i)).filter((_, i) => !only || only.includes(i)); let l = all.filter(c => !this.used.has(c.file)); if (!l.length) { if (!must) return null; l = all; }
+    const fresh = l.filter(c => !this.tail.some(t => alike(t, c.text))); if (fresh.length) l = fresh; else if (!must) return null;
+    const k = (c: Clip) => (this.when.get(c.file) ?? -1e6) + (this.rendered.includes(about + c.file) ? 5e5 : 0); const c = l.map(c => ({ c, k: k(c), r: this.rng() })).sort((a, b) => a.k - b.k || a.r - b.r)[0].c; this.heard(c, about); return c;
+  }
+  private heard(c: Clip, about = '') { this.used.add(c.file); this.when.set(c.file, ++this.count); this.rendered.push(about + c.file); if (this.rendered.length > 300) this.rendered.shift(); this.tail.push(c.text); if (this.tail.length > 2) this.tail.shift(); }
+  private fixed(cat: string, i: number) { const c = this.clip(cat, i); this.used.add(c.file); return c; }
   /** Clips one after the other. They share one caption, so a muted TV shows the whole sentence. */
   private chain(at: number, text: string, clips: { file: string; ms: number }[], gap = GAP): { say: Say[]; end: number } { const say: Say[] = []; for (const c of clips) { say.push({ at: Math.round(at), file: c.file, text }); at += c.ms + gap; } return { say, end: at - gap }; }
-  private remark(at: number, cat: string, p?: Who) { const l = this.line(cat); return p ? this.chain(at, `${p.name}. ${l.text}`, [this.call(p), l], 260) : this.chain(at, l.text, [l]); }
+  private remark(at: number, cat: string, p?: Who, parts: Clip[] = []) { const l = this.line(cat, true, p?.id)!; const all = [...(p ? [this.call(p)] : []), ...parts, l]; return this.chain(at, [p ? `${p.name}.` : '', ...parts.map(x => x.text), l.text].filter(Boolean).join(' '), all, p ? 260 : GAP); }
+  /** One line on its own, or nothing. */
+  private solo(at: number, l: Clip | null): Plan { return { ms: 0, say: l ? this.chain(at, l.text, [l]).say : [] }; }
 
   // ---- the opening, once per game ----
   opening(ps: Who[]): Plan {
+    const again = this.games++ > 0;
     const beats = [{ name: 'dark', at: 0 }, { name: 'curtain', at: 500 }]; const say: Say[] = []; let t = 2300;
-    for (const i of [0, 1, 2]) { const l = this.fixed('open', i); const c = this.chain(t, l.text, [l]); say.push(...c.say); t = c.end + 420; }
+    for (const l of again ? [this.line('again', true)!, this.fixed('open', 2)] : [0, 1, 2].map(i => this.fixed('open', i))) { const c = this.chain(t, l.text, [l]); say.push(...c.say); t = c.end + 420; }
     const hold = ps.length > 7 ? 1700 : 2300; ps.forEach((p, i) => { beats.push({ name: `p${i}`, at: t }); const k = this.call(p); say.push({ at: t + 550, file: k.file, text: '' }); t += Math.max(hold, 550 + k.ms + 850); });
-    beats.push({ name: 'all', at: t }); const a = this.fixed('open', 3), c = this.chain(t + 500, a.text, [a]); say.push(...c.say); beats.push({ name: 'logo', at: c.end + 500 }); const z = this.fixed('open', 4), d = this.chain(c.end + 1100, z.text, [z]); say.push(...d.say); return { ms: d.end + 1500, beats, say };
+    beats.push({ name: 'all', at: t }); const a = !again ? this.fixed('open', 3) : this.line('line-up', true)!, c = this.chain(t + 500, a.text, [a]); say.push(...c.say); beats.push({ name: 'logo', at: c.end + 500 }); const z = this.fixed('open', 4), d = this.chain(c.end + 1100, z.text, [z]); say.push(...d.say); return { ms: d.end + 1500, beats, say };
   }
 
   // ---- the attack scene: resolved at once, shown one at a time ----
   attack(ps: Who[], attacks: Attack[], casts: Cast[]): Plan {
     const who = (id: string) => ps.find(p => p.id === id); const real = attacks.filter(a => who(a.by) && who(a.target));
-    if (!real.length && !casts.length) { const c = this.chain(900, '', [this.line('strike-none')]); c.say.forEach(s => { s.text = LINES['strike-none'][Number(s.file.slice(-1)) - 1]; }); return { ms: Math.max(3000, c.end + 700), beats: [{ name: 'charge', at: 0 }, { name: 'after', at: 700 }], say: c.say }; }
+    if (!real.length && !casts.length) { const l = this.line('strike-none'), c = l ? this.chain(900, l.text, [l]) : { say: [], end: 0 }; return { ms: Math.max(3000, c.end + 700), beats: [{ name: 'charge', at: 0 }, { name: 'after', at: 700 }], say: c.say }; }
     // what the audience should notice, judged before this round is remembered
     const revenge = real.find(a => !a.reflected && this.round - (this.hurt.get(`${a.target}>${a.by}`) ?? -9) <= 3); const feud = real.find(a => { const f = this.feud.get(`${a.by}>${a.target}`); return f && f.n >= 2 && this.round - f.last <= 4; });
     for (const a of real) { this.hurt.set(`${a.by}>${a.target}`, this.round); const k = `${a.by}>${a.target}`, f = this.feud.get(k) ?? { n: 0, last: 0 }; this.feud.set(k, { n: f.n + 1, last: this.round }); }
     const heat = new Map<string, number>(); for (const a of real) heat.set(a.target, (heat.get(a.target) ?? 0) + 1); const order = [...heat.keys()].sort((a, b) => heat.get(a)! - heat.get(b)!);
     /* quiet powers first, then the attacks, victim by victim, the most wanted one last. A mirror shows itself when something hits it. */
     const steps: Step[] = [...casts.filter(c => c.power !== 'mirror' || !heat.has(c.by)).map(c => ({ by: c.by, power: c.power as Power })), ...order.flatMap(id => real.filter(a => a.target === id).map(a => ({ by: a.by, target: a.target, power: a.power as Power, reflected: a.reflected || undefined })))];
-    /* the host says the first one in full, and the first one a mirror throws back; the rest speak for themselves */
-    const told = new Set<Step>([steps.find(s => s.reflected) ?? steps.find(s => s.target) ?? steps[0]]); if (steps.length > 3) { const other = steps.find(s => !told.has(s) && s.target && s.power !== [...told][0].power); if (other && this.rng() < .5) told.add(other); }
+    /* the host says the first one in full, and the first one a mirror throws back; the rest speak for themselves. He never uses the same words for a power twice in a game. */
+    const verb = (s: Step) => s.power === 'mirror' ? 'does-shield' : `does-${s.power}`; const can = steps.filter(s => this.free(verb(s)) && (!s.reflected || this.free('does-mirror'))); const first = can.find(s => s.reflected) ?? can.find(s => s.target) ?? can[0]; const told = new Set<Step>(first && (first.reflected || this.rng() < .65) ? [first] : []); if (told.size && first && steps.length > 3) { const other = can.find(s => s !== first && s.target && !s.reflected && s.power !== first.power); if (other && this.rng() < .5) told.add(other); }
     const beats: Plan['beats'] = [], say: Say[] = []; let t = 0; if (steps.length > 6) told.delete([...told][1]);
     steps.forEach((s, i) => {
       const a = who(s.by)!, b = s.target ? who(s.target)! : null, put = (k: string, at: number) => beats!.push({ name: `${k}${i}`, at: Math.round(at) }); put('s', t); let hit = t + 1250;
-      if (told.has(s)) { const does = this.fixed(`does-${s.power}`, 0); const text = b ? `${a.name} ${does.text[0].toLowerCase()}${does.text.slice(1).replace('...', '')} ${b.name}${s.reflected ? `. ${b.name} is sending that right back.` : '.'}` : `${a.name} ${does.text[0].toLowerCase()}${does.text.slice(1)}`; const c = this.chain(t + 350, text, [this.call(a), does, ...(b ? [this.call(b)] : [])]); say.push(...c.say); hit = b ? c.say[2].at + 150 : c.say[1].at + 250; if (s.reflected) { const m = this.fixed('does-mirror', 0), d = this.chain(c.end + 260, text, [m]); say.push(...d.say); put('f', hit - 620); put('h', hit); const back = d.say[0].at + 350; put('b', back); put('r', back + 620); t = Math.max(back + 620 + 1250, d.end + 500); return; } put('f', hit - 620); put('h', hit); t = Math.max(hit + 1350, c.end + 650); return; }
+      if (told.has(s)) { const does = this.line(verb(s), true)!; const text = b ? `${a.name} ${does.text[0].toLowerCase()}${does.text.slice(1).replace('...', '')} ${b.name}${s.reflected ? '.' : '.'}` : `${a.name} ${does.text[0].toLowerCase()}${does.text.slice(1)}`; const c = this.chain(t + 350, text, [this.call(a), does, ...(b ? [this.call(b)] : [])]); say.push(...c.say); hit = b ? c.say[2].at + 150 : c.say[1].at + 250; if (s.reflected) { const m = this.line('does-mirror', true)!, d = this.chain(c.end + 260, `${b!.name} ${m.text[0].toLowerCase()}${m.text.slice(1)}`, [m]); say.push(...d.say); put('f', hit - 620); put('h', hit); const back = d.say[0].at + 350; put('b', back); put('r', back + 620); t = Math.max(back + 620 + 1250, d.end + 500); return; } put('f', hit - 620); put('h', hit); t = Math.max(hit + 1350, c.end + 650); return; }
       put('f', hit - 620); put('h', hit); if (s.reflected) { put('b', hit + 550); put('r', hit + 1170); t = hit + 2300; } else t = hit + (b ? 1350 : 1150);
     });
     // the last word: one remark for the whole scene
     const mirrored = real.some(a => a.reflected), top = Math.max(0, ...heat.values()), k = strike({ attacks: real, casts, players: ps as never }); const ideas: Idea[] = [];
-    if (mirrored) ideas.push({ cat: 'karma', tier: 1 }); if (top >= 3) ideas.push({ cat: k === 'strike-back' ? 'strike-many' : k, tier: 1 }); if (revenge) ideas.push({ cat: 'revenge', tier: 2 }); if (feud) ideas.push({ cat: 'rivalry', tier: 2 }); if (top === 2 && !mirrored) ideas.push({ cat: 'strike-two', tier: 3 });
-    const idea = this.choose(ideas, 2); if (steps.length > 1 || idea) { for (const name of ['fly', 'hit', 'back', 'return', 'after']) beats!.push({ name, at: Math.round(t) }); if (idea) { const c = this.remark(t + 500, idea.cat); say.push(...c.say); t = Math.max(t + 2000, c.end + 800); } else t += 1900; }
+    if (mirrored) ideas.push({ cat: 'karma', tier: 1 }); if (top >= 3) ideas.push({ cat: k === 'strike-back' ? 'strike-many' : k, tier: 1 }); if (revenge) ideas.push({ cat: 'revenge', tier: 2 }); if (feud) ideas.push({ cat: 'rivalry', tier: 2 }); if (top === 2 && !mirrored) ideas.push({ cat: 'strike-two', tier: 3 }); if (real.length >= 3 && heat.size >= 2 && !mirrored) ideas.push({ cat: 'strike-mess', tier: 2 });
+    if (!mirrored) { const kinds = new Set(steps.map(s => s.power)); if (kinds.size === 1) ideas.push({ cat: real.length ? `hit-${steps[0].power}` : `cast-${steps[0].power}`, tier: 3 }); else ideas.push({ cat: real.length ? 'strike-one' : 'strike-quiet', tier: 4 }); }
+    /* one card gets one sentence: the scene stays short */ const idea = this.choose(steps.length === 1 && told.size ? ideas.filter(i => i.tier < 3) : ideas, 2); if (steps.length > 1 || idea) { for (const name of ['fly', 'hit', 'back', 'return', 'after']) beats!.push({ name, at: Math.round(t) }); if (idea) { const c = this.remark(t + 500, idea.cat); say.push(...c.say); t = Math.max(t + 2000, c.end + 800); } else t += 1900; }
     return { ms: Math.round(t), beats, say, steps };
   }
 
   // ---- after the answers ----
   /** Everything worth saying about a round, best first. Nothing here is a guess. */
   ideas(ps: Who[], r: Round): Idea[] {
-    const out: Idea[] = [], add = (tier: Idea['tier'], cat: string, who?: string) => { if (!who || ps.some(p => p.id === who)) out.push({ cat, who, tier }); }; const rv = r.reveal, n = ps.length, q = r.queue.filter(id => ps.some(p => p.id === id));
+    const out: Idea[] = [], here = (id?: string) => !id || ps.some(p => p.id === id), add = (tier: Idea['tier'], cat: string, who?: string, more: Partial<Idea> = {}) => { if (here(who) && here(more.on)) out.push({ cat, who, tier, ...more }); }; const rv = r.reveal, n = ps.length, q = r.queue.filter(id => ps.some(p => p.id === id)), hits = r.attacks ?? [];
     if (r.final) { const bets = Object.entries(rv.wagers ?? {}).filter(([id, w]) => w >= 5 && ps.some(p => p.id === id) && r.queue.includes(id)).sort((a, b) => b[1] - a[1]); if (bets.length) { const [id] = bets[0]; add(1, r.right.has(id) ? 'bet-won' : 'bet-lost', id); } return out; }
-    const now = ranks(r.after), tops = [...now].filter(([, x]) => x === 1).map(([id]) => id), sole = tops.length === 1 ? tops[0] : null;
-    if (sole && this.leader && sole !== this.leader) add(1, 'new-leader', sole); if (sole) this.leader = sole;
-    for (const [id, at] of this.low) if (this.round - at <= 5 && now.get(id)! <= Math.floor(n / 2) && n >= 4) { add(1, 'comeback', id); this.low.delete(id); }
-    if (n >= 4 && [...r.after.values()].some(s => s > 0)) for (const [id, x] of now) if (x === n) this.low.set(id, this.round);
-    for (const t of rv.thefts ?? []) add(2, 'theft', t.by); for (const d of rv.doubles ?? []) if (!d.won && d.amount > 0) add(2, 'double-lost', d.id);
-    if (r.mechanic === 'fake') { const need = Math.max(2, Math.ceil(n / 3)); for (const f of rv.fakes ?? []) { if (f.truth || f.authors.length !== 1) continue; const v = f.voters.filter(x => x !== f.authors[0]).length; if (v >= need) add(1, 'great-lie', f.authors[0]); else if (!v && (rv.fakes ?? []).some(x => x.voters.length)) add(3, 'bad-lie', f.authors[0]); } return out; }
     /* a secret vote: only the count, which is on the TV for everybody */
     if (r.mechanic === 'who') { const c = Object.values(rv.counts ?? {}).filter(x => x > 0).sort((a, b) => b - a), all = c.reduce((s, x) => s + x, 0), w = rv.winners ?? [], gap = (c[0] ?? 0) - (c[1] ?? 0); if (all < 3 || !w.length) return out; if (w.length > 1) add(2, 'vote-tie'); else if (c.length === 1) add(1, 'vote-all', w[0]); else if (gap === 1) add(2, 'vote-close', w[0]); else add(2, 'vote-most', w[0]); return out; }
+    // ---- the table: who leads, who climbs, who runs away with it ----
+    const now = ranks(r.after), by = [...r.after.values()].sort((a, b) => b - a), tops = [...now].filter(([, x]) => x === 1).map(([id]) => id), sole = tops.length === 1 ? tops[0] : null, was = this.prev; this.prev = new Map([...r.after].map(([id, score]) => [id, { score, rank: now.get(id)! }])); const gain = (id: string) => rv.deltas[id] ?? r.after.get(id)! - (was.get(id)?.score ?? 0); const alone = (id: string) => [...now.values()].filter(x => x === now.get(id)).length === 1;
+    if (sole && this.leader && sole !== this.leader) add(1, 'new-leader', sole); if (sole) this.leader = sole;
+    const back = new Set<string>(); for (const [id, at] of this.low) if (this.round - at <= 5 && now.get(id)! <= Math.floor(n / 2) && n >= 4) { add(1, 'comeback', id, alone(id) && now.get(id)! <= LINES.place.length ? { parts: [['place', now.get(id)! - 1]] } : {}); back.add(id); this.low.delete(id); }
+    for (const [id, w] of was) if (n >= 4 && w.rank === n && now.get(id)! < n && !back.has(id) && gain(id) > 0) add(2, 'last-rising', id);
+    if (n >= 4 && by[0] > 0) for (const [id, x] of now) if (x === n) { this.low.set(id, this.round); this.under.add(id); }
+    if (tops.length > 1 && tops.length < n && by[0] > 0 && [...was.values()].filter(w => w.rank === 1).length === 1) add(2, 'tie-top'); if (sole && !this.ran && by[0] - by[1] >= 20) { this.ran = true; add(2, 'runaway', sole); }
+    for (const [id, p] of Object.entries(rv.deltas)) { const i = [15, 16, 20].indexOf(p); if (i >= 0 && !rv.exact?.length) add(2, 'big-score', id, { parts: [['points', i]] }); }
+    // ---- cards and what became of them ----
+    for (const t of rv.thefts ?? []) add(2, 'theft', t.by, { on: t.from }); for (const d of rv.doubles ?? []) if (d.amount > 0) add(2, d.won ? 'double-won' : 'double-lost', d.id);
+    // ---- lies ----
+    if (r.mechanic === 'fake') {
+      const need = Math.max(2, Math.ceil(n / 3)), l = rv.fakes ?? [], votes = l.reduce((s, f) => s + f.voters.length, 0), only = l.filter(f => f.voters.length), fooled = (f: typeof l[number]) => f.voters.filter(x => !f.authors.includes(x)).length;
+      if (votes >= 3 && only.length === 1) add(1, only[0].truth ? 'truth-all' : 'same-fake'); else if (votes >= 3 && !only.some(f => f.truth)) add(2, 'truth-none');
+      for (const f of l) { if (f.truth || f.authors.length !== 1) continue; const v = fooled(f); if (v >= need && v === Math.max(...l.filter(x => !x.truth).map(fooled))) add(1, 'great-lie', f.authors[0]); else if (v) add(3, 'good-bluff', f.authors[0]); else if (votes) add(3, 'bad-lie', f.authors[0]); } return out;
+    }
+    if (r.mechanic === 'read') { const c = Object.values(rv.counts ?? {}).filter(x => x > 0), all = c.reduce((s, x) => s + x, 0), top = Math.max(0, ...c); if (all < 3) return out; if (top === all) add(1, 'read-all'); else if ((rv.winners?.length ?? 0) > 1 || top / all <= .4) add(2, 'read-split'); return out; }
+    // ---- numbers and orders ----
+    if (r.mechanic === 'almost') {
+      const g = Object.entries(rv.answers ?? {}).filter(([id, a]) => typeof a.value === 'number' && ps.some(p => p.id === id)).map(([id, a]) => ({ id, off: Math.abs(a.value! - (rv.answer ?? 0)) })).sort((a, b) => a.off - b.off); if (!g.length) return out;
+      if (rv.exact?.length) { add(1, rv.exact.length > 1 ? 'exact-many' : 'exact', rv.exact.length > 1 ? undefined : rv.exact[0]); return out; }
+      const span = r.range ? r.range[1] - r.range[0] : 0, best = g[0], size = Math.abs(rv.answer ?? 0); if (!span) return out; if (best.off <= Math.max(1, Math.min(span * .02, size * .05)) && g[1]?.off !== best.off) add(2, 'near-miss', best.id); else if (g.length >= 3 && best.off > span * .15 && (r.unit === 'year' || best.off > size * .25)) add(2, 'almost-far'); return out;
+    }
+    if (r.mechanic === 'order') { const all4 = q.filter(id => r.right.has(id)); if (all4.length === 1) add(2, 'order-perfect', all4[0]); else if (!all4.length && q.length >= 3) add(3, 'order-none'); return out; }
     if (!CLEAR.includes(r.mechanic)) return out;
-    for (const p of ps) { const did = q.includes(p.id), ok = r.right.has(p.id); this.good.set(p.id, did && ok ? (this.good.get(p.id) ?? 0) + 1 : 0); this.bad.set(p.id, did && !ok ? (this.bad.get(p.id) ?? 0) + 1 : 0); /* no answer is neither */
-      if (this.good.get(p.id) === 3) add(2, 'hot-streak', p.id); if (this.bad.get(p.id) === 3) add(2, 'cold-streak', p.id); if (did && !ok && r.casts.some(c => c.by === p.id && c.power === 'luck')) add(2, 'luck-wasted', p.id); }
-    const rights = q.filter(id => r.right.has(id)), wrongs = q.filter(id => !r.right.has(id)); if (q.length >= 3) { if (rights.length === 1) add(3, 'only-right', rights[0]); if (wrongs.length === 1 && q.length === n) add(3, 'only-wrong', wrongs[0]); if (!r.right.has(q[0])) add(3, 'fast-wrong', q[0]); if (q.length >= 4 && r.right.has(q[q.length - 1]) && rights.length > 1) add(4, 'late-right', q[q.length - 1]); if (rights.length > 1) add(4, 'first-right', rights[0]); }
+    // ---- plain right and wrong ----
+    for (const p of ps) { const did = q.includes(p.id), ok = did && r.right.has(p.id), run = this.good.get(p.id) ?? 0; this.good.set(p.id, ok ? run + 1 : 0); this.bad.set(p.id, did && !ok ? (this.bad.get(p.id) ?? 0) + 1 : 0); /* no answer is neither */
+      if (ok && [3, 5, 7, 8].includes(run + 1)) add(run + 1 > 3 ? 1 : 2, 'hot-streak', p.id, { parts: [['streak', run - 2]] }); if (did && !ok && run >= 3) add(2, 'streak-broken', p.id); if (this.bad.get(p.id) === 3) add(2, 'cold-streak', p.id); if (did && r.casts.some(c => c.by === p.id && c.power === 'luck')) add(ok ? 3 : 2, ok ? 'luck-used' : 'luck-wasted', p.id);
+      const on = hits.filter(a => a.power !== 'thief' && landing(a).victim === p.id); if (did && on.length) { const kinds = new Set(on.map(a => a.power)); if (!ok) add(3, 'sabotaged', p.id); else if (new Set(on.map(a => landing(a).thief)).size > 1) add(1, 'pile-survived', p.id); else if (kinds.size === 1) add(2, 'beaten', p.id, { parts: [[`against-${on[0].power}`, 0]] }); }
+      if (did && !ok && hits.some(a => a.power === 'thief' && !a.reflected && a.by === p.id)) add(2, 'thief-fail', p.id); }
+    const rights = q.filter(id => r.right.has(id)), wrongs = q.filter(id => !r.right.has(id)); if (q.length >= 3) { if (rights.length === 1) add(2, 'only-right', rights[0]); if (wrongs.length === 1 && q.length === n) add(3, 'only-wrong', wrongs[0]); if (!r.right.has(q[0]) && (r.took?.get(q[0]) ?? 9e9) <= 6000) add(2, 'fast-wrong', q[0]); if (q.length >= 4 && r.right.has(q[q.length - 1]) && rights.length > 1) add(4, 'late-right', q[q.length - 1]); if (rights.length > 1) add(3, 'first-right', rights[0]); }
     const absent = ps.filter(p => p.connected && !q.includes(p.id)); if (absent.length === 1 && q.length) add(3, 'no-answer', absent[0].id); return out;
   }
   /** The best idea that has rested long enough. Kinds and players both get a break, and the small ones sometimes let the music play. */
   private choose(l: Idea[], rest: number): Idea | null {
-    const ok = l.filter(i => this.round - (this.said.get(i.cat) ?? -9) > (i.tier === 1 ? 1 : rest) && (!i.who || this.round - (this.teased.get(i.who) ?? -9) > (i.tier === 1 ? 1 : 2))).map(i => ({ i, k: i.tier + this.rng() * .9 })).sort((a, b) => a.k - b.k); const best = ok[0]?.i; if (!best || best.tier === 4 && this.rng() < .3) return null;
-    this.said.set(best.cat, this.round); if (best.who) this.teased.set(best.who, this.round); return best;
+    const ok = l.filter(i => this.free(i.cat) && this.round - (this.said.get(i.cat) ?? -9) > (i.tier === 1 ? 1 : rest) && (!i.who || this.round - (this.teased.get(i.who) ?? -9) > (i.tier === 1 ? 1 : 2))).map(i => ({ i, k: i.tier + this.rng() * .9 })).sort((a, b) => a.k - b.k); const best = ok[0]?.i; if (!best || best.tier > 1 && this.rng() < [0, 0, .2, .4, .6][best.tier] + Math.min(.36, this.chatter * .12)) { this.chatter = 0; return null; }
+    this.chatter++; this.said.set(best.cat, this.round); if (best.who) this.teased.set(best.who, this.round); return best;
+  }
+  /** A few characters bring words of their own. Rare, never twice, and only for something that really happened. */
+  private own(ps: Who[], l: Idea[]): { p: Who; clip: Clip } | null {
+    if (this.round < 3 || this.extras >= 2 || this.round - this.extraAt < 5) return null; const mine = this.extra(); if (!mine.length) return null;
+    const hits = l.flatMap(i => { const p = ps.find(x => x.id === i.who), when = i.cat === 'good-bluff' ? 'great-lie' : i.cat; const e = p?.avatar.secret ? mine.find(x => x.id === p.avatar.secret && x.when === when && !this.used.has(`@${x.id}/${x.file}`)) : undefined; return p && e ? [{ p, e, old: this.told.has(e.file) }] : []; }).sort((a, b) => Number(a.old) - Number(b.old)); if (!hits.length || this.rng() < .5) return null;
+    const { p, e } = hits[0], clip = { file: `@${e.id}/${e.file}`, ms: e.ms, text: e.text }; this.extras++; this.extraAt = this.round; this.told.add(e.file); this.heard(clip); this.teased.set(p.id, this.round); return { p, clip };
+  }
+  /** What to say about the whole room when nobody stood out. Null when there is nothing true to say. */
+  private general(r: Round, kind: string): string | null {
+    const right = r.reveal.answers ? Object.values(r.reveal.answers).filter(a => a.correct).length : 0, of = r.queue.length;
+    if (r.final) return !of ? null : right * 2 >= of && Object.entries(r.reveal.wagers ?? {}).some(([id, w]) => w > 0 && r.right.has(id)) ? 'final-won' : Object.entries(r.reveal.wagers ?? {}).some(([id, w]) => w > 0 && !r.right.has(id)) ? 'final-lost' : null;
+    if (r.mechanic === 'fake') return r.reveal.fakes?.some(f => !f.truth && f.authors.length && f.voters.some(x => !f.authors.includes(x))) ? 'fake' : null; if (r.mechanic === 'who') return r.reveal.winners?.length ? 'who' : null; if (r.mechanic === 'read') { const c = Object.values(r.reveal.counts ?? {}), all = c.reduce((s, x) => s + x, 0); return all >= 3 && Math.max(...c) * 2 > all ? 'read' : null; }
+    if (r.mechanic === 'almost') return of > 1 && !r.reveal.exact?.length ? 'almost' : null; if (r.mechanic === 'order') return null; if (!of) return null;
+    if (kind === 'all') return 'all'; if (!right) return kind === 'none' ? 'none' : null; if (right < 2) return null; return right * 2 === of ? 'half-right' : right * 2 > of ? 'many-right' : 'few-right';
   }
   /** `share` is when the points come, as a part of the phase. The phase grows until the host has finished and people have laughed. */
   reveal(ps: Who[], r: Round, base: number, share: number, general: string): Plan {
-    this.round++; const idea = this.choose(this.ideas(ps, r), 3), p = idea?.who ? ps.find(x => x.id === idea.who) : undefined; const quiet = !idea && ['some'].includes(general) && this.rng() < .4; const make = (at: number) => idea ? this.remark(at, idea.cat, p) : quiet ? { say: [], end: at } : this.remark(at, general);
-    const c = make(0), late = 700, ms = Math.max(base, (late + c.end + 1900) / (1 - share)); const at = Math.round(ms * share) + late; return { ms: Math.round(ms), say: c.say.map(s => ({ ...s, at: s.at + at })), star: p?.id };
+    this.round++; const all = this.ideas(ps, r), mine = this.own(ps, all), idea = mine ? null : this.choose(all, 3), p = mine?.p ?? (idea?.who ? ps.find(x => x.id === idea.who) : undefined); const on = idea?.on ? ps.find(x => x.id === idea.on) : undefined;
+    /* the whole room, now and then. Everybody right, nobody right and the last question always get a word. */ const g = mine || idea ? null : this.general(r, general), word = g && this.free(g) && (r.final || g === 'all' || g === 'none' || g === 'who' || this.rng() < .45) ? g : null;
+    const make = (at: number) => { if (mine) return this.chain(at, `${mine.p.name}. ${mine.clip.text}`, [this.call(mine.p), mine.clip], 260); if (idea?.cat === 'theft' && on && this.free('robbed')) { const l = this.fixed('robbed', 0); return this.chain(at, `${p!.name} has just robbed ${on.name}.`, [this.call(p!), l, this.call(on)]); } return idea ? this.remark(at, idea.cat, p, (idea.parts ?? []).map(([c, i]) => this.clip(c, i))) : word ? this.remark(at, word) : { say: [], end: at }; };
+    const c = make(0), late = 700 + (r.reveal.exact?.length ? EXACT.total : 0), ms = Math.max(base, (late + c.end + 1900) / (1 - share)); const at = Math.round(ms * share) + late; return { ms: Math.round(ms), say: c.say.map(s => ({ ...s, at: s.at + at })), star: p?.id };
   }
+  // ---- between the questions ----
+  /** The words before an act. `local` is false while the room has not found out who the game was made for. */
+  act(name: string, local: boolean): Plan { const cat = `act-${name}`, plain = !local && /Dutch/.test(name); const l = this.line(cat, true, '', plain ? [1] : undefined)!; return { ms: 900 + l.ms + 900, say: this.chain(900, l.text, [l]).say }; }
+  deal(size: number): Plan { return this.solo(150, this.line(size === 3 ? 'deal' : 'deal-few')); }
+  /** A kind of round is explained the first time. Later he only sometimes has something to add. */
+  game(m: Mechanic, power: boolean): Plan { if (power && m === 'fake') return this.solo(200, this.rng() < .6 ? this.line('power') : null); const first = !this.met.has(m); this.met.add(m); return this.solo(250, first || this.rng() < .1 ? this.line(`game-${m}`) : power && this.rng() < .1 ? this.line('power') : null); }
+  /** The table after an act. */
+  board(before: Map<string, Standing>, after: Map<string, number>, at: number): Plan {
+    const now = ranks(after), l = [...after.values()].sort((a, b) => b - a), n = l.length, tops = [...now.values()].filter(x => x === 1).length; const first = ![...before.values()].some(b => b.score > 0); const cats: string[] = [];
+    if (l[0] > 0) { if (tops > 1 && tops < n) cats.push('board-tie'); if (tops === 1 && l[0] - l[1] >= 20) cats.push('board-gap'); if (tops === 1 && l[0] - l[1] <= 3) cats.push('board-close'); if (!first && [...now].some(([id, x]) => (before.get(id)?.rank ?? x) - x >= 2)) cats.push('board-climb'); if (n >= 4 && l[n - 1] < l[n - 2] - 5) cats.push('board-last'); }
+    const good = cats.filter(c => this.free(c)); return this.solo(at, this.line(good.length ? good[Math.floor(this.rng() * good.length)] : 'board'));
+  }
+  /** One breath between the last answer and the truth. */
+  lastLock(): Plan { const l = this.line('final-lock', true)!; return { ms: 700 + l.ms + 900, say: this.chain(700, l.text, [l]).say }; }
   /** The break is over: the lights go down, one dry remark in the dark, and then the last act by name. */
   lastCall(): Plan {
-    const a = this.line('break-over'), b = this.fixed('act-The Last Bargain', 0), c = this.chain(900, a.text, [a]), name = Math.round(c.end + 800), d = this.chain(name + 1300, b.text, [b]), end = d.end + 1300, at = (k: string, x: number) => ({ name: k, at: Math.round(name + (end - name) * x) });
+    const a = this.line('break-over', true)!, b = this.line('act-The Last Bargain', true)!, c = this.chain(900, a.text, [a]), name = Math.round(c.end + 800), d = this.chain(name + 1300, b.text, [b]), end = d.end + 1300, at = (k: string, x: number) => ({ name: k, at: Math.round(name + (end - name) * x) });
     return { ms: Math.round(end), beats: [{ name: 'dark', at: 0 }, { name: 'name', at: name }, at('cast', .2), at('doubt', .36), at('tease', .6), at('leave', .84)], say: [...c.say, ...d.say] };
   }
   wager(): Plan { return { ms: 0, ...this.remark(700, 'wager') }; }
   /** The winner waits for the host to finish his sentence. */
   podium(ps: Who[]): Plan {
     const rk = ranks(new Map(ps.map(p => [p.id, p.score]))), has = (r: number) => [...rk.values()].includes(r); const beats = [{ name: 'hush', at: 0 }]; let t = 1200; const say: Say[] = [];
-    for (const [r, name] of [[3, 'third'], [2, 'second']] as const) if (has(r)) { beats.push({ name, at: t }); t += 2300; } const h = this.fixed('hush', 0); say.push(...this.chain(t, h.text, [h]).say); t += h.ms + 1100; beats.push({ name: 'first', at: Math.round(t) });
-    const win = ps.filter(p => rk.get(p.id) === 1); const c = this.remark(t + 2300, 'podium', win.length === 1 ? win[0] : undefined); say.push(...c.say); beats.push({ name: 'rest', at: Math.round(Math.max(t + 3000, c.end - 600)) }); return { ms: 0, beats, say };
+    for (const [r, name] of [[3, 'third'], [2, 'second']] as const) if (has(r)) { beats.push({ name, at: t }); t += 2300; } const h = this.line('hush', true)!; say.push(...this.chain(t, h.text, [h]).say); t += h.ms + 1100; beats.push({ name: 'first', at: Math.round(t) });
+    const win = ps.filter(p => rk.get(p.id) === 1), l = ps.map(p => p.score).sort((a, b) => b - a), gap = l[0] - (l[1] ?? l[0]); const cat = win.length !== 1 ? 'podium-tie' : ps.length >= 4 && this.under.has(win[0].id) && gap > 0 ? 'podium-rise' : gap <= 3 ? 'podium-close' : gap >= 25 ? 'podium-gap' : 'podium'; const c = this.remark(t + 2300, cat, win.length === 1 ? win[0] : undefined); say.push(...c.say); beats.push({ name: 'rest', at: Math.round(Math.max(t + 3000, c.end - 600)) }); return { ms: 0, beats, say };
   }
 }

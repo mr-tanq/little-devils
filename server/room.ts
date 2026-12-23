@@ -1,8 +1,8 @@
-import type { Ack, Attack, Avatar, Award, Cast, Effect, Length, Option, Phase, Plan, Power, Question, Reveal, Settings, View, Portrait } from '../shared/types.js';
-import { BREAK, WORKS } from '../shared/info.js'; import { clipMs } from '../shared/clips.js';
-import { buildDeck, PLANS, shuffle, type Card, type Rng } from './deck.js';
+import type { Ack, Attack, Avatar, Award, Cast, Effect, Length, Option, Phase, Plan, Power, Question, Reveal, Settings, View, Portrait, Extra } from '../shared/types.js';
+import { BREAK, WORKS } from '../shared/info.js';
+import { bankFor, buildDeck, plansFor, type BlockPlan, shuffle, type Card, type Rng } from './deck.js';
 import * as S from './scoring.js';
-import { Director } from './director.js'; import { pointsAt } from '../shared/beats.js'; import { slug, verdict } from '../shared/voice.js';
+import { Director } from './director.js'; import { pointsAt } from '../shared/beats.js'; import { verdict } from '../shared/voice.js';
 
 export interface Clock { now(): number; set(fn: () => void, ms: number): unknown; clear(h: unknown): void }
 export const realClock: Clock = { now: () => Date.now(), set: (f, ms) => setTimeout(f, ms), clear: h => clearTimeout(h as NodeJS.Timeout) };
@@ -25,14 +25,16 @@ export class Room {
   settings: Settings = { ...DEFAULTS }; players = new Map<string, Player>(); lastActivity: number; readonly createdAt: number;
   private seq = 0; private timer: unknown; private extra: unknown[] = []; private deck: Card[] = []; private index = -1; private q: Live | null = null;
   private subs = new Map<string, Sub>(); private fakes = new Map<string, string>(); private options: S.BluffOption[] = []; private wagers = new Map<string, number>(); private skipNext = false;
-  private intents: S.Intent[] = []; private passed = new Set<string>(); private attacks: Attack[] = []; private casts: Cast[] = []; /** Everybody whose answer was accepted, in that order. */ private queue: string[] = [];
+  private intents: S.Intent[] = []; private passed = new Set<string>(); private attacks: Attack[] = []; private casts: Cast[] = []; /** Everybody whose answer was accepted, in that order. */ private queue: string[] = []; private took = new Map<string, number>();
   private effects = new Map<string, Effect[]>(); private burned = new Map<string, string[]>(); private cursed = new Map<string, string[]>();
   private reveal: Reveal | null = null; private seen = new Set<string>(); private skipped = false; private assets = new Map<string, string>(); private url: string | undefined; private closed = false;
-  constructor(readonly code: string, readonly hostToken: string, private bank: Question[], private clock: Clock, private rng: Rng, private id: (n: number) => string, public onChange: () => void = () => {}, private speed = 1, private rehearsal?: () => Card[]) { this.createdAt = this.lastActivity = clock.now(); this.director = new Director(rng, () => this.roster); }
+  constructor(readonly code: string, readonly hostToken: string, private bank: Question[], private clock: Clock, private rng: Rng, private id: (n: number) => string, public onChange: () => void = () => {}, private speed = 1, private rehearsal?: () => Card[]) { this.createdAt = this.lastActivity = clock.now(); this.director = new Director(rng, () => this.roster, () => this.words); }
 
   private director: Director; private plan: Plan | null = null;
   /** The private characters, once somebody here has found them. */ roster: Portrait[] | null = null;
-  openRoster(list: Portrait[]) { if (!this.roster) { this.roster = list; this.bump(); } }
+  private words: Extra[] = [];
+  openRoster(list: Portrait[], extra?: Extra[]) { if (this.roster) return; this.roster = list; /* a rehearsal gives nothing away */ if (!this.rehearsal && extra) this.words = extra; this.bump(); }
+  /** The acts of the game that is running. The secret characters change them from the next game on. */ private acts: BlockPlan[] = []; private found = false; private hand = 0;
 
   /** The podium: who tapped "Play again", and who went home. Those who quit stay on the podium until the next game. */
   private again = new Set<string>(); private quit = new Set<string>();
@@ -85,7 +87,7 @@ export class Room {
       if (!PLAYING.includes(this.phase)) return fail('There is nothing to skip.');
       for (const i of this.intents) this.players.get(i.by)?.inventory.push(i.power);
       this.skipNext = true; this.pending = null;
-      if (this.isFinal()) { const used = new Set([...this.seen, ...this.deck.map(d => d.q.id)]); const alt = this.bank.filter(q => q.mechanic === 'pick' && q.difficulty !== 'easy' && !this.deck.some(d => d.q.id === q.id)); const fresh = alt.filter(q => !used.has(q.id)); const pool = fresh.length ? fresh : alt; this.deck[this.index] = { ...this.deck[this.index], q: pool[Math.floor(this.rng() * pool.length)] }; this.load(); this.enter('FINAL_WAGER', T.FINAL_WAGER); }
+      if (this.isFinal()) { const used = new Set([...this.seen, ...this.deck.map(d => d.q.id)]); const alt = bankFor(this.bank, this.found).filter(q => q.mechanic === 'pick' && q.difficulty !== 'easy' && !this.deck.some(d => d.q.id === q.id)); const fresh = alt.filter(q => !used.has(q.id)); const pool = fresh.length ? fresh : alt; this.deck[this.index] = { ...this.deck[this.index], q: pool[Math.floor(this.rng() * pool.length)] }; this.load(); this.enter('FINAL_WAGER', T.FINAL_WAGER); }
       else this.next();
       return OK;
     }
@@ -99,7 +101,7 @@ export class Room {
   private start(): Ack {
     if (this.phase !== 'LOBBY') return fail('The game is already running.');
     const here = [...this.players.values()].filter(p => p.connected); if (here.length < MIN) return fail(`You need at least ${MIN} players on their phones.`);
-    this.reset(); this.deck = this.rehearsal?.() ?? buildDeck(this.bank, this.settings, this.players.size, this.seen, this.rng); for (const c of this.deck) this.seen.add(c.q.id);
+    this.reset(); this.found = !!this.roster; this.acts = plansFor(this.settings.length, this.found); this.deck = this.rehearsal?.() ?? buildDeck(this.bank, this.settings, this.players.size, this.seen, this.rng, this.found); for (const c of this.deck) this.seen.add(c.q.id);
     this.enter('OPENING', 0); return OK;
   }
 
@@ -120,9 +122,11 @@ export class Room {
   private stage(phase: Phase, seconds: number | null): Plan | null {
     const ps = [...this.players.values()];
     switch (phase) {
-      case 'INTRO': return this.isFinal() && this.index > 0 && this.actOf(this.index - 1) === BREAK ? this.director.lastCall() : null;
+      case 'INTRO': return this.isFinal() && this.index > 0 && this.actOf(this.index - 1) === BREAK ? this.director.lastCall() : this.director.act(this.actOf(this.index), this.found);
+      case 'DEAL': return this.director.deal(this.hand); case 'POWER_SELECT': return this.director.game(this.q!.mechanic, true); case 'READ': return this.director.game(this.q!.mechanic, false); case 'LOCKED': return this.isFinal() ? this.director.lastLock() : null;
+      case 'INTERMISSION': return this.director.board(this.before(), new Map(ps.map(p => [p.id, p.score])), (seconds ?? 11) * 1000 * .24 + 500);
       case 'OPENING': return this.director.opening(ps); case 'ATTACK': return this.director.attack(ps, this.attacks, this.casts); case 'FINAL_WAGER': return this.director.wager(); case 'PODIUM': return ps.length ? this.director.podium(ps) : null;
-      case 'REVEAL': case 'FINAL_REVEAL': { const q = this.q, r = this.reveal; if (!q || !r) return null; const right = new Set(Object.entries(r.answers ?? {}).filter(([, a]) => a.correct).map(([id]) => id)), after = new Map(ps.map(p => [p.id, p.score])); const final = phase === 'FINAL_REVEAL'; return this.director.reveal(ps, { mechanic: q.mechanic, final, reveal: r, queue: this.queue, right, after, casts: this.casts }, (seconds ?? 10) * 1000, pointsAt(final ? 'final' : q.mechanic), verdict({ phase, reveal: r, question: { mechanic: q.mechanic }, players: ps } as unknown as View)); }
+      case 'REVEAL': case 'FINAL_REVEAL': { const q = this.q, r = this.reveal; if (!q || !r) return null; const right = new Set(Object.entries(r.answers ?? {}).filter(([, a]) => a.correct).map(([id]) => id)), after = new Map(ps.map(p => [p.id, p.score])); const final = phase === 'FINAL_REVEAL'; return this.director.reveal(ps, { mechanic: q.mechanic, final, reveal: r, queue: this.queue, right, after, casts: this.casts, attacks: this.attacks.filter(a => this.players.has(a.by) && this.players.has(a.target)), took: this.took, range: q.mechanic === 'almost' ? q.range : undefined, unit: q.mechanic === 'almost' ? q.unit : undefined }, (seconds ?? 10) * 1000, pointsAt(final ? 'final' : q.mechanic), verdict({ phase, reveal: r, question: { mechanic: q.mechanic }, players: ps } as unknown as View)); }
       default: return null;
     }
   }
@@ -142,7 +146,7 @@ export class Room {
     for (const s of [2, 3]) { const at = this.startedAt + d * (s - 1) / 3 - this.clock.now(); if (at > 0) this.extra.push(this.clock.set(() => { this.assets.clear(); this.url = this.asset(`${id}-s${s}`); this.bump(); }, at)); }
   }
   private isFinal() { return this.index === this.deck.length - 1; }
-  private clearRound() { this.subs.clear(); this.fakes.clear(); this.options = []; this.wagers.clear(); this.intents = []; this.passed.clear(); this.attacks = []; this.casts = []; this.queue = []; this.effects.clear(); this.burned.clear(); this.cursed.clear(); }
+  private clearRound() { this.subs.clear(); this.fakes.clear(); this.options = []; this.wagers.clear(); this.intents = []; this.passed.clear(); this.attacks = []; this.casts = []; this.queue = []; this.took.clear(); this.effects.clear(); this.burned.clear(); this.cursed.clear(); }
   private load() {
     this.clearRound(); const q = this.deck[this.index].q; const relabel = (o: Option[]) => new Map(o.map(x => [x.id, this.id(8)])); const live: Live = { ...q };
     if ('options' in q) { const m = relabel(q.options); live.liveOptions = q.mechanic === 'real' ? q.options.map(o => ({ id: m.get(o.id)!, text: o.text })) : shuffle(q.options, this.rng).map(o => ({ id: m.get(o.id)!, text: o.text })); if ('correctId' in q) live.liveCorrect = m.get(q.correctId); }
@@ -152,7 +156,7 @@ export class Room {
   private next() {
     this.reveal = null; this.index++; if (this.index >= this.deck.length) return this.enter('PODIUM', null);
     this.load(); const c = this.deck[this.index];
-    if (this.index === 0 || this.deck[this.index - 1].block !== c.block) { for (const p of this.players.values()) p.inventory = []; /* cards never outlive their act */ return this.enter('INTRO', Math.max(T.INTRO, (900 + clipMs(`${slug(`act-${this.actOf(this.index)}`)}-1`) + 900) / 1000)); }
+    if (this.index === 0 || this.deck[this.index - 1].block !== c.block) { for (const p of this.players.values()) p.inventory = []; /* cards never outlive their act */ return this.enter('INTRO', T.INTRO); }
     this.begin();
   }
   private begin() {
@@ -165,10 +169,10 @@ export class Room {
   private powered() { return this.settings.powers && !this.isFinal() && !!this.q && WORKS[this.q.mechanic].length > 0; }
   private usable(p: Player) { return this.powered() ? p.inventory.filter(x => WORKS[this.q!.mechanic].includes(x)) : []; }
   private tempted() { return [...this.players.values()].some(p => p.connected && this.usable(p).length > 0); }
-  /** The Devil's Draw: three fresh cards each, all of them good for something in this act. */
+  /** The Devil's Draw: up to three fresh cards each, never more than this act has questions for. */
   private deal() {
-    const act = this.deck.filter(d => d.block === this.deck[this.index].block).map(d => d.q.mechanic); const can = [...new Set(act.flatMap(m => [...WORKS[m]]))];
-    if (!this.settings.powers || this.isFinal() || !can.length) return false; for (const [id, hand] of S.draw([...this.players.keys()], can, a => shuffle(a, this.rng))) this.players.get(id)!.inventory = hand; return true;
+    const rounds = this.deck.slice(this.index).filter((d, i) => d.block === this.deck[this.index].block && this.index + i < this.deck.length - 1).map(d => WORKS[d.q.mechanic]).filter(w => w.length);
+    if (!this.settings.powers || this.isFinal() || !rounds.length) return false; this.hand = 0; for (const [id, hand] of S.draw([...this.players.keys()], rounds, a => shuffle(a, this.rng))) { this.players.get(id)!.inventory = hand; this.hand = Math.max(this.hand, hand.length); } return true;
   }
   private open(slow: number) { return this.q!.mechanic === 'blink' ? this.enter('OBSERVE', T.OBSERVE) : this.enter('QUESTION', T.ANSWER[this.q!.mechanic] + (slow > 1 ? 4 : 0)); /* nobody sees the question early, so a party gets time to read it */ }
   private advance() {
@@ -192,7 +196,8 @@ export class Room {
   }
   private curtain() { this.standing = new Map([...this.players.values()].map(p => [p.id, p.score])); this.next(); }
   /** The name of the act a question belongs to. */
-  private actOf(i: number) { return PLANS[this.settings.length][this.deck[i].block]?.name ?? ''; }
+  private actOf(i: number) { return this.acts[this.deck[i].block]?.name ?? ''; }
+  /** The table as it stood when this act began. */ private before() { const old = new Map([...this.players.values()].map(p => [p.id, this.standing.get(p.id) ?? 0])), rk = S.ranks(old); return new Map([...old].map(([id, score]) => [id, { score, rank: rk.get(id)! }])); }
   private active() { const now = this.clock.now(); return [...this.players.values()].filter(p => p.connected || now - p.lostAt < GRACE); }
   private maybeClose() {
     if (this.paused || !this.deadline) return; const waiting = this.active(); if (!waiting.some(p => p.connected)) return;
@@ -245,7 +250,7 @@ export class Room {
     else if (q.mechanic === 'order') { if (!S.isPermutation(v, q.liveOptions!.map(o => o.id))) return fail('Put all four in order.'); }
     else if (q.mechanic === 'who') { if (typeof v !== 'string' || !this.players.has(v)) return fail('Pick a player.'); }
     else if (!q.liveOptions?.some(o => o.id === v)) return fail('Pick one of the answers.');
-    this.subs.set(p.id, { value: v }); this.queue.push(p.id);
+    this.subs.set(p.id, { value: v }); this.queue.push(p.id); this.took.set(p.id, (now - this.startedAt) * this.speed);
     this.bump(); this.maybeClose(); return OK;
   }
   private blocked(p: Player, id: string): string | null {
@@ -269,7 +274,7 @@ export class Room {
       r.correctId = q.liveCorrect; if (q.mechanic === 'blink') r.proof = q.proof;
       for (const [id, s] of subs) { const ok = s.value === q.liveCorrect; if (ok) right.add(id); r.answers![id] = { optionId: s.value as string, text: label(s.value as string), correct: ok }; }
       const rank = S.firstRight(subs.map(([id]) => id), right); r.rightRank = Object.fromEntries(rank); for (const [id, n] of rank) { base.set(id, S.rung(n)); if (n === 1) this.players.get(id)!.firsts++; }
-    } else if (q.mechanic === 'almost') { r.answer = q.answer; const g = new Map(subs.map(([id, s]) => [id, s.value as number])); const rank = S.closest(q.answer, g); r.rightRank = Object.fromEntries(rank); for (const [id, n] of rank) base.set(id, S.rung(n)); for (const [id, n] of g) r.answers![id] = { value: n, correct: n === q.answer }; }
+    } else if (q.mechanic === 'almost') { r.answer = q.answer; const g = new Map(subs.map(([id, s]) => [id, s.value as number])); const rank = S.closest(q.answer, g); r.rightRank = Object.fromEntries(rank); const hit = S.exactly(q.answer, g); if (hit.length) r.exact = hit; for (const [id, n] of rank) base.set(id, S.rung(n) + (hit.includes(id) ? S.EXACT : 0)); for (const [id, n] of g) r.answers![id] = { value: n, correct: n === q.answer }; }
     else if (q.mechanic === 'order') { r.correctOrder = q.liveOrder; const ids = q.liveOrder!.map(o => o.id); for (const [id, s] of subs) { const at = ids.filter((x, i) => (s.value as string[])[i] === x).length; base.set(id, S.orderScore(ids, s.value as string[])); r.answers![id] = { text: `${at} of 4 in place`, correct: at === ids.length }; } }
     else if (q.mechanic === 'read') { const pl = S.plurality(subs.map(([, s]) => s.value as string)); r.counts = pl.counts; r.winners = pl.winners; delete r.answers; for (const [id, s] of subs) if (pl.winners.includes(s.value as string)) base.set(id, S.READ); }
     else if (q.mechanic === 'who') { const pl = S.plurality(subs.map(([, s]) => s.value as string)); r.counts = pl.counts; r.winners = pl.winners; delete r.answers; }
@@ -292,7 +297,7 @@ export class Room {
   // ---- projection ----------------------------------------------------------
   private bump() { this.revision++; this.onChange(); }
   minutes(): Record<Length, number> {
-    const slow = this.settings.pace === 'party' ? 1.5 : 1, read = slow > 1 ? 9 : T.READ, deal = this.settings.powers ? T.DEAL : 0, pw = this.settings.powers ? this.powerTime() + 13 : 0; const est = (l: Length) => { let t = 38 + T.FINAL_WAGER + T.FINAL_QUESTION + 10 * slow; PLANS[l].forEach((b, i) => { t += T.INTRO; if (i === PLANS[l].length - 1) return; if (b.name !== BREAK) t += 11 * slow + deal; for (const [m] of b.slots) t += m.reduce((s, x) => s + read + (x === 'fake' ? 50 : T.ANSWER[x]) + (x === 'blink' ? 8 : 0) + (WORKS[x].length ? pw : 0) + T.REVEAL[x] * slow + T.LOCKED, 0) / m.length; }); return Math.ceil(t / 60); };
+    const slow = this.settings.pace === 'party' ? 1.5 : 1, read = slow > 1 ? 9 : T.READ, deal = this.settings.powers ? T.DEAL : 0, pw = this.settings.powers ? this.powerTime() + 13 : 0; const est = (l: Length) => { let t = 38 + T.FINAL_WAGER + T.FINAL_QUESTION + 10 * slow; const acts = plansFor(l, !!this.roster); acts.forEach((b, i) => { t += T.INTRO; if (i === acts.length - 1) return; if (b.name !== BREAK) t += 11 * slow + deal; for (const [m] of b.slots) t += m.reduce((s, x) => s + read + (x === 'fake' ? 50 : T.ANSWER[x]) + (x === 'blink' ? 8 : 0) + (WORKS[x].length ? pw : 0) + T.REVEAL[x] * slow + T.LOCKED, 0) / m.length; }); return Math.ceil(t / 60); };
     return { quick: est('quick'), classic: est('classic'), full: est('full') };
   }
   view(role: 'tv' | 'player' | 'host', pid?: string): View {
@@ -300,7 +305,8 @@ export class Room {
     const v: View = { code: this.code, revision: this.revision, phaseId: this.phaseId, phase: ph, serverNow: now, startedAt: this.startedAt, deadline: this.deadline, paused: !!this.paused, pausedLeft: this.paused?.left, settings: this.settings, minPlayers: MIN, maxPlayers: MAX, minutes: this.minutes(), number: Math.max(0, this.index + 1), total: this.deck.length, skipped: this.skipped || undefined,
       players: [...this.players.values()].map(p => ({ id: p.id, name: p.name, avatar: p.avatar, photo: p.avatar.secret ? 0 : p.photoV, score: p.score, rank: rk.get(p.id)!, ready: p.ready, connected: p.connected, answered: answered(p.id), streak: p.streak })) };
     if (this.roster) v.roster = this.roster;
-    const card = this.deck[this.index]; if (card && ph !== 'PODIUM') { const b = PLANS[this.settings.length][card.block]; v.block = { name: b.name, blurb: b.blurb, index: card.block + 1, count: PLANS[this.settings.length].length, art: card.block }; }
+    const card = this.deck[this.index]; if (card && ph !== 'PODIUM') { const b = this.acts[card.block]; v.block = { name: b.name, blurb: b.blurb, index: card.block + 1, count: this.acts.length, art: card.block }; }
+    if (ph === 'DEAL') v.deal = this.hand;
     const open = ['QUESTION', 'FINAL_QUESTION', 'BLUFF_VOTE', 'LOCKED', 'REVEAL', 'FINAL_REVEAL'].includes(ph);
     if (q && ['POWER_SELECT', 'ATTACK', 'READ', 'OBSERVE', 'BLUFF_WRITE'].concat(open ? [ph] : []).includes(ph)) {
       v.question = { mechanic: q.mechanic, category: q.category, /* the question reaches every screen at the same moment as its answers */ prompt: ['POWER_SELECT', 'ATTACK', 'OBSERVE', 'READ'].includes(ph) ? '' : q.prompt, powers: this.powered(), imageUrl: this.url };

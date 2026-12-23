@@ -23,7 +23,7 @@ export function score(v: View): Step[] {
   const bed: Song = last(v) ? 'final' : resting(v) ? 'intermission' : SLY.includes(v.question?.mechanic ?? '') ? 'bluff' : 'thinking'; const b = beats(v), t = (n: string) => b.find(x => x.name === n)?.at ?? 0; const on = (level: number, song: Song = bed, at = 0): Step => ({ at, song, level });
   switch (v.phase) {
     case 'LOBBY': return [on(1, 'lobby')]; case 'OPENING': return [on(1, 'lobby')];
-    case 'INTRO': if (v.plan) return [on(.55), on(1, bed, t('name'))]; return [on(.6), on(.85, bed, t('name'))]; case 'INTERMISSION': return [on(1, 'intermission')];
+    case 'INTRO': if (v.plan?.beats) return [on(.55), on(1, bed, t('name'))]; return [on(.6), on(.85, bed, t('name'))]; case 'INTERMISSION': return [on(1, 'intermission')];
     case 'ATTACK': return [on(.6), on(.9, bed, v.plan?.steps ? t('h0') : t(v.attacks?.length ? 'hit' : 'after'))];
     case 'LOCKED': return [on(.75)];
     case 'REVEAL': case 'FINAL_REVEAL': { const verdict = t('verdict'), hush = Math.max(0, verdict - 650); return [on(.7), on(.2, bed, hush), on(.75, bed, verdict + 60), on(.95, bed, t('points') + 900)]; }

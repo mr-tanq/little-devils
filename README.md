@@ -31,7 +31,7 @@ Keep the computer awake and the terminal open. Closing it ends the game.
 | No sound | Press **Turn sound on** on the TV. Browsers need one press first. |
 
 ## The game
-Ten kinds of round, eight powers and a secret last bet. Every act opens with the Devil's Draw: three private cards each, one card per round at most, and whatever is left burns when the act ends. Right answers pay 10, 8, 6, 4, 2 and then 1 point, in the order they came in; which powers fit which round is in `WORKS` in `shared/info.ts`. Quick has 12 rounds, Classic 22 and Full 36. The lobby shows the longest each can take. Difficulty, powers, picture rounds and pace are under **Change**.
+Ten kinds of round, eight powers and a secret last bet. Every act opens with the Devil's Draw: up to three private cards each (never more than the act has questions for them), one card per round at most, and whatever is left burns when the act ends. Right answers pay 10, 8, 6, 4, 2 and then 1 point, in the order they came in; a number guessed to the digit pays 15 to everybody who has it; which powers fit which round is in `WORKS` in `shared/info.ts`. Quick has 13 rounds, Classic 23 and Full 36. The lobby shows the longest each can take. Difficulty, powers, picture rounds and pace are under **Change**.
 
 ## Photos
 Photos are optional and need consent. They are cropped on the phone, re-encoded by the server without metadata, and held in memory only. Only that room's players and its TV can load them. They go when the player removes them or leaves, or when the room closes.
@@ -56,7 +56,7 @@ npx tsx tests/e2e/selfie.ts folder-with-mjpeg-clips
 Only the TV makes sound, after one press. Voice, music and effects have their own levels; the music steps back while the host talks, and a reveal is never covered by music.
 
 - **Host:** every line is written in `shared/voice.ts` and recorded once on a computer with `scripts/voice.py` and `scripts/voice-master.py`; then `npx tsx scripts/voice-lengths.ts` measures them, because the scenes are timed by what is really said. The actor is invented: `scripts/host.wav` was made from a written description with [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) (Apache 2.0). If the TV has no sound, most lines are written instead.
-- **What he says and when:** `server/director.ts`. It looks only at what the server has settled (who answered when, points, powers, bets), picks at most one remark for a reveal, remembers streaks, grudges and the lead for one game, and decides once per scene, so a refreshed TV hears the same show. Names of secret characters are sealed in `private/roster.bin` with `scripts/roster-voice.ts`.
+- **What he says and when:** `server/director.ts`. It looks only at what the server has settled (who answered when, points, powers, bets), picks at most one remark for a reveal and often none, never repeats a line within a game, saves what the room heard last time for later, remembers streaks, grudges and the lead for one game, and decides once per scene, so a refreshed TV hears the same show. Names of secret characters are sealed in `private/roster.bin` with `scripts/roster-voice.ts`.
 - **Music:** six recordings the owner made with Suno: The Cursed Swan (after Tchaikovsky's Swan Lake) in the lobby, The Devil Thinks, Beautiful Little Lies, The Last Bargain, Intermission in Hell and Devil of the Night. Where each one plays is in `shared/music.ts`. Check the Suno plan's terms before using them outside a private party.
 - **Effects:** built from scratch by `scripts/effects.py`, in the key of the theme. Simple live sounds stand in if a file is missing.
 
@@ -74,6 +74,7 @@ npx tsx tests/e2e/rehearsal.ts
 ## Secret characters
 In the lobby, five quick taps on your own character (or on the logo below it) open an extra set for the whole room. No password and no settings on the host.
 
+- A room that has not found them plays an ordinary party game: `plansFor` in `server/deck.ts` swaps one act for a trip around the world. Finding them changes the next game in that room.
 - The drawings and names are in one sealed file, `private/roster.bin`. Its key is in `server/roster.ts`, so this only keeps them out of sight: anyone who reads the code can open it, and so can anyone who hosts a room and knows the taps.
 - `scripts/roster-faces.py` lines up the supplied heads with the bodies; `scripts/roster-pack.ts` seals the result. git ignores everything else in `private/`.
 
@@ -92,13 +93,14 @@ Or choose **New > Web Service**, paste the repository address and enter: build `
 ## Tests
 | Command | Covers |
 |---|---|
-| `npm test` | 132 tests: scoring, question decks, room rules, sockets, photo access |
+| `npm test` | 149 tests: scoring, question decks, room rules, sockets, photo access |
 | `npm run test:e2e` | A full Classic game with six phone browsers and a TV browser, including reloads and a dropped connection. Then 36 screens at six sizes with ten players and very long names |
 | `npx tsx tests/e2e/powers.ts` | The Devil's Draw and the attack scenes: five against one, mirror, points and places |
 | `npx tsx tests/e2e/layouts.ts 6` | The same screens with another number of players |
 | `npx tsx tests/e2e/roster.ts` | Secret characters from five taps to the podium. `FAKE_ROSTER=1` uses invented ones |
 | `npx tsx tests/e2e/pictures.ts` | Every picture question once on a TV page; prints ids and counts only, saves nothing |
 | `npx tsx tests/e2e/break.ts` | The ten-tap ice, the moving answers of the Voodoo Curse and the Devil's Break. `ice`, `curse` or `rest` for one of them |
+| `npx tsx tests/e2e/exact.ts` | A number guessed to the digit, a short hand of cards, and the acts before the secret characters are found |
 | `npx tsx tests/e2e/lobby.ts` | Every button of the phone's lobby, with normal and secret characters |
 | `npx tsx tests/e2e/cast.ts face.jpg` | Pictures of all ten characters with every cartoon face and with a photo |
 

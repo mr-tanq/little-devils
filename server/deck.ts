@@ -28,12 +28,20 @@ export const PLANS: Record<Length, BlockPlan[]> = {
     { name: 'Smoke & Mirrors', blurb: 'Trust your eyes. Or do not.', slots: [[['blink'], ['BRAIN']], [['mystery'], ANY], [['odd'], ANY], [['blink'], ['BRAIN']], [['order'], ANY], [['pick'], ['BRAIN', 'WTF']]] },
     { name: 'Generation Clash', blurb: 'Dial-up versus dopamine.', slots: [[['pick'], ['GEN']], [['order'], ['GEN', 'POP']], [['real'], ['GEN', 'POP']], [['fake'], [...ANY, ...N]], [['pick'], ['POP']], [['almost', 'real'], ['GEN', 'POP', 'WORLD']]] }, rest(2), FIN],
 };
+/** Until somebody finds the secret characters, this is a party game like any other: one act and its questions stay in the drawer, and a trip around the world takes their place. */
+const PRIVATE: Category = 'GP', LOCAL = /Greece|Flags/; const TOUR: Category[] = ['WORLD', 'FOOD', 'WTF', 'POP', 'GEN', 'BRAIN'];
+const tour = (b: BlockPlan): BlockPlan => ({ name: 'The Grand Tour', blurb: 'Around the world, with no map and no refunds.', slots: b.slots.map(([m], i) => [m, i % 2 ? TOUR : ['WORLD', 'FOOD']] as Slot) });
+const open = (b: BlockPlan): BlockPlan => LOCAL.test(b.name) ? tour(b) : { ...b, blurb: /Dutch/.test(b.name) ? 'Bicycles, canals and a great deal of cheese.' : b.blurb, slots: b.slots.map(([m, c]) => [m, c.filter(x => x !== PRIVATE)] as Slot) };
+const PUBLIC = Object.fromEntries(Object.entries(PLANS).map(([k, l]) => [k, l.map(open)])) as Record<Length, BlockPlan[]>;
+export const plansFor = (l: Length, found: boolean) => (found ? PLANS : PUBLIC)[l];
+export const bankFor = (bank: Question[], found: boolean) => found ? bank : bank.filter(q => q.category !== PRIVATE);
 export interface Card { q: Question; block: number }
-export function buildDeck(bank: Question[], s: Settings, players: number, seen: ReadonlySet<string>, rng: Rng): Card[] {
+export function buildDeck(bank: Question[], s: Settings, players: number, seen: ReadonlySet<string>, rng: Rng, found = true): Card[] {
+  bank = bankFor(bank, found); const plans = plansFor(s.length, found);
   const used = new Set<string>(); const out: Card[] = []; const cats: Partial<Record<Category, number>> = {};
   const off = new Set<Mechanic>([...(players < 3 ? ['fake', 'read'] as const : []), ...(s.pictures ? [] : ['blink', 'mystery'] as const)]);
-  PLANS[s.length].forEach((b, block) => b.slots.forEach(([mechs, wanted]) => {
-    const final = block === PLANS[s.length].length - 1;
+  plans.forEach((b, block) => b.slots.forEach(([mechs, wanted]) => {
+    const final = block === plans.length - 1;
     let m = mechs.filter(x => !off.has(x)); let c = wanted;
     if (!m.length) { m = ['real', 'odd', 'almost', 'pick', 'order']; if (c.every(x => x === 'SOCIAL')) c = [...ANY, 'NL', 'GP']; }
     const two = out.slice(-2); const tired = two.length === 2 && two[0].q.mechanic === two[1].q.mechanic ? two[0].q.mechanic : null;

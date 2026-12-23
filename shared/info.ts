@@ -4,7 +4,7 @@ export const CATEGORY: Record<Category, string> = { GP: 'Greece vs Poland', NL: 
 export const BREAK = 'The Devil’s Break', LAST = 'The Last Bargain';
 export const MECHANIC: Record<Mechanic, { name: string; how: string }> = {
   pick: { name: 'Pick It', how: 'Four options. The first right answer gets 10, the next 8, then 6…' },
-  almost: { name: 'Almost Right', how: 'Guess the number. The closest gets 10 points.' },
+  almost: { name: 'Almost Right', how: 'Guess the number. The closest gets 10 points, an exact hit 15.' },
   fake: { name: 'Fake It', how: 'Write a convincing lie. Two points for each victim, five for finding the truth.' },
   blink: { name: 'Blink & Miss It', how: 'Study the picture. It will not stay.' },
   real: { name: 'Real or Ridiculous?', how: 'Is it a fact or pure nonsense?' },

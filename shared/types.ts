@@ -21,6 +21,8 @@ export interface Settings { length: Length; difficulty: 'mixed' | 'easy' | 'hard
 export interface Avatar { creature: number; color: number; secret?: string }
 /** A finished portrait: one body, and a square (left, top, side) where the face of the moment goes. Fractions of the drawing. */
 export interface Portrait { id: string; name: string; face: [number, number, number]; fx: [number, number]; /** Length of the recorded name in milliseconds, when there is one. */ say?: number }
+/** A few private words the host has for one character. They live in the sealed file. */
+export interface Extra { id: string; when: string; file: string; text: string; ms: number }
 export interface PublicPlayer { id: string; name: string; avatar: Avatar; photo: number; score: number; rank: number; ready: boolean; connected: boolean; answered: boolean; streak: number }
 export interface Attack { by: string; target: string; power: 'ice' | 'wobble' | 'smoke' | 'thief' | 'voodoo'; reflected: boolean }
 /** A power somebody plays on themselves. */
@@ -47,6 +49,7 @@ export interface Reveal {
   /** Who was first, second and so on among the right answers. */ rightRank?: Record<string, number>;
   counts?: Record<string, number>; winners?: string[];
   fakes?: { id: string; text: string; authors: string[]; voters: string[]; truth: boolean }[];
+  /** Who guessed a number to the digit. */ exact?: string[];
   thefts?: { by: string; from: string; amount: number }[];
   doubles?: { id: string; won: boolean; amount: number }[];
   imageUrl?: string; proof?: Box[]; wagers?: Record<string, number>;
@@ -59,6 +62,7 @@ export interface View {
   block?: { name: string; blurb: string; index: number; count: number; art: number };
   number: number; total: number;
   question?: { mechanic: Mechanic; category: Category; prompt: string; options?: Option[]; unit?: string; range?: [number, number]; ends?: [string, string]; imageUrl?: string; stage?: number; variant?: string; powers: boolean };
+  /** How many cards everybody gets in this draw. */ deal?: number;
   finalCategory?: Category; attacks?: Attack[]; casts?: Cast[]; reveal?: Reveal; awards?: Award[]; skipped?: boolean;
   me?: { id: string; name: string; avatar: Avatar; photo: number; score: number; ready: boolean; inventory: Power[]; streak: number; locked: boolean; submission?: unknown; draftHint?: string; ownOptionId?: string; power?: { power: Power; target?: string } | 'skip'; targets?: { id: string; ok: boolean; why?: string }[]; effects?: Effect[]; /** Answers the Devil's Luck burned away. */ gone?: string[]; /** Answer ids in the order a curse left them. */ order?: string[]; maxWager?: number };
   /** Only for the TV and the host. */ plan?: Plan;
