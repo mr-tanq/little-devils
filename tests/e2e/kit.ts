@@ -6,7 +6,7 @@ export type Server = Awaited<ReturnType<typeof startServer>>;
 export const PHONE = { width: 390, height: 844 };
 export interface Phone { name: string; page: Page; ctx: BrowserContext }
 export const errors: string[] = [];
-const watch = (p: Page, who: string) => { p.on('pageerror', e => errors.push(`${who}: ${e.message}`)); p.on('console', m => { if (m.type() === 'error' && !/ERR_INTERNET_DISCONNECTED|WebSocket|404/.test(m.text())) errors.push(`${who}: ${m.text()}`); }); };
+const watch = (p: Page, who: string) => { p.on('pageerror', e => errors.push(`${who}: ${e.message}`)); p.on('console', m => { if (m.type() === 'error' && !/ERR_INTERNET_DISCONNECTED|WebSocket|404|^INFO: Created TensorFlow Lite XNNPACK delegate/.test(m.text())) errors.push(`${who}: ${m.text()}`); }); };
 export async function boot(o: { speed?: number; seed?: number } = {}) { const server = await startServer({ port: 0, quiet: true, createLimit: 500, ...o }); const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] }); return { server, browser, url: `http://localhost:${server.port}` }; }
 export async function openTv(browser: Browser, url: string, viewport = { width: 1920, height: 1080 }, dpr = 1) { const ctx = await browser.newContext({ viewport, deviceScaleFactor: dpr }); const page = await ctx.newPage(); watch(page, 'TV'); await page.goto(url); await page.getByRole('button', { name: 'Host a game' }).click(); await page.waitForURL(/\/tv\/\w{6}/); await page.locator('.bigcode').waitFor(); return { ctx, page, code: page.url().split('/').pop()! }; }
 /** Joins like a person would. A photo goes through the real picker, crop editor and consent button. */
