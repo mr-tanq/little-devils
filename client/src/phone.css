@@ -43,3 +43,8 @@
 
 /* the show is on the TV: the phone only whispers */
 .quietly{margin-top:18px;text-align:center}.quietly .delta{font-size:34px;color:var(--bone)}.quietly .sign-ok{color:var(--gold)}.quietly .sign-no{color:var(--coral)}
+
+/* powers in sight all game long, like lifelines */
+.kit{position:relative;display:flex;align-items:center;gap:8px}.kit>span{flex:1;font-weight:700;font-size:16px;color:var(--dim)}.kit button,.kit>i{position:relative;width:46px;height:46px;flex:none;padding:3px;border:2px solid var(--gold);border-radius:50%;background:var(--panel2)}.kit>i{border:2px dashed var(--line);background:none}.kit .picon{display:block;width:100%;height:100%}.kit .used{border-color:var(--line)}.kit .used .picon{opacity:.35}.kit svg{position:absolute;left:0;top:0;width:100%;height:100%}.kit path{fill:none;stroke:var(--accent);stroke-width:5;stroke-linecap:round}
+.kit p{position:absolute;z-index:6;right:0;top:54px;left:0;padding:10px 14px;border:2px solid var(--gold);border-radius:10px;background:var(--panel);font-size:16px;line-height:1.25}
+@media(max-height:620px){.kit button,.kit>i{width:44px;height:44px;padding:2px}.kit>span{font-size:14px}.kit p{top:50px}}

@@ -17,3 +17,12 @@ export const cue = {
 export type Cue = keyof typeof cue; export const play = (c: Cue) => { if (ready() && !muted) cue[c](); };
 /** A sneaky pizzicato waltz for the lobby. */
 export const lobby = (on: boolean) => { clearInterval(loop); loop = 0; if (!on) return; const bass = [38, 45, 43, 38, 46, 43, 45, 45], top = [[62, 65], [61, 64], [58, 62], [57, 62], [62, 65], [58, 62], [61, 64], [61, 67]], tune = [74, 0, 73, 0, 69, 70, 73, 0]; let bar = 0; const go = () => { if (!ready() || muted || document.hidden) return; const b = bar++ % 8; pluck(bass[b], 0, .13); for (const k of [.42, .84]) for (const n of top[b]) pluck(n, k, .035); if (tune[b]) bell(tune[b], .42, .035); }; go(); loop = window.setInterval(go, 1260); };
+
+// ---- the host's voice: short recordings from this server, fetched once the TV may make sound ----
+const tapes = new Map<string, AudioBuffer>(); const asked = new Set<string>(); let talk: { file: string; src: AudioBufferSourceNode; g: GainNode } | null = null; const ears = new Set<() => void>(); const tell = () => ears.forEach(f => f());
+export const onVoice = (f: () => void) => { ears.add(f); return () => { ears.delete(f); }; }; export const talking = () => talk?.file ?? '';
+/** True when this line will be heard, so it does not have to be written. */
+export const voiced = (file: string) => ready() && !muted && level > 0 && tapes.has(file);
+export async function loadVoice(files: string[]) { for (const f of files) { if (!ctx || asked.has(f)) continue; asked.add(f); try { const r = await fetch(`/voice/${f}.mp3`); if (!r.ok) throw new Error('voice'); const raw = await r.arrayBuffer(); tapes.set(f, await new Promise<AudioBuffer>((ok, no) => { void ctx!.decodeAudioData(raw, ok, no); })); tell(); } catch { asked.delete(f); } } }
+export const hush = () => { if (!talk || !ctx) return; const t = talk; talk = null; t.g.gain.setTargetAtTime(0, ctx.currentTime, .07); try { t.src.stop(ctx.currentTime + .35); } catch { /* already over */ } tell(); };
+export function speak(file: string) { if (!voiced(file) || !ctx || !out) return; hush(); const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = tapes.get(file)!; g.gain.value = 1.25; src.connect(g); g.connect(out); const me = { file, src, g }; talk = me; src.onended = () => { if (talk === me) { talk = null; tell(); } }; src.start(); tell(); }

@@ -36,11 +36,15 @@ function Pad({ v, me, act, online, token, note, setNote, calm }: { v: View; me: 
   return <main className={`phone pad ph-${v.phase}`}>
     <header className="me"><div className="mini"><Devil p={mine} still /></div><div><b>{me.name}</b><small>{v.phase === 'LOBBY' ? `Room ${v.code}` : plural(shown)}</small></div>{timed && <time className={s <= 5 ? 'hot' : ''} aria-label={`${s} seconds left`}>{s}</time>}</header>
     {timed && <div className="tbar" aria-hidden="true"><i style={{ transform: `scaleX(${part})` }} /></div>}
+    {v.settings.powers && !['LOBBY', 'PODIUM', 'FINAL_WAGER', 'FINAL_QUESTION', 'FINAL_REVEAL'].includes(v.phase) && <Kit me={me} />}
     {!online && <p className="bar bad" role="alert">Connection lost. Trying again…</p>}{v.paused && <p className="bar" role="status">The host paused the game.</p>}{v.skipped && <p className="bar" role="status">The host skipped that question. No points changed.</p>}{note && <p className="bar bad" role="alert">{note} <button className="link" onClick={() => setNote('')}>OK</button></p>}
     <div className="body" key={v.phaseId}><Body v={v} me={me} run={run} token={token} setNote={setNote} calm={calm} mech={mech} /></div>
     {err && <p className="err toast" role="alert">{err}</p>}
   </main>;
 }
+/** Your powers, always in sight like lifelines. The one in play this round is crossed out. Tap one to read what it does. */
+function Kit({ me }: { me: Me }) { const [open, set] = useState<string | null>(null); const used = me.power && me.power !== 'skip' ? me.power.power : null; const all = [...(used ? [{ p: used, used: true }] : []), ...me.inventory.map(p => ({ p, used: false }))]; const about = all.find((x, i) => `${x.p}${i}` === open);
+  return <div className="kit"><span>Powers</span>{all.map((x, i) => <button key={`${x.p}${i}`} className={x.used ? 'used' : ''} aria-label={`${POWER[x.p].name}${x.used ? ', used this round' : ''}`} aria-expanded={open === `${x.p}${i}`} onClick={() => set(open === `${x.p}${i}` ? null : `${x.p}${i}`)}><PowerIcon p={x.p} />{x.used && <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 7l26 26M33 7L7 33" /></svg>}</button>)}{Array.from({ length: Math.max(0, 3 - all.length) }, (_, i) => <i key={i} />)}{about && <p role="status"><b>{POWER[about.p].name}.</b> {POWER[about.p].how}</p>}</div>; }
 type Run = (t: string, x?: Record<string, unknown>) => Promise<Ack>;
 const Locked = ({ title = 'Locked in', children }: { title?: string; children?: ReactNode }) => <div className="locked" role="status"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M10 32l14 14 27-32" /></svg><h2>{title}</h2>{children && <p>{children}</p>}</div>;
 const Look = ({ title, children }: { title: string; children?: ReactNode }) => <div className="look"><h2>{title}</h2>{children && <p>{children}</p>}</div>;
@@ -51,7 +55,7 @@ function Body({ v, me, run, token, setNote, calm, mech }: { v: View; me: Me; run
     case 'COUNTDOWN': return <Look title="It begins">Keep this phone awake and close.</Look>;
     case 'INTRO': return <Look title={v.block!.name}>{v.block!.blurb}</Look>;
     case 'POWER_SELECT': return <Powers v={v} me={me} run={run} />;
-    case 'READ': return <Look title={MECHANIC[mech!].name}>{q!.prompt || MECHANIC[mech!].how}</Look>;
+    case 'READ': return <Look title={MECHANIC[mech!].name}>{MECHANIC[mech!].how}</Look>;
     case 'OBSERVE': return <Look title="Eyes on the TV">Remember everything. The picture is about to vanish.</Look>;
     case 'BLUFF_WRITE': return me.locked ? <Locked title="Lie delivered">“{String(me.submission)}”</Locked> : <Lie v={v} run={run} />;
     case 'QUESTION': case 'BLUFF_VOTE': case 'FINAL_QUESTION': return <Answer v={v} me={me} run={run} calm={calm.calm} />;
@@ -74,10 +78,10 @@ function Lobby({ v, me, run, token, setNote, calm }: { v: View; me: Me; run: Run
 }
 function Powers({ v, me, run }: { v: View; me: Me; run: Run }) {
   const [pick, setPick] = useState<Power | null>(null);
-  if (me.power === 'skip' || !me.inventory.length && !me.power) return <Look title={me.power === 'skip' ? 'Powers saved' : 'No powers left'}>{me.power === 'skip' ? 'Patience is also a weapon.' : 'Three right answers in a row earn you a new one.'}</Look>;
+  if (me.power === 'skip' || !me.inventory.length && !me.power) return <Look title={me.power === 'skip' ? 'Powers kept' : 'No powers left'}>{me.power === 'skip' ? 'Patience is also a weapon.' : 'Three right answers in a row earn you a new one.'}</Look>;
   if (me.power) { const p = me.power, t = v.players.find(x => x.id === p.target); return <Locked title={`${POWER[p.power].name} is set`}>{t ? `Aimed at ${t.name}. Say nothing.` : POWER[p.power].how}</Locked>; }
   if (pick) return <><h2>{POWER[pick].name}: who gets it?</h2><div className="faces">{v.players.filter(p => p.id !== me.id).map(p => { const t = me.targets?.find(x => x.id === p.id); return <button key={p.id} disabled={!t?.ok} onClick={() => run('power', { power: pick, target: p.id })}><span className="av"><Devil p={p} still /></span><b>{p.name}</b>{t?.why && <small>{t.why}</small>}</button>; })}</div><button className="btn" onClick={() => setPick(null)}>Back</button></>;
-  return <><h2>Use a power?</h2><div className="powers">{me.inventory.map((p, i) => <button key={i} data-power={p} onClick={() => POWER[p].attack ? setPick(p) : run('power', { power: p })}><PowerIcon p={p} /><span><b>{POWER[p].name}</b><small>{POWER[p].how}</small></span></button>)}</div><button className="btn big" onClick={() => run('pass')}>Save them for later</button></>;
+  return <><h2>Use a power?</h2><div className="powers">{me.inventory.map((p, i) => <button key={i} data-power={p} onClick={() => POWER[p].attack ? setPick(p) : run('power', { power: p })}><PowerIcon p={p} /><span><b>{POWER[p].name}</b><small>{POWER[p].how}</small></span></button>)}</div><p className="hint">Not now? Do nothing. You keep what you do not use.</p></>;
 }
 function Lie({ v, run }: { v: View; run: Run }) { const [t, set] = useState(''); return <form className="lie" onSubmit={e => { e.preventDefault(); void run('fake', { value: t }); }}><p className="prompt">{v.question!.prompt}</p><label htmlFor="lie">Your fake answer</label><textarea id="lie" autoFocus rows={2} maxLength={100} value={t} onChange={e => set(e.target.value.replace(/\n/g, ' '))} placeholder="Make it believable" /><button className="btn main big" disabled={!t.trim()}>Submit my lie</button></form>; }
 function Wager({ v, me, run }: { v: View; me: Me; run: Run }) { const max = me.maxWager ?? 0; const steps = useMemo(() => { const a = Array.from({ length: Math.floor(max / 100) + 1 }, (_, i) => i * 100); if (a[a.length - 1] !== max) a.push(max); return a; }, [max]); const [i, set] = useState(0); const mv = (d: number) => set(n => Math.max(0, Math.min(steps.length - 1, n + d)));

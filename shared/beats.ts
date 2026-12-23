@@ -13,6 +13,7 @@ export function beats(v: Seen): Beat[] {
       const m = v.phase === 'FINAL_REVEAL' ? 'final' : v.question?.mechanic ?? 'pick'; const [verdict, points] = SHARE[m]; const lies = v.reveal?.fakes?.filter(f => !f.truth).length ?? 0;
       return [at('build', 0), ...Array.from({ length: lies }, (_, i) => at(`lie${i + 1}`, .03 + i * .54 / lies)), at('verdict', verdict), at('points', points)];
     }
+    case 'INTRO': return [at('dark', 0), at('name', .12), at('cast', .28), at('doubt', .42), at('tease', .64), at('leave', .84)];
     case 'INTERMISSION': return [at('before', 0), at('move', .11), at('gifts', .24)];
     case 'PODIUM': { const has = (r: number) => v.players.some(p => p.rank === r); let t = 500; const out: Beat[] = [{ name: 'hush', at: 0 }]; for (const [r, n] of [[3, 'third'], [2, 'second'], [1, 'first']] as const) if (has(r)) { out.push({ name: n, at: t += r === 1 ? 1700 : 1200 }); } out.push({ name: 'rest', at: t + 2200 }); return out; }
     default: return [{ name: 'on', at: 0 }];

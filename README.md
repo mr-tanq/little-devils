@@ -52,6 +52,9 @@ The phone finds the face, frames it and evens out the light by itself. This runs
 npx tsx tests/e2e/selfie.ts folder-with-mjpeg-clips
 ```
 
+## The host's voice
+The host introduces every act and comments on the rounds aloud. The 74 lines are short recordings in `client/public/voice`, written in `shared/voice.ts` and made once on a computer with `scripts/voice.py` and the free [Kokoro](https://github.com/hexgrad/kokoro) voice (Apache 2.0). Nothing is generated or sent anywhere during a game. If the TV has no sound, his lines are written instead.
+
 ## Rehearsal
 **Watch a rehearsal** on the first page plays a short show with invented questions and pretend players, clearly labelled. It never uses a real question, so the host can watch it without spoilers. A real phone can join too.
 

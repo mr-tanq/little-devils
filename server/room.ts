@@ -4,7 +4,7 @@ import * as S from './scoring.js';
 
 export interface Clock { now(): number; set(fn: () => void, ms: number): unknown; clear(h: unknown): void }
 export const realClock: Clock = { now: () => Date.now(), set: (f, ms) => setTimeout(f, ms), clear: h => clearTimeout(h as NodeJS.Timeout) };
-export const T = { COUNTDOWN: 4, INTRO: 5, READ: 3.5, OBSERVE: 8, LOCKED: 1.5, FINAL_WAGER: 18, FINAL_QUESTION: 25, BLUFF_WRITE: 28, BLUFF_VOTE: 22,
+export const T = { COUNTDOWN: 5, INTRO: 10.5, READ: 3.3, OBSERVE: 8, LOCKED: 1.5, FINAL_WAGER: 18, FINAL_QUESTION: 25, BLUFF_WRITE: 28, BLUFF_VOTE: 22,
   ANSWER: { pick: 20, almost: 22, blink: 18, real: 15, mystery: 21, order: 25, read: 18, who: 18, odd: 20, fake: 0 } as Record<Question['mechanic'], number>,
   REVEAL: { pick: 8, almost: 9, fake: 14, blink: 9, real: 8, mystery: 8, order: 9, read: 8, who: 9, odd: 8 } as Record<Question['mechanic'], number> };
 export const MIN = 2, MAX = 10, CAP = 3; const GRACE = 5000, EFFECT = 5000;
@@ -126,8 +126,8 @@ export class Room {
   private begin() {
     if (this.isFinal()) return this.enter('FINAL_WAGER', T.FINAL_WAGER);
     const live = [...this.players.values()].filter(p => p.connected);
-    if (this.powered()) { this.hitBefore = new Set(this.lastHit); if (live.some(p => p.inventory.length)) return this.enter('POWER_SELECT', this.settings.pace === 'party' ? 8 : 5); this.lastHit.clear(); }
-    this.enter('READ', this.settings.pace === 'party' ? 5 : T.READ);
+    if (this.powered()) { this.hitBefore = new Set(this.lastHit); if (live.some(p => p.inventory.length)) return this.enter('POWER_SELECT', this.settings.pace === 'party' ? 8 : 6); this.lastHit.clear(); }
+    this.enter('READ', this.settings.pace === 'party' ? 4 : T.READ);
   }
   private powered() { return this.settings.powers && !this.isFinal() && !!this.q && POWERED.includes(this.q.mechanic); }
   private advance() {
@@ -135,9 +135,9 @@ export class Room {
     switch (this.phase) {
       case 'COUNTDOWN': return this.next();
       case 'INTRO': return this.begin();
-      case 'POWER_SELECT': this.attacks = S.resolveAttacks(this.intents); this.lastHit = new Set(this.attacks.filter(a => !a.negated).map(a => S.landing(a).victim)); return this.enter('READ', this.settings.pace === 'party' ? 5 : T.READ);
-      case 'READ': return this.q!.mechanic === 'fake' ? this.enter('BLUFF_WRITE', T.BLUFF_WRITE) : this.q!.mechanic === 'blink' ? this.enter('OBSERVE', T.OBSERVE) : this.enter('QUESTION', T.ANSWER[this.q!.mechanic]);
-      case 'OBSERVE': return this.enter('QUESTION', T.ANSWER.blink);
+      case 'POWER_SELECT': this.attacks = S.resolveAttacks(this.intents); this.lastHit = new Set(this.attacks.filter(a => !a.negated).map(a => S.landing(a).victim)); return this.enter('READ', this.attacks.length ? 5.3 : this.settings.pace === 'party' ? 4 : T.READ);
+      case 'READ': return this.q!.mechanic === 'fake' ? this.enter('BLUFF_WRITE', T.BLUFF_WRITE) : this.q!.mechanic === 'blink' ? this.enter('OBSERVE', T.OBSERVE) : this.enter('QUESTION', T.ANSWER[this.q!.mechanic] + (slow > 1 ? 4 : 0)); /* nobody sees the question early, so a party gets time to read it */
+      case 'OBSERVE': return this.enter('QUESTION', T.ANSWER.blink + (slow > 1 ? 4 : 0));
       case 'BLUFF_WRITE': this.buildBluffs(); return this.enter('BLUFF_VOTE', T.BLUFF_VOTE);
       case 'QUESTION': case 'BLUFF_VOTE': case 'FINAL_QUESTION': { this.score(); return this.enter('LOCKED', T.LOCKED); }
       case 'LOCKED': this.apply(); return this.enter(this.isFinal() ? 'FINAL_REVEAL' : 'REVEAL', (this.isFinal() ? 10 : T.REVEAL[this.q!.mechanic] + /* one more lie, a little more time */ Math.max(0, (this.reveal?.fakes?.length ?? 0) - 5) * 1.2) * slow);
@@ -253,17 +253,17 @@ export class Room {
   // ---- projection ----------------------------------------------------------
   private bump() { this.revision++; this.onChange(); }
   minutes(): Record<Length, number> {
-    const slow = this.settings.pace === 'party' ? 1.5 : 1, read = slow > 1 ? 5 : T.READ, pw = this.settings.powers ? (slow > 1 ? 8 : 5) : 0; const est = (l: Length) => { let t = T.COUNTDOWN + T.FINAL_WAGER + T.FINAL_QUESTION + 10 * slow; PLANS[l].forEach((b, i) => { t += T.INTRO; if (i === PLANS[l].length - 1) return; t += 11 * slow; for (const [m] of b.slots) t += m.reduce((s, x) => s + read + (x === 'fake' ? 50 : T.ANSWER[x]) + (x === 'blink' ? 8 : 0) + (POWERED.includes(x) ? pw : 0) + T.REVEAL[x] * slow + T.LOCKED, 0) / m.length; }); return Math.ceil(t / 60); };
+    const slow = this.settings.pace === 'party' ? 1.5 : 1, read = slow > 1 ? 8 : T.READ, pw = this.settings.powers ? (slow > 1 ? 9.3 : 8) : 0; const est = (l: Length) => { let t = T.COUNTDOWN + T.FINAL_WAGER + T.FINAL_QUESTION + 10 * slow; PLANS[l].forEach((b, i) => { t += T.INTRO; if (i === PLANS[l].length - 1) return; t += 11 * slow; for (const [m] of b.slots) t += m.reduce((s, x) => s + read + (x === 'fake' ? 50 : T.ANSWER[x]) + (x === 'blink' ? 8 : 0) + (POWERED.includes(x) ? pw : 0) + T.REVEAL[x] * slow + T.LOCKED, 0) / m.length; }); return Math.ceil(t / 60); };
     return { quick: est('quick'), classic: est('classic'), full: est('full') };
   }
   view(role: 'tv' | 'player' | 'host', pid?: string): View {
-    const now = this.clock.now(), q = this.q, ph = this.phase, rk = S.ranks(new Map([...this.players.values()].map(p => [p.id, p.score]))); const answered = (id: string) => ph === 'POWER_SELECT' ? this.passed.has(id) || !this.players.get(id)!.inventory.length : ph === 'BLUFF_WRITE' ? this.fakes.has(id) : ph === 'FINAL_WAGER' ? this.wagers.has(id) : this.subs.has(id);
+    const now = this.clock.now(), q = this.q, ph = this.phase, rk = S.ranks(new Map([...this.players.values()].map(p => [p.id, p.score]))); const answered = (id: string) => ph === 'POWER_SELECT' ? this.passed.has(id) || this.intents.some(i => i.by === id) : ph === 'BLUFF_WRITE' ? this.fakes.has(id) : ph === 'FINAL_WAGER' ? this.wagers.has(id) : this.subs.has(id);
     const v: View = { code: this.code, revision: this.revision, phaseId: this.phaseId, phase: ph, serverNow: now, startedAt: this.startedAt, deadline: this.deadline, paused: !!this.paused, pausedLeft: this.paused?.left, settings: this.settings, minPlayers: MIN, maxPlayers: MAX, minutes: this.minutes(), number: Math.max(0, this.index + 1), total: this.deck.length, skipped: this.skipped || undefined,
       players: [...this.players.values()].map(p => ({ id: p.id, name: p.name, avatar: p.avatar, photo: p.photoV, score: p.score, rank: rk.get(p.id)!, ready: p.ready, connected: p.connected, answered: answered(p.id), streak: p.streak })) };
     const card = this.deck[this.index]; if (card && ph !== 'PODIUM') { const b = PLANS[this.settings.length][card.block]; v.block = { name: b.name, blurb: b.blurb, index: card.block + 1, count: PLANS[this.settings.length].length, art: card.block }; }
     const open = ['QUESTION', 'FINAL_QUESTION', 'BLUFF_VOTE', 'LOCKED', 'REVEAL', 'FINAL_REVEAL'].includes(ph);
     if (q && ['POWER_SELECT', 'READ', 'OBSERVE', 'BLUFF_WRITE'].concat(open ? [ph] : []).includes(ph)) {
-      v.question = { mechanic: q.mechanic, category: q.category, prompt: ph === 'POWER_SELECT' || ph === 'OBSERVE' || (ph === 'READ' && q.mechanic === 'blink') ? '' : q.prompt, powers: this.powered(), imageUrl: this.url };
+      v.question = { mechanic: q.mechanic, category: q.category, /* the question reaches every screen at the same moment as its answers */ prompt: ph === 'POWER_SELECT' || ph === 'OBSERVE' || ph === 'READ' ? '' : q.prompt, powers: this.powered(), imageUrl: this.url };
       if (q.mechanic === 'almost') { v.question.unit = q.unit; v.question.range = q.range; } if (q.mechanic === 'order') v.question.ends = q.ends; if (q.mechanic === 'mystery') { v.question.variant = q.variant; if (ph === 'QUESTION') v.question.stage = S.mysteryStage((this.paused?.at ?? now) + 2 - this.startedAt, this.deadline! - this.startedAt); }
       if (open) v.question.options = q.mechanic === 'fake' ? this.options.map(o => ({ id: o.id, text: o.text })) : q.liveOptions;
     }
