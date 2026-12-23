@@ -52,6 +52,15 @@ The phone finds the face, frames it and evens out the light by itself. This runs
 npx tsx tests/e2e/selfie.ts folder-with-mjpeg-clips
 ```
 
+## Rehearsal
+**Watch a rehearsal** on the first page plays a short show with invented questions and pretend players, clearly labelled. It never uses a real question, so the host can watch it without spoilers. A real phone can join too.
+
+The scenes of each reveal follow the server's clock (`shared/beats.ts`), so a pause, a refresh or a late screen always lands on the right one.
+
+```
+npx tsx tests/e2e/rehearsal.ts
+```
+
 ## Play from a website
 No computer needed on the night: the TV and the phones all open the same address.
 

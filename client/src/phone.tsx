@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CATEGORY, COLORS, MECHANIC, POWER } from '../../shared/info'; import type { Ack, Avatar, Option, Power, View } from '../../shared/types';
-import { art, CREATURES, Devil, Figure, Mark, PowerIcon, RoomCtx, Sign } from './devil'; import { go, deletePhoto, dropPhotos, send, serverNow, store, uploadPhoto, useCalm, useLeft, useRoom, type Act } from './net'; import { Selfie } from './selfie';
+import { art, CREATURES, Devil, Figure, Mark, PowerIcon, RoomCtx, Sign } from './devil'; import { go, deletePhoto, dropPhotos, send, serverNow, store, uploadPhoto, useCalm, useBeat, useLeft, useRoom, type Act } from './net'; import { Selfie } from './selfie';
 type Me = NonNullable<View['me']>;
 const plural = (n: number) => `${n.toLocaleString('en-GB')} ${n === 1 ? 'point' : 'points'}`;
 export function Play({ code }: { code: string }) {
@@ -29,11 +29,12 @@ function JoinForm({ code, note, onJoin }: { code: string; note: string; onJoin: 
 function Picker({ av, set }: { av: Avatar; set: (a: Avatar) => void }) { return <><fieldset className="pickc"><legend>Your creature: {CREATURES[av.creature].name}</legend><div>{CREATURES.map((c, i) => <button type="button" key={c.id} aria-pressed={av.creature === i} aria-label={c.name} onClick={() => set({ ...av, creature: i })}><Figure avatar={{ creature: i, color: av.color }} still /></button>)}</div></fieldset><fieldset className="pickk"><legend>Your colour: {COLORS[av.color].name}</legend><div>{COLORS.map((c, i) => <button type="button" key={c.name} aria-pressed={av.color === i} aria-label={c.name} style={{ background: c.hex }} onClick={() => set({ ...av, color: i })} />)}</div></fieldset></>; }
 
 function Pad({ v, me, act, online, token, note, setNote, calm }: { v: View; me: Me; act: Act; online: boolean; token: string; note: string; setNote: (s: string) => void; calm: ReturnType<typeof useCalm> }) {
-  const { s, part } = useLeft(v); const [err, setErr] = useState(''); useEffect(() => setErr(''), [v.phaseId]); const mine = v.players.find(p => p.id === me.id)!;
+  const scene = useBeat(v); const { s, part } = useLeft(v); const [err, setErr] = useState(''); useEffect(() => setErr(''), [v.phaseId]); const mine = v.players.find(p => p.id === me.id)!;
   const run = async (t: string, x: Record<string, unknown> = {}): Promise<Ack> => { setErr(''); const a = await act(t, x); if (!a.ok && a.code !== 'stale' && a.code !== 'dup') setErr(a.error); return a; };
   const timed = ['POWER_SELECT', 'QUESTION', 'BLUFF_WRITE', 'BLUFF_VOTE', 'FINAL_WAGER', 'FINAL_QUESTION', 'OBSERVE'].includes(v.phase); const mech = v.question?.mechanic;
+  /* the score waits for the TV, so the header never gives a result away */ const shown = (v.phase === 'REVEAL' || v.phase === 'FINAL_REVEAL') && !scene.is('points') ? me.score - (v.reveal?.deltas[me.id] ?? 0) : me.score;
   return <main className={`phone pad ph-${v.phase}`}>
-    <header className="me"><div className="mini"><Devil p={mine} still /></div><div><b>{me.name}</b><small>{v.phase === 'LOBBY' ? `Room ${v.code}` : plural(me.score)}</small></div>{timed && <time className={s <= 5 ? 'hot' : ''} aria-label={`${s} seconds left`}>{s}</time>}</header>
+    <header className="me"><div className="mini"><Devil p={mine} still /></div><div><b>{me.name}</b><small>{v.phase === 'LOBBY' ? `Room ${v.code}` : plural(shown)}</small></div>{timed && <time className={s <= 5 ? 'hot' : ''} aria-label={`${s} seconds left`}>{s}</time>}</header>
     {timed && <div className="tbar" aria-hidden="true"><i style={{ transform: `scaleX(${part})` }} /></div>}
     {!online && <p className="bar bad" role="alert">Connection lost. Trying again…</p>}{v.paused && <p className="bar" role="status">The host paused the game.</p>}{v.skipped && <p className="bar" role="status">The host skipped that question. No points changed.</p>}{note && <p className="bar bad" role="alert">{note} <button className="link" onClick={() => setNote('')}>OK</button></p>}
     <div className="body" key={v.phaseId}><Body v={v} me={me} run={run} token={token} setNote={setNote} calm={calm} mech={mech} /></div>
@@ -44,7 +45,7 @@ type Run = (t: string, x?: Record<string, unknown>) => Promise<Ack>;
 const Locked = ({ title = 'Locked in', children }: { title?: string; children?: ReactNode }) => <div className="locked" role="status"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M10 32l14 14 27-32" /></svg><h2>{title}</h2>{children && <p>{children}</p>}</div>;
 const Look = ({ title, children }: { title: string; children?: ReactNode }) => <div className="look"><h2>{title}</h2>{children && <p>{children}</p>}</div>;
 function Body({ v, me, run, token, setNote, calm, mech }: { v: View; me: Me; run: Run; token: string; setNote: (s: string) => void; calm: ReturnType<typeof useCalm>; mech?: NonNullable<View['question']>['mechanic'] }) {
-  const q = v.question;
+  const q = v.question; const beat = useBeat(v);
   switch (v.phase) {
     case 'LOBBY': return <Lobby v={v} me={me} run={run} token={token} setNote={setNote} calm={calm} />;
     case 'COUNTDOWN': return <Look title="It begins">Keep this phone awake and close.</Look>;
@@ -56,9 +57,9 @@ function Body({ v, me, run, token, setNote, calm, mech }: { v: View; me: Me; run
     case 'QUESTION': case 'BLUFF_VOTE': case 'FINAL_QUESTION': return <Answer v={v} me={me} run={run} calm={calm.calm} />;
     case 'LOCKED': return <Look title="Time!">Look at the TV.</Look>;
     case 'FINAL_WAGER': return me.locked ? <Locked title={`You bet ${me.submission}`}>No way back now.</Locked> : <Wager v={v} me={me} run={run} />;
-    case 'REVEAL': case 'FINAL_REVEAL': return <Result v={v} me={me} />;
-    case 'INTERMISSION': { const p = v.players.find(x => x.id === me.id)!; const e = v.reveal?.earned?.find(x => x.id === me.id); return <><div className="stage"><Devil p={p} mood={p.rank === 1 ? 'right' : 'idle'} /></div><Look title={`You are ${ord(p.rank)}`}>{plural(me.score)}.{e ? ` You also found a power: ${POWER[e.power].name}.` : ' Stretch, refill, plot.'}</Look></>; }
-    case 'PODIUM': { const p = v.players.find(x => x.id === me.id)!; const a = v.awards?.filter(x => x.playerId === me.id) ?? []; return <><div className={`stage ${p.rank === 1 ? 'crowned' : ''}`}><Devil p={p} mood="win" crown={p.rank === 1} /></div><Look title={p.rank === 1 ? 'You won!' : `You finished ${ord(p.rank)}`}>{plural(me.score)}</Look>{a.map(x => <p className="award" key={x.title}><b>{x.title}</b> {x.detail}</p>)}<PhotoOff me={me} token={token} setNote={setNote} /></>; }
+    case 'REVEAL': case 'FINAL_REVEAL': return <><Look title="Look at the TV" />{beat.is('points') && <Result v={v} me={me} />}</>;
+    case 'INTERMISSION': { const p = v.players.find(x => x.id === me.id)!; const e = v.reveal?.earned?.find(x => x.id === me.id); return <><Look title="Look at the TV">Next act soon.</Look>{beat.is('gifts') && <div className="quietly" role="status"><p className="note">You are {ord(p.rank)} with {plural(me.score)}.</p>{e && <p className="note">You found a power: {POWER[e.power].name}.</p>}</div>}</>; }
+    case 'PODIUM': { if (!beat.is('first')) return <Look title="Look at the TV">Somebody is about to be unbearable.</Look>; const p = v.players.find(x => x.id === me.id)!; const a = v.awards?.filter(x => x.playerId === me.id) ?? []; return <><div className={`stage ${p.rank === 1 ? 'crowned' : ''}`}><Devil p={p} mood="win" crown={p.rank === 1} /></div><Look title={p.rank === 1 ? 'You won!' : `You finished ${ord(p.rank)}`}>{plural(me.score)}</Look>{a.map(x => <p className="award" key={x.title}><b>{x.title}</b> {x.detail}</p>)}<PhotoOff me={me} token={token} setNote={setNote} /></>; }
   }
 }
 export const ord = (n: number) => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
@@ -100,9 +101,9 @@ function Sort({ q, send }: { q: NonNullable<View['question']>; send: (n: string[
   const drag = (e: React.PointerEvent) => { if (!held || !list.current) return; const r = list.current.getBoundingClientRect(); move(held, Math.max(0, Math.min(a.length - 1, Math.floor((e.clientY - r.top) / (r.height / a.length))))); };
   return <div className="sort"><p className="prompt">{q.prompt}</p><small className="end">{q.ends![0]}</small><ol ref={list}>{a.map((o, i) => <li key={o.id} data-opt={o.id} className={held === o.id ? 'held' : ''}><span className="grip" onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); setHeld(o.id); }} onPointerMove={drag} onPointerUp={() => setHeld(null)} onPointerCancel={() => setHeld(null)}><i aria-hidden="true">≡</i>{o.text}</span><button aria-label={`Move ${o.text} up`} disabled={!i} onClick={() => move(o.id, i - 1)}>▲</button><button aria-label={`Move ${o.text} down`} disabled={i === a.length - 1} onClick={() => move(o.id, i + 1)}>▼</button></li>)}</ol><small className="end">{q.ends![1]}</small><p className="sr" aria-live="polite">{said}</p><button className="btn main big" onClick={() => send(a.map(o => o.id))}>Lock in this order</button></div>;
 }
+/** The show is on the TV. The phone only keeps a quiet note of what is private to its owner. */
 function Result({ v, me }: { v: View; me: Me }) {
-  const r = v.reveal!, d = r.deltas[me.id] ?? 0, a = r.answers?.[me.id], p = v.players.find(x => x.id === me.id)!, m = v.question!.mechanic; const social = m === 'who'; const name = (id: string) => v.players.find(x => x.id === id)?.name ?? 'someone';
-  const fake = r.fakes?.find(f => f.authors.includes(me.id)); const good = d > 0 || !!a?.correct; const title = social ? 'The room has spoken' : m === 'read' ? (d > 0 ? 'You know them well' : 'Not the popular choice') : m === 'fake' ? (d > 0 ? 'Nicely played' : 'No luck this time') : m === 'almost' || m === 'order' ? (d > 0 ? (a?.correct ? 'Spot on' : 'Not bad') : 'No answer') : a?.correct ? 'Right!' : a ? 'Wrong, sadly' : 'No answer';
-  const notes = [r.thefts?.filter(t => t.by === me.id).map(t => `You stole ${t.amount} from ${name(t.from)}.`), r.thefts?.filter(t => t.from === me.id).map(t => `${name(t.by)} stole ${t.amount} from you.`), r.doubles?.filter(x => x.id === me.id).map(x => x.won ? `Double worked: ${x.amount} extra.` : `Double failed: you lost ${x.amount}.`), fake?.voters.length ? [`Your lie fooled ${fake.voters.map(name).join(', ')}.`] : [], r.earned?.filter(x => x.id === me.id).map(x => `Three in a row! New power: ${POWER[x.power].name}.`)].flat().filter(Boolean) as string[];
-  return <div className={`result ${good ? 'good' : social ? '' : 'poor'}`} role="status"><div className="stage"><Devil p={p} mood={social ? 'idle' : good ? 'right' : 'wrong'} /></div><h2>{!social && <Sign ok={good} />}{title}</h2>{!social && <p className="delta">{d > 0 ? '+' : d < 0 ? '−' : ''}{Math.abs(d)}</p>}{notes.map(n => <p key={n} className="note">{n}</p>)}</div>;
+  const r = v.reveal!, d = r.deltas[me.id] ?? 0, a = r.answers?.[me.id], m = v.question!.mechanic; const name = (id: string) => v.players.find(x => x.id === id)?.name ?? 'someone';
+  const notes = [r.thefts?.filter(t => t.by === me.id).map(t => `You stole ${t.amount} from ${name(t.from)}.`), r.thefts?.filter(t => t.from === me.id).map(t => `${name(t.by)} stole ${t.amount} from you.`), r.doubles?.filter(x => x.id === me.id).map(x => x.won ? `Double worked: ${x.amount} extra.` : `Double failed: you lost ${x.amount}.`), r.earned?.filter(x => x.id === me.id).map(x => `Three in a row! New power: ${POWER[x.power].name}.`)].flat().filter(Boolean) as string[];
+  return <div className="quietly" role="status">{m !== 'who' && <p className="delta"><Sign ok={d > 0 || !!a?.correct} /> {d > 0 ? '+' : d < 0 ? '−' : ''}{Math.abs(d)}</p>}{notes.map(n => <p key={n} className="note">{n}</p>)}</div>;
 }

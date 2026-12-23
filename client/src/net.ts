@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
-import type { Ack, View } from '../../shared/types';
+import { beatAt, beats, elapsed } from '../../shared/beats'; import type { Ack, View } from '../../shared/types';
 
 export const socket = io({ autoConnect: true, reconnectionDelay: 400, reconnectionDelayMax: 2500 });
 export const store = { get(k: string) { try { return localStorage.getItem('ld:' + k); } catch { return mem.get(k) ?? null; } }, set(k: string, v: string) { mem.set(k, v); try { localStorage.setItem('ld:' + k, v); } catch { /* private mode */ } }, del(k: string) { mem.delete(k); try { localStorage.removeItem('ld:' + k); } catch { /* private mode */ } } };
@@ -24,6 +24,14 @@ export function useRoom(code: string, role: Role, token: string | null, on: bool
   const act = useCallback((type: string, extra: Record<string, unknown> = {}) => send('act', { code, type, phaseId: phase.current || undefined, actionId: Math.random().toString(36).slice(2) + Date.now().toString(36), ...extra }), [code]);
   return { view, online, error, act, retry: attach };
 }
+/** The scene a phase is in, by the server's clock. `settled` means this screen arrived late: show the scene as it stands instead of replaying its entrance. */
+export function useBeat(v: View | null) {
+  const [, tick] = useState(0); const seen = useRef({ id: '', i: 0, late: false }); const b = v ? beats(v) : []; const ms = v ? elapsed(v, serverNow()) : 0; const i = v ? beatAt(b, ms) : 0; const next = b[i + 1]?.at;
+  if (v && seen.current.id !== v.phaseId) seen.current = { id: v.phaseId, i, late: ms - b[i].at > 1200 };
+  useEffect(() => { if (next === undefined || !v || v.paused) return; const t = setTimeout(() => tick(n => n + 1), Math.max(0, next - elapsed(v, serverNow())) + 15); return () => clearTimeout(t); }, [v?.phaseId, v?.paused, v?.startedAt, next, i]);
+  return { i, name: b[i]?.name ?? 'on', is: (n: string) => { const k = b.findIndex(x => x.name === n); return k >= 0 && i >= k; }, settled: seen.current.late && seen.current.i === i };
+}
+export type Beats = ReturnType<typeof useBeat>;
 export type Act = ReturnType<typeof useRoom>['act'];
 
 /** Seconds left, following the server clock. */

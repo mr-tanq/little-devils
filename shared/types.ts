@@ -43,5 +43,9 @@ export interface View {
   finalCategory?: Category; attacks?: Attack[]; reveal?: Reveal; awards?: Award[]; skipped?: boolean;
   me?: { id: string; name: string; avatar: Avatar; photo: number; score: number; ready: boolean; inventory: Power[]; streak: number; locked: boolean; submission?: unknown; draftHint?: string; ownOptionId?: string; power?: { power: Power; target?: string } | 'skip'; targets?: { id: string; ok: boolean; why?: string }[]; effect?: { power: 'ice' | 'wobble'; until: number; cracks: number; by: string }; maxWager?: number };
   isHost?: boolean;
+  /** Scores at the end of the act before, so the board can show who climbed. */
+  before?: Record<string, { score: number; rank: number }>;
+  /** A rehearsal with invented questions and pretend players. */
+  demo?: boolean;
 }
 export type Ack = { ok: true; [k: string]: unknown } | { ok: false; error: string; code?: string };

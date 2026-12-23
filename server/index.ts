@@ -11,6 +11,7 @@ import { z } from 'zod';
 import { BANK } from '../content/index.js';
 import type { Ack } from '../shared/types.js';
 import { seeded } from './deck.js';
+import { addBots, DEMO, demoDeck } from './demo.js';
 import { realClock, Room } from './room.js';
 
 const root = (() => { let d = dirname(fileURLToPath(import.meta.url)); while (!existsSync(resolve(d, 'package.json'))) d = dirname(d); return d; })();
@@ -76,10 +77,11 @@ export async function startServer(o: Options = {}) {
     const find = (code: string): Room | Ack => { const r = rooms.get(code.trim().toUpperCase()); if (r) return r; return mayMiss(ip) ? { ok: false, error: 'No room has that code. Check the TV.', code: 'noroom' } : { ok: false, error: 'Too many wrong codes. Wait a minute.', code: 'rate' }; };
     const leave = () => { const old = seats.get(s); seats.delete(s); if (old?.pid && ![...seats.values()].some(x => x.room === old.room && x.pid === old.pid)) old.room.connected(old.pid, false); };
     const sit = (seat: Seat) => { const old = seats.get(s); if (old && (old.room !== seat.room || old.pid !== seat.pid)) leave(); seats.set(s, seat); if (seat.pid) seat.room.connected(seat.pid, true); push(seat.room); };
-    on('create', () => {
+    on('create', d => {
+      const demo = !!(d as { demo?: unknown } | null)?.demo;
       if (!mayCreate(ip)) return { ok: false, error: 'Too many new rooms from here. Wait a few minutes.', code: 'rate' }; if (rooms.size >= MAX_ROOMS) sweep(); if (rooms.size >= MAX_ROOMS) return { ok: false, error: 'The house is full. Try again later.' };
       let code: string; do code = Array.from({ length: 6 }, () => ABC[randomInt(ABC.length)]).join(''); while (rooms.has(code));
-      const room = new Room(code, uid(32), BANK, realClock, o.seed === undefined ? seeded(randomInt(2 ** 31)) : seeded(o.seed), uid, () => push(room), o.speed ?? 1); rooms.set(code, room); return { ok: true, code, token: room.hostToken };
+      const room = new Room(code, uid(32), demo ? DEMO : BANK, realClock, o.seed === undefined ? seeded(randomInt(2 ** 31)) : seeded(o.seed), uid, () => push(room), o.speed ?? 1, demo ? demoDeck : undefined); rooms.set(code, room); if (demo) { room.settings.length = 'quick'; const play = addBots(room, o.speed ?? 1); room.onChange = () => { push(room); play(); }; } return { ok: true, code, token: room.hostToken };
     });
     on('attach', d => {
       const a = Attach.parse(d); const r = find(a.code); if (!(r instanceof Room)) return r;

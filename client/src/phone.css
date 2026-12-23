@@ -40,3 +40,6 @@
 .selfie.s-live .stage{--rest:240px}.selfie.s-review .stage{--rest:312px}.selfie.s-tune .stage{--rest:352px}.pad .s-start .stage{--rest:448px}.pad .s-live .stage{--rest:316px}.pad .s-review .stage{--rest:388px}.pad .s-tune .stage{--rest:428px}
 .selfie .consent{font-size:14.5px;line-height:1.25}.selfie .hint{min-height:20px}.selfie h2{line-height:1.1}.selfie .row .btn{flex:1}.pickfile{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .in>.guide{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;transition:opacity .25s}.guide.on{opacity:.8}.guide *{fill:none;stroke:#fff;stroke-width:.9;stroke-dasharray:2.4 2;stroke-linecap:round;filter:none}
+
+/* the show is on the TV: the phone only whispers */
+.quietly{margin-top:18px;text-align:center}.quietly .delta{font-size:34px;color:var(--bone)}.quietly .sign-ok{color:var(--gold)}.quietly .sign-no{color:var(--coral)}

@@ -24,7 +24,7 @@ export class Room {
   private intents: S.Intent[] = []; private passed = new Set<string>(); private attacks: Attack[] = []; private lastHit = new Set<string>(); private hitBefore = new Set<string>();
   private effects = new Map<string, { power: 'ice' | 'wobble'; until: number; cracks: number; by: string }>();
   private reveal: Reveal | null = null; private seen = new Set<string>(); private skipped = false; private assets = new Map<string, string>(); private url: string | undefined; private closed = false;
-  constructor(readonly code: string, readonly hostToken: string, private bank: Question[], private clock: Clock, private rng: Rng, private id: (n: number) => string, public onChange: () => void = () => {}, private speed = 1) { this.createdAt = this.lastActivity = clock.now(); }
+  constructor(readonly code: string, readonly hostToken: string, private bank: Question[], private clock: Clock, private rng: Rng, private id: (n: number) => string, public onChange: () => void = () => {}, private speed = 1, private rehearsal?: () => Card[]) { this.createdAt = this.lastActivity = clock.now(); }
 
   // ---- players -------------------------------------------------------------
   join(name: unknown, avatar: Avatar): Ack {
@@ -52,7 +52,7 @@ export class Room {
   // ---- host ----------------------------------------------------------------
   host(type: string, a: { phaseId?: string; settings?: Partial<Settings>; playerId?: string }): Ack {
     this.lastActivity = this.clock.now();
-    if (type === 'settings') { if (this.phase !== 'LOBBY') return fail('Settings are locked once the game starts.'); Object.assign(this.settings, a.settings); this.bump(); return OK; }
+    if (type === 'settings') { if (this.phase !== 'LOBBY') return fail('Settings are locked once the game starts.'); if (this.rehearsal && a.settings?.length) return fail('A rehearsal has one fixed length.'); Object.assign(this.settings, a.settings); this.bump(); return OK; }
     if (type === 'start') return this.start();
     if (type === 'pause') { if (!this.deadline || this.paused || this.phase === 'LOBBY') return fail('There is nothing to pause right now.'); this.paused = { left: Math.max(0, this.deadline - this.clock.now()), at: this.clock.now() }; this.stop(); this.bump(); return OK; }
     if (type === 'resume') {
@@ -77,11 +77,14 @@ export class Room {
     return fail('Unknown action.');
   }
   private toLobby() { this.stop(); this.reset(); this.phase = 'LOBBY'; this.phaseId = `p${++this.seq}`; this.deadline = null; this.paused = null; for (const p of this.players.values()) p.ready = false; this.bump(); }
-  private reset() { this.deck = []; this.index = -1; this.q = null; this.clearRound(); this.reveal = null; this.lastHit.clear(); this.hitBefore.clear(); this.skipped = false; for (const p of this.players.values()) Object.assign(p, { score: 0, inventory: [], streak: 0, best: 0, fooled: 0, truths: 0, stolen: 0, fastest: 0 }); }
+  /** Pretend players may peek. Real rooms never answer this. */
+  rehearsalAnswer(): unknown { if (!this.rehearsal || !this.q) return undefined; return this.q.mechanic === 'order' ? this.q.liveOrder!.map(o => o.id) : this.q.mechanic === 'fake' ? this.options.find(o => o.truth)?.id : this.q.liveCorrect; }
+  private standing = new Map<string, number>();
+  private reset() { this.standing.clear(); this.deck = []; this.index = -1; this.q = null; this.clearRound(); this.reveal = null; this.lastHit.clear(); this.hitBefore.clear(); this.skipped = false; for (const p of this.players.values()) Object.assign(p, { score: 0, inventory: [], streak: 0, best: 0, fooled: 0, truths: 0, stolen: 0, fastest: 0 }); }
   private start(): Ack {
     if (this.phase !== 'LOBBY') return fail('The game is already running.');
     const here = [...this.players.values()].filter(p => p.connected); if (here.length < MIN) return fail(`You need at least ${MIN} players on their phones.`);
-    this.reset(); this.deck = buildDeck(this.bank, this.settings, this.players.size, this.seen, this.rng); for (const c of this.deck) this.seen.add(c.q.id);
+    this.reset(); this.deck = this.rehearsal?.() ?? buildDeck(this.bank, this.settings, this.players.size, this.seen, this.rng); for (const c of this.deck) this.seen.add(c.q.id);
     if (this.settings.powers) for (const p of this.players.values()) p.inventory = [this.pickOf(S.ATTACKS), this.pickOf(['mirror', 'double'] as const)];
     this.enter('COUNTDOWN', T.COUNTDOWN); return OK;
   }
@@ -137,9 +140,9 @@ export class Room {
       case 'OBSERVE': return this.enter('QUESTION', T.ANSWER.blink);
       case 'BLUFF_WRITE': this.buildBluffs(); return this.enter('BLUFF_VOTE', T.BLUFF_VOTE);
       case 'QUESTION': case 'BLUFF_VOTE': case 'FINAL_QUESTION': { this.score(); return this.enter('LOCKED', T.LOCKED); }
-      case 'LOCKED': this.apply(); return this.enter(this.isFinal() ? 'FINAL_REVEAL' : 'REVEAL', (this.isFinal() ? 10 : T.REVEAL[this.q!.mechanic]) * slow);
+      case 'LOCKED': this.apply(); return this.enter(this.isFinal() ? 'FINAL_REVEAL' : 'REVEAL', (this.isFinal() ? 10 : T.REVEAL[this.q!.mechanic] + /* one more lie, a little more time */ Math.max(0, (this.reveal?.fakes?.length ?? 0) - 5) * 1.2) * slow);
       case 'REVEAL': { const end = this.deck[this.index + 1]?.block !== this.deck[this.index].block; if (!end) return this.next(); this.comeback(); return this.enter('INTERMISSION', 11 * slow); }
-      case 'INTERMISSION': return this.next();
+      case 'INTERMISSION': this.standing = new Map([...this.players.values()].map(p => [p.id, p.score])); return this.next();
       case 'FINAL_WAGER': return this.enter('FINAL_QUESTION', T.FINAL_QUESTION);
       case 'FINAL_REVEAL': return this.enter('PODIUM', null);
     }
@@ -267,6 +270,8 @@ export class Room {
     if (ph === 'FINAL_WAGER' || ph === 'FINAL_QUESTION') v.finalCategory = q!.category;
     if (!['POWER_SELECT', 'LOBBY', 'PODIUM', 'INTERMISSION'].includes(ph) && this.attacks.length) v.attacks = this.attacks;
     if (['REVEAL', 'FINAL_REVEAL', 'INTERMISSION'].includes(ph) && this.reveal) v.reveal = this.reveal;
+    if (this.rehearsal) v.demo = true;
+    if (ph === 'INTERMISSION') { const was = new Map([...this.players.keys()].map(id => [id, this.standing.get(id) ?? 0])), r = S.ranks(was); v.before = Object.fromEntries([...was].map(([id, score]) => [id, { score, rank: r.get(id)! }])); }
     if (ph === 'PODIUM') v.awards = this.awards();
     if (role === 'host') v.isHost = true;
     const p = role === 'player' && pid ? this.players.get(pid) : undefined;
