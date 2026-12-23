@@ -1,0 +1,52 @@
+// Finds a face on this phone. The files come from our own server and no picture ever leaves this module.
+import type { FaceLandmarker } from '@mediapipe/tasks-vision';
+import { curve, half, inside, place, PLAIN, tone, type Opening, type P, type Pose, type Spot, type Tone } from '../../shared/fit';
+let loading: Promise<FaceLandmarker | null> | null = null; let mode: 'IMAGE' | 'VIDEO' = 'VIDEO'; let last = 0;
+/** Null when this phone cannot run it. Everything still works by hand then. */
+export function finder(): Promise<FaceLandmarker | null> {
+  return loading ??= (async () => {
+    try {
+      if (typeof WebAssembly !== 'object') return null; const { FaceLandmarker, FilesetResolver } = await import('@mediapipe/tasks-vision'); const kind = await FilesetResolver.isSimdSupported() ? '' : '_nosimd';
+      return await FaceLandmarker.createFromOptions({ wasmLoaderPath: `/face/vision_wasm${kind}_internal.js`, wasmBinaryPath: `/face/vision_wasm${kind}_internal.wasm` }, { baseOptions: { modelAssetPath: '/face/face_landmarker.task', delegate: 'CPU' }, runningMode: 'VIDEO', numFaces: 1 });
+    } catch (e) { console.info('Face finder is not available, using manual mode.', (e as Error)?.message); loading = null; return null; }
+  })();
+}
+const RING = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109];
+type Pic = HTMLCanvasElement;
+const read = (l: P[] | undefined, w: number, h: number, dx = 0, dy = 0): Spot | null => { if (!l || l.length < 455) return null; const at = (i: number) => ({ x: l[i].x * w + dx, y: l[i].y * h + dy }); const mid = (a: number, b: number) => { const p = at(a), q = at(b); return { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }; }; return { oval: RING.map(at), eyeL: mid(33, 133), eyeR: mid(362, 263), chin: at(152), top: at(10) }; };
+let little: HTMLCanvasElement | null = null;
+/** Follows a face in live video. A small copy is enough to find it and much kinder to older phones. */
+export function track(f: FaceLandmarker, c: Pic): Spot | null { try { if (mode !== 'VIDEO') { void f.setOptions({ runningMode: 'VIDEO' }); mode = 'VIDEO'; } last = Math.max(last + 1, performance.now()); little ??= document.createElement('canvas'); const k = Math.min(1, 480 / Math.max(c.width, c.height)); const w = Math.round(c.width * k), h = Math.round(c.height * k); if (little.width !== w || little.height !== h) { little.width = w; little.height = h; } little.getContext('2d', { willReadFrequently: true })!.drawImage(c, 0, 0, w, h); return read(f.detectForVideo(little, last).faceLandmarks[0], c.width, c.height); } catch { return null; } }
+/** One still picture. A small face in a large picture is looked for again in overlapping parts. */
+export async function search(f: FaceLandmarker, c: Pic): Promise<Spot | null> {
+  try {
+    if (mode !== 'IMAGE') { await f.setOptions({ runningMode: 'IMAGE' }); mode = 'IMAGE'; } const all = read(f.detect(c).faceLandmarks[0], c.width, c.height); if (all) return all;
+    const n = Math.round(Math.min(c.width, c.height) * .6), t = document.createElement('canvas'); t.width = t.height = n; const g = t.getContext('2d')!;
+    for (const [u, v] of [[.5, .3], [.5, .6], [.15, .3], [.85, .3], [.5, 0], [.5, 1], [0, 0], [1, 0], [0, 1], [1, 1]]) { const x = (c.width - n) * u, y = (c.height - n) * v; g.drawImage(c, x, y, n, n, 0, 0, n, n); const s = read(f.detect(t).faceLandmarks[0], n, n, x, y); if (s) return s; }
+  } catch { /* manual mode */ } return null;
+}
+
+export interface Shot { pose: Pose; spot: Spot | null; tone: Tone }
+let mask: HTMLCanvasElement | null = null;
+/** The one way a photo is drawn: live preview, frozen picture and upload all come through here. */
+export function paint(to: Pic, src: Pic, s: Shot, a: Opening) {
+  const g = to.getContext('2d', { willReadFrequently: true })!, n = to.width, w = src.width, h = src.height, p = s.pose, k = n / Math.min(w, h) * p.zoom;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.fillStyle = '#1d1216'; g.fillRect(0, 0, n, n); g.translate(n / 2 + p.x * n, n / 2 + p.y * n); g.rotate(p.turn * Math.PI / 180); g.scale(k * (p.flip ? -1 : 1), k); g.imageSmoothingQuality = 'high'; g.drawImage(src, -w / 2, -h / 2); g.setTransform(1, 0, 0, 1, 0, 0);
+  const t = s.tone, d = g.getImageData(0, 0, n, n), px = d.data, R = curve(t, t.r), G = curve(t, 1), B = curve(t, t.b); for (let i = 0; i < px.length; i += 4) { const r = R[px[i]], e = G[px[i + 1]], b = B[px[i + 2]], l = (r * .3 + e * .59 + b * .11) * (1 - t.sat); px[i] = r * t.sat + l; px[i + 1] = e * t.sat + l; px[i + 2] = b * t.sat + l; }
+  if (!s.spot) { g.putImageData(d, 0, 0); return; }
+  // The costume: keep the face itself, let its edge melt into its own skin colour, and fall into shadow under the hood.
+  const ring = s.spot.oval.map(q => place(inside(q, w, h, p.zoom), w, h, p)); const c = { x: 0, y: 0 }; for (const q of ring) { c.x += q.x / ring.length; c.y += q.y / ring.length; }
+  const seen: number[][] = []; for (const i of [5, 7, 8, 9, 10, 11, 25, 26, 27, 28, 29, 31]) { const q = ring[i], x = Math.round((c.x + (q.x - c.x) * .62) * n), y = Math.round((c.y + (q.y - c.y) * .62) * n); if (x < 1 || y < 1 || x >= n - 1 || y >= n - 1) continue; const j = (y * n + x) * 4; seen.push([px[j], px[j + 1], px[j + 2]]); }
+  seen.sort((u, v) => u[0] + u[1] + u[2] - v[0] - v[1] - v[2]); const skin = seen[seen.length >> 1] ?? [150, 110, 95]; // the middle one, so a bright window or a dark beard does not decide
+  g.putImageData(d, 0, 0); const col = (f: number) => `rgb(${skin.map(v => Math.round(v * f)).join(',')})`;
+  mask ??= document.createElement('canvas'); if (mask.width !== n) mask.width = mask.height = n; const e = mask.getContext('2d')!; e.setTransform(1, 0, 0, 1, 0, 0); e.clearRect(0, 0, n, n); const soft = n * .035, far = n * 4;
+  e.shadowColor = '#000'; e.shadowBlur = soft * 2; e.shadowOffsetX = far; e.fillStyle = '#000'; e.beginPath(); ring.forEach((q, i) => { const x = (c.x + (q.x - c.x) * .94) * n - far, y = (c.y + (q.y - c.y) * .985) * n; if (i) e.lineTo(x, y); else e.moveTo(x, y); }); e.closePath(); e.fill();
+  g.globalCompositeOperation = 'destination-in'; g.drawImage(mask, 0, 0); g.globalCompositeOperation = 'destination-over'; const v = half(a), f = g.createRadialGradient(n / 2, n / 2, n * .22, n / 2, n / 2, n * Math.max(v.x, v.y)); f.addColorStop(0, col(.92)); f.addColorStop(.6, col(.8)); f.addColorStop(1, col(.42)); g.fillStyle = f; g.fillRect(0, 0, n, n); g.globalCompositeOperation = 'source-over';
+}
+const small = typeof document === 'undefined' ? null : document.createElement('canvas');
+/** Reads light and colour from the middle of the face, or from the middle of the picture. */
+export function measure(src: Pic, s: Spot | null, pose: Pose): Tone {
+  if (!small) return PLAIN; const n = 64; small.width = small.height = n; const g = small.getContext('2d', { willReadFrequently: true })!; let x: number, y: number, r: number;
+  if (s) { const xs = s.oval.map(p => p.x), l = Math.min(...xs), e = Math.max(...xs); r = (e - l) * .36; x = (l + e) / 2; y = (s.eyeL.y + s.eyeR.y) / 2 * .5 + s.chin.y * .5; } else { r = Math.min(src.width, src.height) / pose.zoom * .25; x = src.width / 2; y = src.height / 2; }
+  g.drawImage(src, x - r, y - r, 2 * r, 2 * r, 0, 0, n, n); const d = g.getImageData(0, 0, n, n).data, l: number[] = []; let R = 0, G = 0, B = 0; for (let i = 0; i < d.length; i += 4) { l.push(d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11); R += d[i]; G += d[i + 1]; B += d[i + 2]; } const c = l.length; return tone(l, R / c, G / c, B / c);
+}

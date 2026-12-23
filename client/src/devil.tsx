@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { COLORS } from '../../shared/info';
 import type { Avatar, Power, PublicPlayer } from '../../shared/types';
+import { slot } from '../../shared/fit';
 import manifest from './art/manifest.json';
 import { usePhoto } from './net';
 
@@ -21,7 +22,7 @@ const pc = (n: number) => `${n * 100}%`;
 
 /** Layers: disc, back, face or photo, shell, power overlay, reaction. All placement comes from the manifest. */
 export function Figure({ avatar, mood = 'idle', photo, face, power, still, crown, label }: { avatar: Avatar; mood?: Mood; photo?: string | null; face?: ReactNode; power?: Power | null; still?: boolean; crown?: boolean; label?: string }) {
-  const c = CREATURES[avatar.creature] ?? CREATURES[0], a = c.aperture, side = 2.03 * Math.max(a.rx, a.ry); const [blink, setBlink] = useState(false); const canBlink = !still && !photo && !face && !!extra(c.id, 'face-blink') && FACE[mood] === 'idle';
+  const c = CREATURES[avatar.creature] ?? CREATURES[0], a = c.aperture, side = slot(a); const [blink, setBlink] = useState(false); const canBlink = !still && !photo && !face && !!extra(c.id, 'face-blink') && FACE[mood] === 'idle';
   useEffect(() => { if (!canBlink) return; let t = 0, u = 0; const go = () => { t = window.setTimeout(() => { setBlink(true); u = window.setTimeout(() => { setBlink(false); go(); }, 140); }, 2200 + Math.random() * 4200); }; go(); return () => { clearTimeout(t); clearTimeout(u); }; }, [canBlink]);
   const grow = 1.03; const hole: CSSProperties = { left: pc(a.cx - a.rx * grow), top: pc(a.cy - a.ry * grow), width: pc(a.rx * 2 * grow), height: pc(a.ry * 2 * grow), transform: `rotate(${a.rot}deg)` };
   const inner: CSSProperties = { width: pc(side / (a.rx * 2 * grow)), height: pc(side / (a.ry * 2 * grow)), left: pc(.5 - side / (a.rx * 4 * grow)), top: pc(.5 - side / (a.ry * 4 * grow)), transform: `rotate(${-a.rot}deg)` };

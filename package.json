@@ -23,6 +23,7 @@
     "test:e2e": "npm run build && tsx tests/e2e/full-game.ts && tsx tests/e2e/layouts.ts"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "0.10.21",
     "express": "^5.3.0",
     "qrcode-generator": "^1.5.2",
     "react": "^18.3.1",

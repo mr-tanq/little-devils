@@ -45,6 +45,13 @@ npm run art:import      check and import files from art-source/
 npm run art:preview -- "The Devil" selfie.jpg
 ```
 
+## Selfies
+The phone finds the face, frames it and evens out the light by itself. This runs on the phone with [MediaPipe](https://github.com/google-ai-edge/mediapipe) (Apache 2.0), and its files come from this server, not from another company. Version 0.10.21 is pinned because newer ones send usage statistics. Only the finished 512 × 512 crop is uploaded, after the player agrees. Without a face finder or a camera, the player can still place a photo by hand or keep the cartoon face.
+
+```
+npx tsx tests/e2e/selfie.ts folder-with-mjpeg-clips
+```
+
 ## Play from a website
 No computer needed on the night: the TV and the phones all open the same address.
 

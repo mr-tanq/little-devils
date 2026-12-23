@@ -26,8 +26,15 @@ export async function startServer(o: Options = {}) {
   const ipOf = (h: Record<string, unknown>, addr?: string) => proxied && typeof h['x-forwarded-for'] === 'string' ? h['x-forwarded-for'].split(',').at(-1)!.trim() : addr ?? '?';
   const mayCreate = limiter(o.createLimit ?? 20, 600e3), mayMiss = limiter(30, 60e3), mayUpload = limiter(40, 60e3);
   const sameOrigin = (h: Record<string, unknown>) => { const g = h.origin; if (!g) return true; try { return new URL(String(g)).host === String(proxied && h['x-forwarded-host'] || h.host); } catch { return false; } };
-  app.use((_q, r, n) => { r.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY' }); if (!o.dev) r.set('Content-Security-Policy', "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"); n(); });
+  app.use((_q, r, n) => { r.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY' }); if (!o.dev) r.set('Content-Security-Policy', "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"); n(); });
   app.get('/healthz', (_q, r) => { r.json({ ok: true, rooms: rooms.size }); });
+  // The face finder runs on the phone. Its files are large, so they are sent compressed and kept by the browser.
+  const faceDir = resolve(root, 'dist/client/face'), raw = resolve(root, 'node_modules/@mediapipe/tasks-vision/wasm');
+  app.get(/^\/face\/(vision_wasm(?:_nosimd)?_internal\.(?:js|wasm)|face_landmarker\.task)$/, (q, r) => {
+    const f = q.params[0] as string; r.set({ 'Cache-Control': 'public, max-age=604800', Vary: 'Accept-Encoding' }).type(f.endsWith('.js') ? 'text/javascript' : f.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream');
+    if (!o.dev) for (const [e, x] of [['br', 'br'], ['gzip', 'gz']]) if (new RegExp(`\\b${e}\\b`).test(String(q.headers['accept-encoding'] ?? ''))) { r.set('Content-Encoding', e).sendFile(resolve(faceDir, `${f}.${x}`)); return; }
+    r.sendFile(!o.dev ? resolve(faceDir, f) : f.endsWith('.task') ? resolve(root, 'client/public/face', f) : resolve(raw, f));
+  });
   app.get('/api/info', (_q, r) => { r.json({ lan: Object.values(networkInterfaces()).flat().filter(i => i && i.family === 'IPv4' && !i.internal).map(i => i!.address) }); });
   app.get('/img/:code/:token', (q, r) => { const f = rooms.get(q.params.code)?.assetFile(q.params.token); if (!f) { r.sendStatus(404); return; } r.set('Cache-Control', 'no-store').sendFile(resolve(root, 'assets', f)); });
 
@@ -35,12 +42,12 @@ export async function startServer(o: Options = {}) {
   const auth = (q: Request) => { const room = rooms.get(String(q.params.code)); const t = q.get('x-token'); if (!room || !t) return null; const player = room.byToken(t); return player || t === room.hostToken ? { room, player } : null; };
   app.get('/api/photo/:code/:id', (q, r) => { const a = auth(q); const p = a?.room.players.get(q.params.id); if (!a || !p?.photo) { r.sendStatus(a ? 404 : 403); return; } r.set({ 'Cache-Control': 'no-store', 'Content-Type': 'image/webp' }).send(p.photo); });
   const photoError = (r: Response, code: number, error: string) => { r.status(code).json({ ok: false, error }); };
-  app.post('/api/photo/:code', (q, r, n) => { if (!sameOrigin(q.headers)) return photoError(r, 403, 'Wrong origin.'); if (!mayUpload(ipOf(q.headers, q.socket.remoteAddress))) return photoError(r, 429, 'Slow down a little.'); n(); }, express.raw({ type: () => true, limit: 100 * 1024 }), async (q, r) => {
+  app.post('/api/photo/:code', (q, r, n) => { if (!sameOrigin(q.headers)) return photoError(r, 403, 'Wrong origin.'); if (!mayUpload(ipOf(q.headers, q.socket.remoteAddress))) return photoError(r, 429, 'Slow down a little.'); n(); }, express.raw({ type: () => true, limit: 200 * 1024 }), async (q, r) => {
     const a = auth(q); if (!a?.player) return photoError(r, 403, 'Join the room first.'); if (q.get('x-consent') !== 'yes') return photoError(r, 400, 'Confirm that you want to share this photo.');
     if (a.room.phase !== 'LOBBY') return photoError(r, 409, 'Photos can only be added in the lobby.');
     try {
       const b = q.body as Buffer; const m = await sharp(b, { limitInputPixels: 1024 * 1024 }).metadata(); if (!['jpeg', 'webp', 'png'].includes(m.format ?? '') || !m.width || !m.height || m.width > 512 || m.height > 512 || m.width < 64 || m.height < 64 || (m.pages ?? 1) > 1) throw new Error('format');
-      const clean = await sharp(b, { limitInputPixels: 1024 * 1024 }).resize(256, 256, { fit: 'cover' }).webp({ quality: 84 }).toBuffer(); const res = a.room.players.has(a.player.id) ? a.room.setPhoto(a.player.id, clean) : { ok: false as const, error: 'You left the room.' }; r.status(res.ok ? 200 : 409).json(res);
+      const clean = await sharp(b, { limitInputPixels: 1024 * 1024 }).resize(512, 512, { fit: 'cover', withoutEnlargement: true }).webp({ quality: 84 }).toBuffer(); const res = a.room.players.has(a.player.id) ? a.room.setPhoto(a.player.id, clean) : { ok: false as const, error: 'You left the room.' }; r.status(res.ok ? 200 : 409).json(res);
     } catch { photoError(r, 415, 'That file is not a photo we can use.'); }
   });
   app.delete('/api/photo/:code', (q, r) => { const a = auth(q); if (!a?.player) return photoError(r, 403, 'Join the room first.'); r.json(a.room.setPhoto(a.player.id, null)); });

@@ -35,3 +35,8 @@
 .home img.wordmark{width:88vw;max-width:400px}.home .trio{width:88vw;max-width:340px}
 @media(min-width:700px),(orientation:landscape){.phone.home{padding:2vh 16px}.phone.home>*{margin:0 0 1.8vh}.home img.wordmark{width:auto;max-width:90vw;height:33vh}.home .trio{width:44vh;max-width:none;margin:0 0 1.8vh}.home .tag{font-size:3.4vh}.home>.btn.big{width:62vh;max-width:90vw;min-height:9vh;font-size:4vh;padding:0 2vh}.phone.home .hint,.home .link{font-size:2.6vh;font-size:max(14px,2.6vh)}.phone.home .link{min-height:5vh}.home>.btn.big:focus{outline:.6vh solid var(--gold);outline-offset:.5vh}}
 .phone .stage.crowned{padding-top:58px;box-sizing:content-box}
+/* ---- selfie 2: every button fits on one screen, so the character takes whatever height is left ---- */
+.selfie{gap:9px}.selfie .stage{--rest:372px;width:min(88vw,370px,48vh);width:max(130px,min(88vw,370px,calc(100vh - var(--rest))));width:max(130px,min(88vw,370px,calc(100dvh - var(--rest))))}
+.selfie.s-live .stage{--rest:240px}.selfie.s-review .stage{--rest:312px}.selfie.s-tune .stage{--rest:352px}.pad .s-start .stage{--rest:448px}.pad .s-live .stage{--rest:316px}.pad .s-review .stage{--rest:388px}.pad .s-tune .stage{--rest:428px}
+.selfie .consent{font-size:14.5px;line-height:1.25}.selfie .hint{min-height:20px}.selfie h2{line-height:1.1}.selfie .row .btn{flex:1}.pickfile{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.in>.guide{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;transition:opacity .25s}.guide.on{opacity:.8}.guide *{fill:none;stroke:#fff;stroke-width:.9;stroke-dasharray:2.4 2;stroke-linecap:round;filter:none}
