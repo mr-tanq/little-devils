@@ -1,3 +1,4 @@
+import { spoils } from '../content/apart.js';
 import type { Ack, Attack, Avatar, Award, Cast, Effect, Length, Option, Phase, Plan, Power, Question, Reveal, Settings, View, Portrait, Extra } from '../shared/types.js';
 import { BREAK, WORKS } from '../shared/info.js';
 import { bankFor, buildDeck, plansFor, type BlockPlan, shuffle, type Card, type Rng } from './deck.js';
@@ -87,7 +88,7 @@ export class Room {
       if (!PLAYING.includes(this.phase)) return fail('There is nothing to skip.');
       for (const i of this.intents) this.players.get(i.by)?.inventory.push(i.power);
       this.skipNext = true; this.pending = null;
-      if (this.isFinal()) { const used = new Set([...this.seen, ...this.deck.map(d => d.q.id)]); const alt = bankFor(this.bank, this.found).filter(q => q.mechanic === 'pick' && q.difficulty !== 'easy' && !this.deck.some(d => d.q.id === q.id)); const fresh = alt.filter(q => !used.has(q.id)); const pool = fresh.length ? fresh : alt; this.deck[this.index] = { ...this.deck[this.index], q: pool[Math.floor(this.rng() * pool.length)] }; this.load(); this.enter('FINAL_WAGER', T.FINAL_WAGER); }
+      if (this.isFinal()) { const used = new Set([...this.seen, ...this.deck.map(d => d.q.id)]); const alt = bankFor(this.bank, this.found).filter(q => q.mechanic === 'pick' && q.difficulty !== 'easy' && !this.deck.some(d => d.q.id === q.id) && !spoils(q.id, new Set(this.deck.slice(0, this.index).map(d => d.q.id)))); const fresh = alt.filter(q => !used.has(q.id)); const pool = fresh.length ? fresh : alt; this.deck[this.index] = { ...this.deck[this.index], q: pool[Math.floor(this.rng() * pool.length)] }; this.load(); this.enter('FINAL_WAGER', T.FINAL_WAGER); }
       else this.next();
       return OK;
     }

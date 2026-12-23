@@ -1,3 +1,4 @@
+import { spoils } from '../content/apart.js';
 import { BREAK, LAST } from '../shared/info.js';
 import type { Category, Length, Mechanic, Question, Settings } from '../shared/types.js';
 export type Rng = () => number;
@@ -48,7 +49,7 @@ export function buildDeck(bank: Question[], s: Settings, players: number, seen: 
     const pool = (ms: Mechanic[] | null, cs: Category[] | null) => bank.filter(q => !used.has(q.id) && !off.has(q.mechanic) && (!ms || ms.includes(q.mechanic)) && (!cs || cs.includes(q.category)) && q.mechanic !== tired);
     let p = pool(m, c); if (!p.length) p = pool(m, null); if (!p.length) p = pool(['pick', 'real', 'almost', 'odd', 'order'], null);
     const prev = out.at(-1)?.q;
-    const cost = (q: Question) => (seen.has(q.id) ? 100 : 0) + (s.difficulty === 'easy' ? { easy: 0, medium: 3, hard: 12 }[q.difficulty] : s.difficulty === 'hard' ? { easy: 9, medium: 1.5, hard: 0 }[q.difficulty] : 0)
+    const cost = (q: Question) => (seen.has(q.id) ? 100 : 0) + (spoils(q.id, used) ? 1000 : spoils(q.id, seen) ? 6 : 0) + (s.difficulty === 'easy' ? { easy: 0, medium: 3, hard: 12 }[q.difficulty] : s.difficulty === 'hard' ? { easy: 9, medium: 1.5, hard: 0 }[q.difficulty] : 0)
       + (final && q.difficulty === 'easy' ? 6 : 0) + (prev?.mechanic === q.mechanic && !final ? 1.5 : 0) + (c.length > 1 ? (cats[q.category] ?? 0) * 1.2 : 0) + (out.some(o => o.q.mechanic === q.mechanic) ? out.filter(o => o.q.mechanic === q.mechanic).length * .3 : -14) + rng() * 3;
     const best = p.map(q => ({ q, k: cost(q) })).sort((a, b2) => a.k - b2.k)[0].q;
     used.add(best.id); cats[best.category] = (cats[best.category] ?? 0) + 1; out.push({ q: best, block });

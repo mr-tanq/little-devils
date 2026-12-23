@@ -42,7 +42,7 @@ export const QUALITY_REPLACEMENTS: Question[] = [
   pick('xp-dec26-pick-023','NL','medium',
     'A Dutch stamppot has mashed potatoes and finely shredded kale. What is the traditional name?',
     ['Boerenkoolstamppot','Hutspot','Hete bliksem','Zuurkoolstamppot'],
-    'Boerenkool is kale. Hutspot uses carrots and onions; hete bliksem uses apples; zuurkool is sauerkraut.', ['Stamppot']),
+    'Boerenkool is kale. Hete bliksem uses apples; zuurkool is sauerkraut.', ['Stamppot']),
   pick('xp-dec26-pick-025','NL','medium',
     'A Dutch bitterbal is named after what?',
     ['The bitter alcoholic drink it accompanied','Its bitter filling','The town where it was invented','A bitter herb in the breadcrumb coating'],
