@@ -27,11 +27,11 @@ export async function search(f: FaceLandmarker, c: Pic): Promise<Spot | null> {
 }
 
 export interface Shot { pose: Pose; spot: Spot | null; tone: Tone }
-let mask: HTMLCanvasElement | null = null;
+let mask: HTMLCanvasElement | null = null, glow: HTMLCanvasElement | null = null;
 /** The one way a photo is drawn: live preview, frozen picture and upload all come through here. */
 export function paint(to: Pic, src: Pic, s: Shot, a: Opening) {
   const g = to.getContext('2d', { willReadFrequently: true })!, n = to.width, w = src.width, h = src.height, p = s.pose, k = n / Math.min(w, h) * p.zoom;
-  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.fillStyle = '#1d1216'; g.fillRect(0, 0, n, n); g.translate(n / 2 + p.x * n, n / 2 + p.y * n); g.rotate(p.turn * Math.PI / 180); g.scale(k * (p.flip ? -1 : 1), k); g.imageSmoothingQuality = 'high'; g.drawImage(src, -w / 2, -h / 2); g.setTransform(1, 0, 0, 1, 0, 0);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.fillStyle = '#1d1216'; g.fillRect(0, 0, n, n); g.translate(n / 2 + p.x * n, n / 2 + p.y * n); g.scale(p.wide ?? 1, 1); g.rotate(p.turn * Math.PI / 180); g.scale(k * (p.flip ? -1 : 1), k); g.imageSmoothingQuality = 'high'; g.drawImage(src, -w / 2, -h / 2); g.setTransform(1, 0, 0, 1, 0, 0);
   const t = s.tone, d = g.getImageData(0, 0, n, n), px = d.data, R = curve(t, t.r), G = curve(t, 1), B = curve(t, t.b); for (let i = 0; i < px.length; i += 4) { const r = R[px[i]], e = G[px[i + 1]], b = B[px[i + 2]], l = (r * .3 + e * .59 + b * .11) * (1 - t.sat); px[i] = r * t.sat + l; px[i + 1] = e * t.sat + l; px[i + 2] = b * t.sat + l; }
   if (!s.spot) { g.putImageData(d, 0, 0); return; }
   // The costume: keep the face itself, let its edge melt into its own skin colour, and fall into shadow under the hood.
@@ -41,7 +41,12 @@ export function paint(to: Pic, src: Pic, s: Shot, a: Opening) {
   g.putImageData(d, 0, 0); const col = (f: number) => `rgb(${skin.map(v => Math.round(v * f)).join(',')})`;
   mask ??= document.createElement('canvas'); if (mask.width !== n) mask.width = mask.height = n; const e = mask.getContext('2d')!; e.setTransform(1, 0, 0, 1, 0, 0); e.clearRect(0, 0, n, n); const soft = n * .035, far = n * 4;
   e.shadowColor = '#000'; e.shadowBlur = soft * 2; e.shadowOffsetX = far; e.fillStyle = '#000'; e.beginPath(); ring.forEach((q, i) => { const x = (c.x + (q.x - c.x) * .94) * n - far, y = (c.y + (q.y - c.y) * .985) * n; if (i) e.lineTo(x, y); else e.moveTo(x, y); }); e.closePath(); e.fill();
-  g.globalCompositeOperation = 'destination-in'; g.drawImage(mask, 0, 0); g.globalCompositeOperation = 'destination-over'; const v = half(a), f = g.createRadialGradient(n / 2, n / 2, n * .22, n / 2, n / 2, n * Math.max(v.x, v.y)); f.addColorStop(0, col(.92)); f.addColorStop(.6, col(.8)); f.addColorStop(1, col(.42)); g.fillStyle = f; g.fillRect(0, 0, n, n); g.globalCompositeOperation = 'source-over';
+  g.globalCompositeOperation = 'destination-in'; g.drawImage(mask, 0, 0);
+  // Whatever the face does not reach carries on in the colours next to it: soft, larger copies of the face itself, evened out with its skin tone.
+  const m = 40; glow ??= document.createElement('canvas'); glow.width = glow.height = m; const b = glow.getContext('2d')!; b.imageSmoothingQuality = 'high'; b.drawImage(to, 0, 0, m, m); b.globalCompositeOperation = 'source-atop'; b.globalAlpha = .55; b.fillStyle = col(.94); b.fillRect(0, 0, m, m); b.globalAlpha = 1; b.globalCompositeOperation = 'source-over';
+  g.globalCompositeOperation = 'destination-over'; for (const z of [1.08, 1.2, 1.4]) g.drawImage(glow, (c.x - c.x * z) * n, (c.y - c.y * z) * n, n * z, n * z); g.fillStyle = col(.86); g.fillRect(0, 0, n, n);
+  // The rim of the costume throws a thin shadow, in the shape of the opening.
+  g.globalCompositeOperation = 'source-over'; const v = half(a); g.save(); g.translate(n / 2, n / 2); g.scale(v.x, v.y); const f = g.createRadialGradient(0, 0, n * .74, 0, 0, n * 1.04); f.addColorStop(0, 'rgba(38,14,16,0)'); f.addColorStop(.6, 'rgba(38,14,16,.16)'); f.addColorStop(1, 'rgba(30,10,14,.62)'); g.fillStyle = f; g.fillRect(-n * 2, -n * 2, n * 4, n * 4); g.restore();
 }
 const small = typeof document === 'undefined' ? null : document.createElement('canvas');
 /** Reads light and colour from the middle of the face, or from the middle of the picture. */
