@@ -1,6 +1,6 @@
 // Finds a face on this phone. The files come from our own server and no picture ever leaves this module.
 import type { FaceLandmarker } from '@mediapipe/tasks-vision';
-import { curve, half, inside, place, PLAIN, tone, type Opening, type P, type Pose, type Spot, type Tone } from '../../shared/fit';
+import { curve, half, inside, place, spread, PLAIN, tone, type Opening, type P, type Pose, type Spot, type Tone } from '../../shared/fit';
 let loading: Promise<FaceLandmarker | null> | null = null; let mode: 'IMAGE' | 'VIDEO' = 'VIDEO'; let last = 0;
 /** Null when this phone cannot run it. Everything still works by hand then. */
 export function finder(): Promise<FaceLandmarker | null> {
@@ -42,11 +42,21 @@ export function paint(to: Pic, src: Pic, s: Shot, a: Opening) {
   mask ??= document.createElement('canvas'); if (mask.width !== n) mask.width = mask.height = n; const e = mask.getContext('2d')!; e.setTransform(1, 0, 0, 1, 0, 0); e.clearRect(0, 0, n, n); const soft = n * .035, far = n * 4;
   e.shadowColor = '#000'; e.shadowBlur = soft * 2; e.shadowOffsetX = far; e.fillStyle = '#000'; e.beginPath(); ring.forEach((q, i) => { const x = (c.x + (q.x - c.x) * .94) * n - far, y = (c.y + (q.y - c.y) * .985) * n; if (i) e.lineTo(x, y); else e.moveTo(x, y); }); e.closePath(); e.fill();
   g.globalCompositeOperation = 'destination-in'; g.drawImage(mask, 0, 0);
+  // Row by row, a cheek that stops short of the rim is spread out to it.
+  const v = half(a), im = g.getImageData(0, 0, n, n), out = im.data, from = new Uint8ClampedArray(out), glare = (skin[0] + skin[1] + skin[2]) * 1.3, mx = c.x * n;
+  for (let y = 0; y < n; y++) {
+    const dy = ((y + .5) / n - .5) / v.y; if (Math.abs(dy) >= 1) continue; const rim = Math.sqrt(1 - dy * dy) * v.x * 1.02 * n; let L = mx, R = mx; const yy = (y + .5) / n;
+    for (let i = 0; i < ring.length; i++) { const q = ring[i], z = ring[(i + 1) % ring.length]; if ((q.y > yy) === (z.y > yy)) continue; const x = (q.x + (z.x - q.x) * (yy - q.y) / (z.y - q.y)) * n; L = Math.min(L, x); R = Math.max(R, x); }
+    for (const [dir, edge, face] of [[-1, mx - (n / 2 - rim), (mx - L) * .9], [1, n / 2 + rim - mx, (R - mx) * .9]]) { if (face >= edge) continue;
+      for (let d = 0; ; d++) { const x = Math.round(mx + dir * d); if (x < 0 || x >= n) break; const s = Math.max(0, Math.min(n - 1.001, mx + dir * spread(d, edge, face))), x0 = Math.floor(s), k = s - x0, o = (y * n + x) * 4, p = (y * n + x0) * 4; const far = Math.max(0, Math.min(1, (d / edge - .55) / .35)); let sum = 0;
+        for (let j = 0; j < 4; j++) out[o + j] = from[p + j] * (1 - k) + from[p + 4 + j] * k; for (let j = 0; j < 3; j++) sum += out[o + j]; if (far && sum > glare) { const t = far * .75 * (1 - glare / sum) / .3; const m = Math.min(.8, t); for (let j = 0; j < 3; j++) out[o + j] += (skin[j] * 1.12 - out[o + j]) * m; } } }
+  }
+  g.putImageData(im, 0, 0);
   // Whatever the face does not reach carries on in the colours next to it: soft, larger copies of the face itself, evened out with its skin tone.
   const m = 40; glow ??= document.createElement('canvas'); glow.width = glow.height = m; const b = glow.getContext('2d')!; b.imageSmoothingQuality = 'high'; b.drawImage(to, 0, 0, m, m); b.globalCompositeOperation = 'source-atop'; b.globalAlpha = .55; b.fillStyle = col(.94); b.fillRect(0, 0, m, m); b.globalAlpha = 1; b.globalCompositeOperation = 'source-over';
   g.globalCompositeOperation = 'destination-over'; for (const z of [1.08, 1.2, 1.4]) g.drawImage(glow, (c.x - c.x * z) * n, (c.y - c.y * z) * n, n * z, n * z); g.fillStyle = col(.86); g.fillRect(0, 0, n, n);
   // The rim of the costume throws a thin shadow, in the shape of the opening.
-  g.globalCompositeOperation = 'source-over'; const v = half(a); g.save(); g.translate(n / 2, n / 2); g.scale(v.x, v.y); const f = g.createRadialGradient(0, 0, n * .74, 0, 0, n * 1.04); f.addColorStop(0, 'rgba(38,14,16,0)'); f.addColorStop(.6, 'rgba(38,14,16,.16)'); f.addColorStop(1, 'rgba(30,10,14,.62)'); g.fillStyle = f; g.fillRect(-n * 2, -n * 2, n * 4, n * 4); g.restore();
+  g.globalCompositeOperation = 'source-over'; g.save(); g.translate(n / 2, n / 2); g.scale(v.x, v.y); const f = g.createRadialGradient(0, 0, n * .74, 0, 0, n * 1.04); f.addColorStop(0, 'rgba(38,14,16,0)'); f.addColorStop(.6, 'rgba(38,14,16,.16)'); f.addColorStop(1, 'rgba(30,10,14,.62)'); g.fillStyle = f; g.fillRect(-n * 2, -n * 2, n * 4, n * 4); g.restore();
 }
 const small = typeof document === 'undefined' ? null : document.createElement('canvas');
 /** Reads light and colour from the middle of the face, or from the middle of the picture. */

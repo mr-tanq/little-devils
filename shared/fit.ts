@@ -2,7 +2,7 @@
 export interface P { x: number; y: number }
 /** What the face finder saw, in pixels of the source picture. */
 export interface Spot { oval: P[]; eyeL: P; eyeR: P; chin: P; top: P }
-export interface Pose { x: number; y: number; zoom: number; turn: number; flip: boolean; /** A slight widening, 1 to 1.14, for openings wider than any face. */ wide?: number }
+export interface Pose { x: number; y: number; zoom: number; turn: number; flip: boolean; /** A slight widening, 1 to 1.08, for openings wider than any face. */ wide?: number }
 export interface Opening { rx: number; ry: number }
 /** The photo slot is a square a little larger than the opening. devil.tsx uses the same number. */
 export const slot = (a: Opening) => 2.03 * Math.max(a.rx, a.ry);
@@ -20,10 +20,13 @@ export function fit(s: Spot, w: number, h: number, a: Opening, flip: boolean): P
   const xs = o.map(p => p.x), left = Math.min(...xs), right = Math.max(...xs), wide = right - left, deep = Math.max(.02, chin.y - eyes.y);
   // The face has to reach both sides of the opening: an empty strip next to the cheeks looks like a sticker in a hole. Eyes to chin sets the
   // smallest size, a wide opening makes it grow (the forehead and the tip of the chin may leave), and the last bit is a slight widening.
-  const tall = (CHIN - EYES) * m.y / deep, full = 1.06 * 2 * m.x / wide; const k = full > tall ? Math.min(full, tall * 1.24) : Math.min(tall, full * 1.1); const zoom = Math.max(ZOOM.min, Math.min(ZOOM.max, k)); const stretch = Math.min(1.14, Math.max(1, full / zoom));
-  const mid = (left + right) / 2 * .6 + eyes.x * .4; const eyeY = .5 + EYES * m.y - (zoom / tall - 1) * deep * tall * .45;
+  const tall = (CHIN - EYES) * m.y / deep, full = 1.06 * 2 * m.x / wide; const k = full > tall ? Math.min(full, tall * 1.32) : Math.min(tall, full * 1.1); const zoom = Math.max(ZOOM.min, Math.min(ZOOM.max, k)); const stretch = Math.min(1.08, Math.max(1, full / zoom));
+  const mid = (left + right) / 2 * .6 + eyes.x * .4; const eyeY = .5 + EYES * m.y - (zoom / tall - 1) * deep * tall * .55;
   return { x: -(mid - .5) * zoom * stretch, y: eyeY - .5 - (eyes.y - .5) * zoom, zoom, turn, flip, wide: stretch };
 }
+/** Spreads a cheek out to the rim. `d` is the distance from the middle of the face, `rim` where the opening ends, `face` where the face ends.
+ *  Gives the distance to read from: the middle (eyes, nose, mouth) hardly moves, and the outer cheek does the stretching. */
+export const spread = (d: number, rim: number, face: number) => { if (rim <= 0 || face >= rim) return d; const lack = rim - Math.max(face, rim * .62), u = Math.min(1.2, d / rim); return d - lack * u * u; };
 /** Brightness correction from the face alone. Small on purpose: a face must stay the same face and the same skin. */
 export interface Tone { gamma: number; low: number; gain: number; r: number; b: number; sat: number }
 export const PLAIN: Tone = { gamma: 1, low: 0, gain: 1, r: 1, b: 1, sat: 1 };
