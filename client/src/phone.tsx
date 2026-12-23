@@ -58,7 +58,7 @@ function Body({ v, me, run, token, setNote, calm, mech }: { v: View; me: Me; run
     case 'FINAL_WAGER': return me.locked ? <Locked title={`You bet ${me.submission}`}>No way back now.</Locked> : <Wager v={v} me={me} run={run} />;
     case 'REVEAL': case 'FINAL_REVEAL': return <Result v={v} me={me} />;
     case 'INTERMISSION': { const p = v.players.find(x => x.id === me.id)!; const e = v.reveal?.earned?.find(x => x.id === me.id); return <><div className="stage"><Devil p={p} mood={p.rank === 1 ? 'right' : 'idle'} /></div><Look title={`You are ${ord(p.rank)}`}>{plural(me.score)}.{e ? ` You also found a power: ${POWER[e.power].name}.` : ' Stretch, refill, plot.'}</Look></>; }
-    case 'PODIUM': { const p = v.players.find(x => x.id === me.id)!; const a = v.awards?.filter(x => x.playerId === me.id) ?? []; return <><div className="stage"><Devil p={p} mood="win" crown={p.rank === 1} /></div><Look title={p.rank === 1 ? 'You won!' : `You finished ${ord(p.rank)}`}>{plural(me.score)}</Look>{a.map(x => <p className="award" key={x.title}><b>{x.title}</b> {x.detail}</p>)}<PhotoOff me={me} token={token} setNote={setNote} /></>; }
+    case 'PODIUM': { const p = v.players.find(x => x.id === me.id)!; const a = v.awards?.filter(x => x.playerId === me.id) ?? []; return <><div className={`stage ${p.rank === 1 ? 'crowned' : ''}`}><Devil p={p} mood="win" crown={p.rank === 1} /></div><Look title={p.rank === 1 ? 'You won!' : `You finished ${ord(p.rank)}`}>{plural(me.score)}</Look>{a.map(x => <p className="award" key={x.title}><b>{x.title}</b> {x.detail}</p>)}<PhotoOff me={me} token={token} setNote={setNote} /></>; }
   }
 }
 export const ord = (n: number) => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
