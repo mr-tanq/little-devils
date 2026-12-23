@@ -62,6 +62,7 @@ export interface View {
   finalCategory?: Category; attacks?: Attack[]; casts?: Cast[]; reveal?: Reveal; awards?: Award[]; skipped?: boolean;
   me?: { id: string; name: string; avatar: Avatar; photo: number; score: number; ready: boolean; inventory: Power[]; streak: number; locked: boolean; submission?: unknown; draftHint?: string; ownOptionId?: string; power?: { power: Power; target?: string } | 'skip'; targets?: { id: string; ok: boolean; why?: string }[]; effects?: Effect[]; /** Answers the Devil's Luck burned away. */ gone?: string[]; /** Answer ids in the order a curse left them. */ order?: string[]; maxWager?: number };
   /** Only for the TV and the host. */ plan?: Plan;
+  /** Only for the TV and the host: who is still frozen, and how many hits the ice can take. */ ice?: Record<string, { left: number; until: number }>;
   isHost?: boolean;
   /** Scores at the end of the act before, so the board can show who climbed. */
   before?: Record<string, { score: number; rank: number }>;

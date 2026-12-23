@@ -12,6 +12,7 @@ export const LINES: Record<string, string[]> = {
   'act-How Dutch Are You?': ["You pay the taxes. You eat the cheese. You've said lekker, and you meant it. Come on, then. Prove it."],
   'act-Smoke & Mirrors': ["Careful now. In this one, your own eyes are going to lie to you. Honestly? I'm a little bit proud of them."],
   'act-Generation Clash': ["Oh, this one hurts. Somebody in this room is about to feel very, very old. And I can't wait to see who."],
+  'act-The Devil’s Break': ["Before the final battle, let's take a little break. No points. No powers. Just questionable opinions about your friends."],
   'act-The Last Bargain': ["And here we are. One last question. Bet a little... bet it all... I don't mind. Either way, I'm having a lovely evening."],
   power: ["So... anyone feeling evil?", "Go on. Be horrible. I won't tell.", "Ooh, now would be a lovely time to ruin a friendship.", "Do it. You know they'd do it to you."],
   deal: ["Time for the Devil's Draw! Three cards each. Do something terrible with them.", "Fresh cards, fresh grudges. No peeking at your neighbour!", "Ah, the cursed deck. Take three... and trust nobody."],
@@ -65,6 +66,12 @@ export const LINES: Record<string, string[]> = {
   wager: ["One last decision. How much do you trust yourself?", "Everything you've earned. Everything you could lose.", "The devil always enjoys a bargain."],
   'bet-won': ["Fortune favours the foolishly confident.", "A risk worth taking, apparently.", "Well played. Annoyingly well played."],
   'bet-lost': ["Easy come. Easy go.", "The devil collects his debts.", "A spectacular final act of optimism."],
+  /* ---- the Devil's Break: only about the count everybody can see, never about who voted for whom ---- */
+  'vote-all': ["Unanimous! Darling, you have a reputation.", "Every single vote. You must be so proud."],
+  'vote-most': ["The people have spoken. And they were very rude about it.", "Not even close. Your friends really do know you."],
+  'vote-close': ["By a single vote! Somebody here owes you an apology.", "One vote in it. I'd start asking questions."],
+  'vote-tie': ["A tie! Plenty of shame to go around.", "A draw. Honestly, you deserve each other."],
+  'break-over': ["Right. Break's over, darlings. Now... let's finish this.", "Enough gossip. The devil has a bargain to settle."],
   hush: ["And the winner is..."], podium: ["Take a bow, you terrible, wonderful creature!", "All hail the biggest devil in the room!", "Our greatest little devil has been crowned.", "A magnificent victory. A terrible influence.", "Enjoy your crown. They won't forgive you."],
 };
 /** What the host calls each figure: the name of the chosen character, never the typed nickname. Secret characters bring their own recording (see server/roster.ts). The last one stands in for any that is missing. */

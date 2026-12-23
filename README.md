@@ -92,12 +92,13 @@ Or choose **New > Web Service**, paste the repository address and enter: build `
 ## Tests
 | Command | Covers |
 |---|---|
-| `npm test` | 126 tests: scoring, question decks, room rules, sockets, photo access |
+| `npm test` | 132 tests: scoring, question decks, room rules, sockets, photo access |
 | `npm run test:e2e` | A full Classic game with six phone browsers and a TV browser, including reloads and a dropped connection. Then 36 screens at six sizes with ten players and very long names |
 | `npx tsx tests/e2e/powers.ts` | The Devil's Draw and the attack scenes: five against one, mirror, points and places |
 | `npx tsx tests/e2e/layouts.ts 6` | The same screens with another number of players |
 | `npx tsx tests/e2e/roster.ts` | Secret characters from five taps to the podium. `FAKE_ROSTER=1` uses invented ones |
 | `npx tsx tests/e2e/pictures.ts` | Every picture question once on a TV page; prints ids and counts only, saves nothing |
+| `npx tsx tests/e2e/break.ts` | The ten-tap ice, the moving answers of the Voodoo Curse and the Devil's Break. `ice`, `curse` or `rest` for one of them |
 | `npx tsx tests/e2e/cast.ts face.jpg` | Pictures of all ten characters with every cartoon face and with a photo |
 
 These use automated Chromium. The TV lobby, question and reveal were also opened in Chromium 69 (2018), standing in for an older TV. **No physical TV or phone has been tested.**

@@ -1,3 +1,4 @@
+import { BREAK, LAST } from '../shared/info.js';
 import type { Category, Length, Mechanic, Question, Settings } from '../shared/types.js';
 export type Rng = () => number;
 export const seeded = (seed: number): Rng => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -8,23 +9,24 @@ export interface BlockPlan { name: string; blurb: string; slots: Slot[] }
 const ANY: Category[] = ['WORLD', 'POP', 'FOOD', 'WTF', 'GEN', 'BRAIN']; const QUICK: Mechanic[] = ['pick', 'real', 'odd'];
 const warm = (n: number): BlockPlan => ({ name: 'Warm-Up Act', blurb: 'Easy ones first. Nobody is safe, but everybody is hopeful.', slots: Array.from({ length: n }, () => [QUICK, ANY] as Slot) });
 const G: Category[] = ['GP'], N: Category[] = ['NL'], S: Category[] = ['SOCIAL'];
-const FIN: BlockPlan = { name: 'The Last Bargain', blurb: 'One question. Bet what you dare.', slots: [[['pick'], ['WORLD', 'POP', 'FOOD', 'WTF', 'GEN', 'NL', 'GP']]] };
+const FIN: BlockPlan = { name: LAST, blurb: 'One question. Bet what you dare.', slots: [[['pick'], ['WORLD', 'POP', 'FOOD', 'WTF', 'GEN', 'NL', 'GP']]] };
+const rest = (n: number): BlockPlan => ({ name: BREAK, blurb: 'No points. No powers. Just questionable opinions about your friends.', slots: Array.from({ length: n }, () => [['who'], S] as Slot) });
 export const PLANS: Record<Length, BlockPlan[]> = {
   quick: [warm(3),
     { name: 'Two Flags, One Feud', blurb: 'Greece, Poland, and the country you all complain about.', slots: [[['pick', 'almost'], G], [['real', 'pick'], N], [['real', 'almost', 'order'], G]] },
     { name: 'The Odd Drawer', blurb: 'A bit of everything. No refunds.', slots: [[['almost', 'order'], ANY], [['read'], S], [['order', 'pick'], ['GEN', 'POP', 'WORLD']]] },
-    { name: 'Party Lab', blurb: 'Lie well. Look closely.', slots: [[['fake'], ANY], [['blink', 'mystery'], [...ANY, ...N, ...G]]] }, FIN],
+    { name: 'Party Lab', blurb: 'Lie well. Look closely.', slots: [[['fake'], ANY], [['blink', 'mystery'], [...ANY, ...N, ...G]]] }, rest(1), FIN],
   classic: [warm(4),
     { name: 'Greece vs Poland', blurb: 'Two flags, one feud, zero mercy.', slots: [[['pick'], G], [['almost'], G], [['real'], G], [['pick', 'order'], G]] },
     { name: 'Dutch Life & World', blurb: 'You live here. Prove it.', slots: [[['pick'], N], [['real'], N], [['almost', 'order'], N], [['pick', 'order', 'real'], ['WORLD', 'FOOD']]] },
-    { name: 'Party Lab', blurb: 'Lying is encouraged. Voting is secret.', slots: [[['fake'], [...ANY, ...N]], [['read'], S], [['who'], S], [['odd', 'almost'], [...ANY, ...N]]] },
-    { name: 'Smoke & Mirrors', blurb: 'Trust your eyes. Or do not.', slots: [[['blink'], ['BRAIN']], [['mystery'], [...ANY, ...N, ...G]], [['order'], ['GEN', 'POP', 'WTF']], [['pick'], ['GEN', 'POP']], [['odd', 'real'], ANY]] }, FIN],
+    { name: 'Party Lab', blurb: 'Lying is encouraged. Voting is secret.', slots: [[['fake'], [...ANY, ...N]], [['read'], S], [['odd', 'almost'], [...ANY, ...N]]] },
+    { name: 'Smoke & Mirrors', blurb: 'Trust your eyes. Or do not.', slots: [[['blink'], ['BRAIN']], [['mystery'], [...ANY, ...N, ...G]], [['order'], ['GEN', 'POP', 'WTF']], [['pick'], ['GEN', 'POP']], [['odd', 'real'], ANY]] }, rest(2), FIN],
   full: [warm(5),
     { name: 'Greece vs Poland', blurb: 'Two flags, one feud, zero mercy.', slots: [[['pick'], G], [['almost'], G], [['real'], G], [['mystery', 'order'], G], [['pick'], G], [['real', 'almost'], G]] },
-    { name: 'Party Lab', blurb: 'Lying is encouraged. Voting is secret.', slots: [[['fake'], ANY], [['read'], S], [['who'], S], [['fake'], [...ANY, ...G, ...N]], [['read'], S]] },
+    { name: 'Party Lab', blurb: 'Lying is encouraged. Voting is secret.', slots: [[['fake'], ANY], [['read'], S], [['fake'], [...ANY, ...G, ...N]], [['read'], S]] },
     { name: 'How Dutch Are You?', blurb: 'You live here. Prove it.', slots: [[['pick'], N], [['real'], N], [['almost'], N], [['mystery', 'order'], N], [['pick'], N], [['odd', 'real'], N]] },
     { name: 'Smoke & Mirrors', blurb: 'Trust your eyes. Or do not.', slots: [[['blink'], ['BRAIN']], [['mystery'], ANY], [['odd'], ANY], [['blink'], ['BRAIN']], [['order'], ANY], [['pick'], ['BRAIN', 'WTF']]] },
-    { name: 'Generation Clash', blurb: 'Dial-up versus dopamine.', slots: [[['pick'], ['GEN']], [['order'], ['GEN', 'POP']], [['who'], S], [['real'], ['GEN', 'POP']], [['fake'], [...ANY, ...N]], [['pick'], ['POP']], [['almost', 'real'], ['GEN', 'POP', 'WORLD']]] }, FIN],
+    { name: 'Generation Clash', blurb: 'Dial-up versus dopamine.', slots: [[['pick'], ['GEN']], [['order'], ['GEN', 'POP']], [['real'], ['GEN', 'POP']], [['fake'], [...ANY, ...N]], [['pick'], ['POP']], [['almost', 'real'], ['GEN', 'POP', 'WORLD']]] }, rest(2), FIN],
 };
 export interface Card { q: Question; block: number }
 export function buildDeck(bank: Question[], s: Settings, players: number, seen: ReadonlySet<string>, rng: Rng): Card[] {

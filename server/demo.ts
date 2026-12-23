@@ -19,7 +19,7 @@ export const DEMO: Question[] = [
   pick('final', 'What is the devil’s least favourite chore?', ['Folding capes', 'Polishing horns', 'Watering the fire', 'Feeding the hats'], 'Invented for the rehearsal. The corners never line up.'),
   pick('spare1', 'What is a vampire’s favourite weather?', ['Suspicious fog', 'Loud sunshine', 'Polite rain', 'Indoor wind'], 'Invented for the rehearsal.'), pick('spare2', 'Where do witches park?', ['On the chimney', 'In the soup', 'Two streets away', 'Behind the moon'], 'Invented for the rehearsal.'),
 ];
-const BLOCK: [string, number][] = [['toast', 0], ['sock', 0], ['odd', 0], ['stairs', 1], ['order', 1], ['read', 2], ['who', 2], ['fake', 3], ['final', 4]];
+const BLOCK: [string, number][] = [['toast', 0], ['sock', 0], ['odd', 0], ['stairs', 1], ['order', 1], ['read', 2], ['fake', 3], ['who', 4], ['final', 5]];
 export const demoDeck = (): Card[] => BLOCK.map(([id, block]) => ({ q: DEMO.find(q => q.id === `demo-${id}`)!, block }));
 const LIES = ['smelling of cheese', 'whispering gossip', 'eating small hats', 'fainting in the wind', 'dancing on roofs', 'stealing spoons'];
 /** Six pretend players who take a believable moment to answer. Real phones may join them in the lobby. */
@@ -36,7 +36,7 @@ export function addBots(room: Room, speed = 1) {
       const v = room.view('player', b), me = v.me!, q = v.question; const act = (t: string, x: { value?: unknown; power?: Power; target?: string } = {}) => room.act(b, t, { phaseId: id, ...x });
       if (room.phase === 'POWER_SELECT') { /* often enough they gang up on the same poor soul */ const p = any(me.inventory.filter(x => WORKS[q!.mechanic].includes(x))); const ts = (me.targets ?? []).filter(x => x.ok), t = Math.random() < .5 ? ts.find(x => x.id === prey) ?? any(ts) : any(ts); if (!p || Math.random() < .35 || !act('power', { power: p, target: POWER[p].attack ? t?.id : undefined }).ok) act('pass'); return; }
       if (room.phase === 'BLUFF_WRITE') { act('fake', { value: LIES[i] }); return; } if (room.phase === 'FINAL_WAGER') { act('wager', { value: Math.floor((me.maxWager ?? 0) * Math.random()) }); return; }
-      const m = q!.mechanic as Mechanic; const right = room.rehearsalAnswer(); const opts = (q!.options ?? []).filter(x => x.id !== me.ownOptionId && !me.gone?.includes(x.id)); if (me.effects?.some(e => e.power !== 'wobble')) { setTimeout(() => { for (let n = 0; n < 6; n++) act('iceBreak'); act('wipe'); }, 900 / speed).unref(); setTimeout(go, 3600 / speed).unref(); return; }
+      const m = q!.mechanic as Mechanic; const right = room.rehearsalAnswer(); const opts = (q!.options ?? []).filter(x => x.id !== me.ownOptionId && !me.gone?.includes(x.id)); if (me.effects?.some(e => e.power === 'ice' || e.power === 'smoke')) { setTimeout(() => { for (let n = 0; n < 10; n++) act('iceBreak'); act('wipe'); }, 900 / speed).unref(); setTimeout(go, 3600 / speed).unref(); return; }
       act('answer', { value: m === 'almost' ? 40 + Math.floor(Math.random() * 60) : m === 'order' ? (Math.random() < .4 ? right : [...opts].sort(() => Math.random() - .5).map(x => x.id)) : m === 'who' ? any(v.players).id : right && Math.random() < .5 ? right : any(opts).id });
     }; const wait = room.phase === 'POWER_SELECT' ? 900 + i * 450 + Math.random() * 1200 : 1500 + i * 700 + Math.random() * 2500; setTimeout(go, wait / speed).unref(); });
   };

@@ -71,6 +71,8 @@ export class Director {
     if (n >= 4 && [...r.after.values()].some(s => s > 0)) for (const [id, x] of now) if (x === n) this.low.set(id, this.round);
     for (const t of rv.thefts ?? []) add(2, 'theft', t.by); for (const d of rv.doubles ?? []) if (!d.won && d.amount > 0) add(2, 'double-lost', d.id);
     if (r.mechanic === 'fake') { const need = Math.max(2, Math.ceil(n / 3)); for (const f of rv.fakes ?? []) { if (f.truth || f.authors.length !== 1) continue; const v = f.voters.filter(x => x !== f.authors[0]).length; if (v >= need) add(1, 'great-lie', f.authors[0]); else if (!v && (rv.fakes ?? []).some(x => x.voters.length)) add(3, 'bad-lie', f.authors[0]); } return out; }
+    /* a secret vote: only the count, which is on the TV for everybody */
+    if (r.mechanic === 'who') { const c = Object.values(rv.counts ?? {}).filter(x => x > 0).sort((a, b) => b - a), all = c.reduce((s, x) => s + x, 0), w = rv.winners ?? [], gap = (c[0] ?? 0) - (c[1] ?? 0); if (all < 3 || !w.length) return out; if (w.length > 1) add(2, 'vote-tie'); else if (c.length === 1) add(1, 'vote-all', w[0]); else if (gap === 1) add(2, 'vote-close', w[0]); else add(2, 'vote-most', w[0]); return out; }
     if (!CLEAR.includes(r.mechanic)) return out;
     for (const p of ps) { const did = q.includes(p.id), ok = r.right.has(p.id); this.good.set(p.id, did && ok ? (this.good.get(p.id) ?? 0) + 1 : 0); this.bad.set(p.id, did && !ok ? (this.bad.get(p.id) ?? 0) + 1 : 0); /* no answer is neither */
       if (this.good.get(p.id) === 3) add(2, 'hot-streak', p.id); if (this.bad.get(p.id) === 3) add(2, 'cold-streak', p.id); if (did && !ok && r.casts.some(c => c.by === p.id && c.power === 'luck')) add(2, 'luck-wasted', p.id); }
@@ -86,6 +88,11 @@ export class Director {
   reveal(ps: Who[], r: Round, base: number, share: number, general: string): Plan {
     this.round++; const idea = this.choose(this.ideas(ps, r), 3), p = idea?.who ? ps.find(x => x.id === idea.who) : undefined; const quiet = !idea && ['some'].includes(general) && this.rng() < .4; const make = (at: number) => idea ? this.remark(at, idea.cat, p) : quiet ? { say: [], end: at } : this.remark(at, general);
     const c = make(0), late = 700, ms = Math.max(base, (late + c.end + 1900) / (1 - share)); const at = Math.round(ms * share) + late; return { ms: Math.round(ms), say: c.say.map(s => ({ ...s, at: s.at + at })), star: p?.id };
+  }
+  /** The break is over: the lights go down, one dry remark in the dark, and then the last act by name. */
+  lastCall(): Plan {
+    const a = this.line('break-over'), b = this.fixed('act-The Last Bargain', 0), c = this.chain(900, a.text, [a]), name = Math.round(c.end + 800), d = this.chain(name + 1300, b.text, [b]), end = d.end + 1300, at = (k: string, x: number) => ({ name: k, at: Math.round(name + (end - name) * x) });
+    return { ms: Math.round(end), beats: [{ name: 'dark', at: 0 }, { name: 'name', at: name }, at('cast', .2), at('doubt', .36), at('tease', .6), at('leave', .84)], say: [...c.say, ...d.say] };
   }
   wager(): Plan { return { ms: 0, ...this.remark(700, 'wager') }; }
   /** The winner waits for the host to finish his sentence. */

@@ -1,4 +1,4 @@
-import { beats } from './beats';
+import { beats } from './beats'; import { BREAK, LAST } from './info';
 import type { View } from './types';
 /** The soundtrack: the owner's own Suno recordings, in client/public/music. A missing file is simply silence, or the old synthesised tune in the lobby. The first type the TV can play is used. */
 export interface Track { file: string; types: readonly string[]; gain: number; loop?: readonly [number, number]; /** What plays when this one is over. */ then?: 'lobby' }
@@ -14,14 +14,16 @@ export const TRACKS = {
 export type Song = keyof typeof TRACKS;
 const SLY = ['fake', 'who', 'read'];
 /** The Last Bargain has its own track, from its curtain to the winner. */
-const last = (v: View) => v.phase.startsWith('FINAL') || v.block?.name === 'The Last Bargain';
+const last = (v: View) => v.phase.startsWith('FINAL') || v.block?.name === LAST;
+/** The break keeps the lounge tune of the interval, so it feels like one. */
+const resting = (v: View) => v.block?.name === BREAK;
 export interface Step { at: number; song: Song; /** How far the music steps forward: 1 is the full bed. */ level: number }
 /** The score of a phase: which track plays and how strongly, from which moment. There is always music. It leans back under words and results, and holds its breath for well under a second just before a verdict. */
 export function score(v: View): Step[] {
-  const bed: Song = last(v) ? 'final' : SLY.includes(v.question?.mechanic ?? '') ? 'bluff' : 'thinking'; const b = beats(v), t = (n: string) => b.find(x => x.name === n)?.at ?? 0; const on = (level: number, song: Song = bed, at = 0): Step => ({ at, song, level });
+  const bed: Song = last(v) ? 'final' : resting(v) ? 'intermission' : SLY.includes(v.question?.mechanic ?? '') ? 'bluff' : 'thinking'; const b = beats(v), t = (n: string) => b.find(x => x.name === n)?.at ?? 0; const on = (level: number, song: Song = bed, at = 0): Step => ({ at, song, level });
   switch (v.phase) {
     case 'LOBBY': return [on(1, 'lobby')]; case 'OPENING': return [on(1, 'lobby')];
-    case 'INTRO': return [on(.6), on(.85, bed, t('name'))]; case 'INTERMISSION': return [on(1, 'intermission')];
+    case 'INTRO': if (v.plan) return [on(.55), on(1, bed, t('name'))]; return [on(.6), on(.85, bed, t('name'))]; case 'INTERMISSION': return [on(1, 'intermission')];
     case 'ATTACK': return [on(.6), on(.9, bed, v.plan?.steps ? t('h0') : t(v.attacks?.length ? 'hit' : 'after'))];
     case 'LOCKED': return [on(.75)];
     case 'REVEAL': case 'FINAL_REVEAL': { const verdict = t('verdict'), hush = Math.max(0, verdict - 650); return [on(.7), on(.2, bed, hush), on(.75, bed, verdict + 60), on(.95, bed, t('points') + 900)]; }
@@ -34,4 +36,4 @@ export function score(v: View): Step[] {
 /** The step that counts at this moment of the phase. */
 export const stepAt = (s: Step[], ms: number) => { let i = 0; while (i + 1 < s.length && s[i + 1].at <= ms) i++; return i; };
 /** What to have ready before its scene starts. */
-export const upNext = (v: View): Song | null => v.phase === 'FINAL_REVEAL' || v.phase === 'PODIUM' ? 'victory' : v.phase === 'OPENING' ? 'thinking' : v.phase === 'INTERMISSION' && v.number >= v.total - 1 ? 'final' : null;
+export const upNext = (v: View): Song | null => v.phase === 'FINAL_REVEAL' || v.phase === 'PODIUM' ? 'victory' : v.phase === 'OPENING' ? 'thinking' : resting(v) && ['QUESTION', 'LOCKED', 'REVEAL'].includes(v.phase) ? 'final' : null;

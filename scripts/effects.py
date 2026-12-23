@@ -67,3 +67,7 @@ save('deal', mix(.42, (0, cloth(.15, 1300, 8000, .9, .7)), (.11, wood(560, .12, 
 save('smoke', mix(1.5, (0, wood(300, .15, .7)), (0, thump(58, .4, .9)), (.04, cloth(1.3, 180, 2600, 1.1, .22)), (.1, cloth(1.1, 2500, 7000, .25, .3)), (.12, reed([(0, r - 5), (.6, r - 8)], .7, .3))), -10, .35)
 save('luck', mix(1.3, *[(i * .06 + rng.uniform(0, .02), celesta(r + 36 + n, .8, .35 + .03 * i)) for i, n in enumerate([0, 4, 6, 7, 11, 12, 16, 18])], (.5, coin(.35, 3300)), (0, cloth(.6, 3000, 9000, .15))), -12, .45)
 save('voodoo', mix(1.5, *[(i * .17, thump(76, .28, .8)) for i in (0, 1, 3)], *[(i * .17, wood(240 + 40 * i, .15, .5)) for i in range(4)], (.55, reed([(0, r + 1), (.3, r + 2.5), (.5, r - 1), (.8, r + .5)], .85, .6)), (.55, strings([r - 12, r - 6, r + 1], .9, .5, 1))), -9, .4)
+# ---- the ice on a phone: one crack per tap, and the moment it gives ----
+glassy = lambda n, span, v, lo=2400, hi=7800: [(rng.random() ** 1.5 * span, modes(.42, [(rng.uniform(lo, hi), v * rng.uniform(.3, 1), rng.uniform(.02, .11))])) for _ in range(n)]
+save('crack', mix(.3, (0, wood(1500, .07, .8)), (0, cloth(.035, 2600, 9500, 1.2, .2)), (.004, modes(.2, [(3350, .5, .03), (5120, .35, .02)])), *[(.01 + a, b) for a, b in glassy(4, .06, .3)]), -10, .2, .25)
+save('shatter', mix(1.7, (0, thump(88, .4, 1.2)), (0, cloth(.16, 1500, 10000, 2.2, .12)), (0, wood(760, .1, 1)), *[(.004 + a, b) for a, b in glassy(34, .22, .7)], *[(.2 + a, b) for a, b in glassy(26, .8, .3, 3200, 8800)], (.1, celesta(r + 36, .9, .3)), (.18, celesta(r + 43, 1, .28)), (.27, celesta(r + 48, 1.1, .24))), -6, .4)

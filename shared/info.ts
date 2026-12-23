@@ -1,5 +1,7 @@
 import type { Category, Mechanic, Power } from './types.js';
 export const CATEGORY: Record<Category, string> = { GP: 'Greece vs Poland', NL: 'How Dutch Are You?', WORLD: 'Around the World', GEN: 'Generation Clash', POP: 'Pop Culture', FOOD: 'Food & Drinks', WTF: 'WTF Facts', BRAIN: 'Brain Games', SOCIAL: 'The Usual Suspects' };
+/** The breather before the last act: secret votes only, no points and no powers. */
+export const BREAK = 'The Devil’s Break', LAST = 'The Last Bargain';
 export const MECHANIC: Record<Mechanic, { name: string; how: string }> = {
   pick: { name: 'Pick It', how: 'Four options. The first right answer gets 10, the next 8, then 6…' },
   almost: { name: 'Almost Right', how: 'Guess the number. The closest gets 10 points.' },
@@ -14,14 +16,14 @@ export const MECHANIC: Record<Mechanic, { name: string; how: string }> = {
 };
 export type Kind = 'attack' | 'defence' | 'self';
 export const POWER: Record<Power, { name: string; /** A few words, for the card itself. */ short: string; how: string; attack: boolean; kind: Kind }> = {
-  ice: { name: 'Freeze', short: 'They must smash the ice', how: 'Ice over a rival. They must smash it, 5 seconds at most.', attack: true, kind: 'attack' },
+  ice: { name: 'Freeze', short: 'They must smash the ice', how: 'Ice over a rival. It takes 10 taps to smash, or 5 seconds to melt.', attack: true, kind: 'attack' },
   wobble: { name: 'Wobble', short: 'Their answers sway', how: 'Make a rival’s answers sway for 5 seconds.', attack: true, kind: 'attack' },
   smoke: { name: 'Smoke Screen', short: 'Hides their answers', how: 'Hide a rival’s answers in smoke until they wipe it off.', attack: true, kind: 'attack' },
   thief: { name: 'Thief', short: 'Be right, steal 2 points', how: 'Answer right and steal up to 2 points from a rival.', attack: true, kind: 'attack' },
   mirror: { name: 'Mirror', short: 'Sends every attack back', how: 'Send back every attack on you this question.', attack: false, kind: 'defence' },
   double: { name: 'Double or Nothing', short: 'Right: double. Wrong: lose 3', how: 'Right: double points. Wrong: lose up to 3.', attack: false, kind: 'self' },
   luck: { name: 'Devil’s Luck', short: 'Burns 2 wrong answers', how: 'Burn two wrong answers.', attack: false, kind: 'self' },
-  voodoo: { name: 'Voodoo Curse', short: 'Shuffles their answers', how: 'Shuffle a rival’s answers before they can tap.', attack: true, kind: 'attack' },
+  voodoo: { name: 'Voodoo Curse', short: 'Their answers trade places', how: 'A rival’s answers keep trading places for 4 seconds. They can still catch one.', attack: true, kind: 'attack' },
 };
 const ALL: readonly Power[] = ['ice', 'wobble', 'smoke', 'thief', 'mirror', 'double', 'luck', 'voodoo'];
 /** Which powers make sense in which round. Two answers cannot be halved or usefully shuffled; numbers and orders have no plain right or wrong for a thief or a dare; the secret votes are left alone. In Fake It the powers come after the writing, for the vote. */
