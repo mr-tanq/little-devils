@@ -31,7 +31,7 @@ export class Room {
   private reveal: Reveal | null = null; private seen = new Set<string>(); private skipped = false; private assets = new Map<string, string>(); private url: string | undefined; private closed = false;
   constructor(readonly code: string, readonly hostToken: string, private bank: Question[], private clock: Clock, private rng: Rng, private id: (n: number) => string, public onChange: () => void = () => {}, private speed = 1, private rehearsal?: () => Card[]) { this.createdAt = this.lastActivity = clock.now(); }
 
-  /** The private characters, once somebody here has said the secret word. */ roster: Portrait[] | null = null;
+  /** The private characters, once somebody here has found them. */ roster: Portrait[] | null = null;
   openRoster(list: Portrait[]) { if (!this.roster) { this.roster = list; this.bump(); } }
 
   /** The podium: who tapped "Play again", and who went home. Those who quit stay on the podium until the next game. */

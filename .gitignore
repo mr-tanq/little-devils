@@ -3,6 +3,6 @@ dist/
 *.log
 .DS_Store
 test-output/
-# The private roster: only the encrypted file may be committed, never keys, names or drawings
+# The secret characters: only the sealed file is committed
 private/*
 !private/roster.bin

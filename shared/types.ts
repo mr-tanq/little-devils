@@ -48,7 +48,7 @@ export interface Reveal {
 export interface View {
   code: string; revision: number; phaseId: string; phase: Phase; serverNow: number; startedAt: number; deadline: number | null; paused: boolean; pausedLeft?: number;
   /** On the podium: who wants another round, and how many are still here. */ again?: { ids: string[]; of: number };
-  /** Only in a room that knows the secret word. */ roster?: Portrait[];
+  /** Only in a room where somebody found the secret characters. */ roster?: Portrait[];
   settings: Settings; players: PublicPlayer[]; minPlayers: number; maxPlayers: number; minutes: Record<Length, number>;
   block?: { name: string; blurb: string; index: number; count: number; art: number };
   number: number; total: number;

@@ -70,13 +70,11 @@ The scenes of each reveal follow the server's clock (`shared/beats.ts`), so a pa
 npx tsx tests/e2e/rehearsal.ts
 ```
 
-## Private characters
-A group can add characters of its own. This repository is public, so their drawings and names must never be committed as they are: git ignores everything in `private/` except the one encrypted file the game reads, `private/roster.bin`.
+## Secret characters
+In the lobby, five quick taps on your own character (or on the logo below it) open an extra set for the whole room. No password and no settings on the host.
 
-- `scripts/roster-faces.py` lines up the supplied heads with the bodies; `scripts/roster-pack.ts` seals the result with AES-256-GCM.
-- The server needs `ROSTER_KEY` (64 hexadecimal characters) and `ROSTER_WORD` (5 or more characters) in its environment. Without them, nothing changes in the game.
-- In the lobby, five quick taps on your own character (or on the logo below it) ask for the word. One right answer opens the characters for that room only. Drawings then travel like photos: with a room token, never cached.
-- The word is limited to a few guesses a minute. Anyone who is in an opened room can see the drawings, and can of course take a screenshot.
+- The drawings and names are in one sealed file, `private/roster.bin`. Its key is in `server/roster.ts`, so this only keeps them out of sight: anyone who reads the code can open it, and so can anyone who hosts a room and knows the taps.
+- `scripts/roster-faces.py` lines up the supplied heads with the bodies; `scripts/roster-pack.ts` seals the result. git ignores everything else in `private/`.
 
 ## Play from a website
 No computer needed on the night: the TV and the phones all open the same address.
@@ -97,7 +95,7 @@ Or choose **New > Web Service**, paste the repository address and enter: build `
 | `npm run test:e2e` | A full Classic game with six phone browsers and a TV browser, including reloads and a dropped connection. Then 36 screens at six sizes with ten players and very long names |
 | `npx tsx tests/e2e/powers.ts` | The Devil's Draw and the attack scenes: five against one, mirror, points and places |
 | `npx tsx tests/e2e/layouts.ts 6` | The same screens with another number of players |
-| `npx tsx tests/e2e/roster.ts` | Private characters from five taps to the podium. `FAKE_ROSTER=1` uses invented ones |
+| `npx tsx tests/e2e/roster.ts` | Secret characters from five taps to the podium. `FAKE_ROSTER=1` uses invented ones |
 | `npx tsx tests/e2e/cast.ts face.jpg` | Pictures of all ten characters with every cartoon face and with a photo |
 
 These use automated Chromium. The TV lobby, question and reveal were also opened in Chromium 69 (2018), standing in for an older TV. **No physical TV or phone has been tested.**

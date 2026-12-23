@@ -25,7 +25,7 @@ export async function startServer(o: Options = {}) {
   const rooms = new Map<string, Room>(); const app = express(); const http = createServer(app); app.disable('x-powered-by');
   const proxied = process.env.TRUST_PROXY === '1' || !!process.env.RENDER; if (proxied) app.set('trust proxy', 1);
   const ipOf = (h: Record<string, unknown>, addr?: string) => proxied && typeof h['x-forwarded-for'] === 'string' ? h['x-forwarded-for'].split(',').at(-1)!.trim() : addr ?? '?';
-  const mayCreate = limiter(o.createLimit ?? 20, 600e3), mayMiss = limiter(30, 60e3), mayUpload = limiter(40, 60e3), mayGuess = limiter(8, 60e3), guesses = limiter(60, 60e3);
+  const mayCreate = limiter(o.createLimit ?? 20, 600e3), mayMiss = limiter(30, 60e3), mayUpload = limiter(40, 60e3);
   const roster = o.roster !== undefined ? o.roster : findRoster(resolve(root, 'private/roster.bin'));
   const sameOrigin = (h: Record<string, unknown>) => { const g = h.origin; if (!g) return true; try { return new URL(String(g)).host === String(proxied && h['x-forwarded-host'] || h.host); } catch { return false; } };
   app.use((_q, r, n) => { r.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY' }); if (!o.dev) r.set('Content-Security-Policy', "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"); n(); });
@@ -43,7 +43,7 @@ export async function startServer(o: Options = {}) {
   // Photos: only for people in the room (or its TV), only from memory, never cached.
   const auth = (q: Request) => { const room = rooms.get(String(q.params.code)); const t = q.get('x-token'); if (!room || !t) return null; const player = room.byToken(t); return player || t === room.hostToken ? { room, player } : null; };
   app.get('/api/photo/:code/:id', (q, r) => { const a = auth(q); const p = a?.room.players.get(q.params.id); if (!a || !p?.photo) { r.sendStatus(a ? 404 : 403); return; } r.set({ 'Cache-Control': 'no-store', 'Content-Type': 'image/webp' }).send(p.photo); });
-  // The private characters: same rule as photos, and only in a room that was given the secret word.
+  // The private characters: same rule as photos, and only in a room where somebody found them.
   app.get('/api/roster/:code/:id/:part', (q, r) => { const a = auth(q); const b = a?.room.roster ? roster?.file(q.params.id, q.params.part) : undefined; if (!b) { r.sendStatus(a ? 404 : 403); return; } r.set({ 'Cache-Control': 'no-store', 'Content-Type': 'image/webp' }).send(b); });
   const photoError = (r: Response, code: number, error: string) => { r.status(code).json({ ok: false, error }); };
   app.post('/api/photo/:code', (q, r, n) => { if (!sameOrigin(q.headers)) return photoError(r, 403, 'Wrong origin.'); if (!mayUpload(ipOf(q.headers, q.socket.remoteAddress))) return photoError(r, 429, 'Slow down a little.'); n(); }, express.raw({ type: () => true, limit: 200 * 1024 }), async (q, r) => {
@@ -93,12 +93,8 @@ export async function startServer(o: Options = {}) {
     });
     on('peek', d => { const { code } = z.object({ code: z.string().max(12) }).parse(d); const r = find(code); return r instanceof Room ? { ok: true, code: r.code, phase: r.phase, taken: [...r.players.values()].map(p => ({ creature: p.avatar.creature, color: p.avatar.color })), full: r.players.size >= 10 } : r; });
     on('join', d => { const j = Join.parse(d); const r = find(j.code); if (!(r instanceof Room)) return r; const seat = seats.get(s); if (seat?.room === r && seat.pid) return { ok: false, error: 'You are already in this room.', code: 'dup' }; const a = r.join(j.name, j.avatar); if (a.ok) sit({ room: r, role: 'player', pid: a.playerId as string, host: false }); return a; });
-    // Five taps on the logo ask first (no word), then with the word. A game without private characters just says there is nothing here.
-    on('roster', d => {
-      const { word } = z.object({ word: z.string().max(60).optional() }).strict().parse(d ?? {}); const seat = seats.get(s); if (!roster || !seat?.pid || seat.room.phase !== 'LOBBY') return { ok: false, error: 'Nothing to see here.', code: 'none' };
-      if (seat.room.roster) return { ok: true, open: true }; if (word === undefined) return { ok: true, open: false };
-      if (!mayGuess(ip) || !guesses('all')) return { ok: false, error: 'Too many guesses. Wait a minute.', code: 'rate' }; if (!roster.opens(word)) return { ok: false, error: 'That is not the word.', code: 'word' }; seat.room.openRoster(roster.list); return { ok: true, open: true };
-    });
+    // Five taps in the lobby: the whole room may now pick from the secret characters.
+    on('roster', () => { const seat = seats.get(s); if (!seat?.pid) return { ok: false, error: 'Join the room first.', code: 'gone' }; if (seat.room.phase !== 'LOBBY') return { ok: false, error: 'Characters can only be changed in the lobby.' }; if (!roster) return { ok: false, error: 'The secret characters are not on this server.', code: 'none' }; seat.room.openRoster(roster.list); return { ok: true }; });
     on('act', d => {
       const m = Msg.parse(d); const seat = seats.get(s); if (!seat || seat.room.code !== m.code) return { ok: false, error: 'You are not in this room.', code: 'gone' };
       const prev = done.get(m.actionId); if (prev) return prev; let r: Ack;
