@@ -547,8 +547,8 @@
    "final": true
   },
   "bg/final": {
-   "file": "backgrounds/final.svg",
-   "final": false
+   "file": "backgrounds/final.webp",
+   "final": true
   },
   "bg/phone": {
    "file": "backgrounds/phone.svg",

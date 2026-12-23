@@ -1,5 +1,5 @@
 // The TV's sound: voice, music and effects, each on its own bus. Effects are files made by scripts/effects.py; the simple live ones below stand in when a file is missing.
-import { TRACKS, type Track, type Song } from '../../shared/music';
+import { TRACKS, type Track, type Song } from '../../shared/music'; import { CALLS } from '../../shared/voice';
 let ctx: AudioContext | null = null, master: GainNode | null = null, out: GainNode | null = null, voiceBus: GainNode | null = null, musicBus: GainNode | null = null, stage: GainNode | null = null, loop = 0; let muted = false, level = .7;
 export const unlock = () => { if (!ctx) { const C = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext; if (!C) return; ctx = new C(); master = ctx.createGain(); master.gain.value = muted ? 0 : level; const lid = ctx.createDynamicsCompressor(); lid.threshold.value = -5; lid.knee.value = 4; lid.ratio.value = 14; lid.attack.value = .003; lid.release.value = .2; master.connect(lid); lid.connect(ctx.destination); const bus = () => { const g = ctx!.createGain(); g.connect(master!); return g; }; out = bus(); voiceBus = bus(); musicBus = bus(); stage = ctx.createGain(); stage.connect(musicBus); } void ctx.resume(); };
 export const setVolume = (v: number, m: boolean) => { level = v; muted = m; if (master && ctx) master.gain.setTargetAtTime(m ? 0 : v, ctx.currentTime, .03); };
@@ -24,7 +24,7 @@ export const play = (c: Cue) => { if (!ready() || muted || !ctx || !out) return;
 export const lobby = (on: boolean) => { clearInterval(loop); loop = 0; if (!on) return; const bass = [38, 45, 43, 38, 46, 43, 45, 45], top = [[62, 65], [61, 64], [58, 62], [57, 62], [62, 65], [58, 62], [61, 64], [61, 67]], tune = [74, 0, 73, 0, 69, 70, 73, 0]; let bar = 0; const go = () => { if (!ready() || muted || document.hidden) return; const b = bar++ % 8; pluck(bass[b], 0, .13); for (const k of [.42, .84]) for (const n of top[b]) pluck(n, k, .035); if (tune[b]) bell(tune[b], .42, .035); }; go(); loop = window.setInterval(go, 1260); };
 
 /** Goes up whenever recordings are replaced, so a TV never keeps old ones. */
-const EDITION = 'v4';
+const EDITION = 'v5';
 /** The music leans back or steps forward with the scene. Never a cut: a breath down, a slower swell up. */
 let strength = 1; export const swell = (to: number) => { const up = to > strength; strength = to; if (ctx && stage) stage.gain.setTargetAtTime(to, ctx.currentTime, up ? .35 : .16); };
 /** Two low thuds, for the final bet. */
@@ -33,15 +33,21 @@ export const heart = (near: boolean) => { if (!ready() || muted) return; knock(0
 const duck = (on: boolean) => { if (!ctx) return; musicBus?.gain.setTargetAtTime(on ? .4 : 1, ctx.currentTime, on ? .1 : .45); out?.gain.setTargetAtTime(on ? .62 : 1, ctx.currentTime, on ? .05 : .2); };
 
 // ---- the host's voice: short recordings from this server, fetched once the TV may make sound ----
-const tapes = new Map<string, AudioBuffer>(); const asked = new Set<string>(); let talk: { file: string; src: AudioBufferSourceNode; g: GainNode; end: number } | null = null; const ears = new Set<() => void>(); const tell = () => ears.forEach(f => f());
+// They wait in memory as files. Only the next few are unpacked, because a TV has little room.
+const raws = new Map<string, ArrayBuffer>(), tapes = new Map<string, AudioBuffer>(); const asked = new Set<string>(); let talk: { file: string; src: AudioBufferSourceNode; g: GainNode; end: number } | null = null, wanted = ''; const ears = new Set<() => void>(); const tell = () => ears.forEach(f => f());
+/** A name whose recording never arrived is called something neutral. */
+const real = (file: string) => file[0] === '@' && !raws.has(file) ? `call-${CALLS.length}` : file;
 export const onVoice = (f: () => void) => { ears.add(f); return () => { ears.delete(f); }; }; export const talking = () => talk?.file ?? '';
 /** True when this line will be heard, so it does not have to be written. */
-export const voiced = (file: string) => ready() && !muted && level > 0 && tapes.has(file);
-export async function loadVoice(files: string[]) { for (const f of files) { if (!ctx || asked.has(f)) continue; asked.add(f); try { const r = await fetch(`/voice/${f}.mp3?${EDITION}`); if (!r.ok) throw new Error('voice'); const raw = await r.arrayBuffer(); tapes.set(f, await new Promise<AudioBuffer>((ok, no) => { (ctx!.decodeAudioData(raw, ok, no) as Promise<AudioBuffer> | undefined)?.catch(() => { /* told through no */ }); })); tell(); } catch { asked.delete(f); } } }
-export const hush = () => { if (!talk || !ctx) return; const t = talk; talk = null; duck(false); t.g.gain.setTargetAtTime(0, ctx.currentTime, .07); try { t.src.stop(ctx.currentTime + .35); } catch { /* already over */ } tell(); };
+export const voiced = (file: string) => ready() && !muted && level > 0 && raws.has(real(file));
+const decode = (raw: ArrayBuffer) => new Promise<AudioBuffer>((ok, no) => { (ctx!.decodeAudioData(raw.slice(0), ok, no) as Promise<AudioBuffer> | undefined)?.catch(() => { /* told through no */ }); });
+export async function loadVoice(files: string[], at?: { code: string; token: string }) { for (const f of files) { if (!ctx || asked.has(f)) continue; asked.add(f); try { const r = f[0] === '@' ? await fetch(`/api/roster/${at!.code}/${f.slice(1)}/voice`, { headers: { 'x-token': at!.token }, cache: 'no-store' }) : await fetch(`/voice/${f}.mp3?${EDITION}`); if (!r.ok) throw new Error('voice'); raws.set(f, await r.arrayBuffer()); tell(); } catch { asked.delete(f); } } }
+/** Unpack what the coming scene will say. */
+export async function cueUp(files: string[]) { for (const f of files.map(real)) { const raw = raws.get(f); if (!ctx || !raw || tapes.has(f)) continue; try { const b = await decode(raw); for (const k of tapes.keys()) { if (tapes.size < 24) break; if (!files.includes(k) && talk?.file !== k) tapes.delete(k); } tapes.set(f, b); } catch { raws.delete(f); } } }
+export const hush = () => { wanted = ''; if (!talk || !ctx) return; const t = talk; talk = null; duck(false); t.g.gain.setTargetAtTime(0, ctx.currentTime, .07); try { t.src.stop(ctx.currentTime + .35); } catch { /* already over */ } tell(); };
 /** The scene is over: a last word may finish, a speech may not. */
 export const wrapUp = () => { if (talk && ctx && talk.end - ctx.currentTime > 1.6) hush(); };
-export function speak(file: string) { if (!voiced(file) || !ctx || !out) return; hush(); const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = tapes.get(file)!; g.gain.value = 1.25; src.connect(g); g.connect(voiceBus!); duck(true); const me = { file, src, g, end: ctx.currentTime + src.buffer.duration }; talk = me; src.onended = () => { if (talk === me) { talk = null; duck(false); tell(); } }; src.start(); tell(); }
+export async function speak(name: string) { if (!voiced(name) || !ctx || !out) return; const file = real(name); hush(); wanted = file; if (!tapes.has(file)) { await cueUp([file]); if (wanted !== file || !tapes.has(file)) return; } const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = tapes.get(file)!; g.gain.value = 1.25; src.connect(g); g.connect(voiceBus!); duck(true); const me = { file, src, g, end: ctx.currentTime + src.buffer.duration }; talk = me; src.onended = () => { if (talk === me) { talk = null; duck(false); tell(); } }; src.start(); tell(); }
 
 // ---- the music: one track at a time, melting into the next ----
 // Files wait in memory as they are (small). Only the few in use are unpacked, because a TV has little room and an unpacked minute is over 20 MB.

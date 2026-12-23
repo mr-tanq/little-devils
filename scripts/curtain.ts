@@ -1,0 +1,11 @@
+// Cuts the opening curtain into two halves, and the theatre around it into a frame that stays put while they open. Usage: npx tsx scripts/curtain.ts
+import sharp from 'sharp';
+const W = 1920, H = 1080, SRC = 'art-source/backgrounds', OUT = 'client/public/art/backgrounds'; const raw = async (f: string) => (await sharp(f).resize(W, H, { fit: 'fill' }).ensureAlpha().raw().toBuffer()); const [stage, full] = await Promise.all([raw(`${SRC}/stage.png`), raw(`${SRC}/opening-curtain.png`)]);
+// the empty stage: look up and sideways from the middle until something is lit. All behind that is frame, dark folds included
+const dark = (x: number, y: number) => { const i = (y * W + x) * 4; return Math.max(stage[i], stage[i + 1], stage[i + 2]) < 44; }; const reach = (x: number, y: number, dx: number, dy: number) => { while (x > 0 && x < W - 1 && y > 0 && dark(x, y)) { x += dx; y += dy; } return dx ? x : y; };
+const top = Array.from({ length: W }, (_, x) => reach(x, 600, 0, -1)), side = Array.from({ length: H }, (_, y) => [reach(960, y, -1, 0), reach(960, y, 1, 0)]); const hole = (x: number, y: number) => y >= top[x] && (y < 165 ? x > 120 && x < W - 120 : x > side[y][0] && x < side[y][1]);
+const mask = Buffer.alloc(W * H); for (let i = 0; i < W * H; i++) { const x = i % W, y = (i - x) / W; mask[i] = hole(x, y) || (y > 930 && x > 66 && x < W - 66) ? 0 : 255; }
+const soft = await sharp(mask, { raw: { width: W, height: H, channels: 1 } }).median(5).blur(.8).toColourspace('b-w').raw().toBuffer(); const frame = Buffer.from(stage); for (let i = 0; i < W * H; i++) frame[i * 4 + 3] = soft[i]; await sharp(frame, { raw: { width: W, height: H, channels: 4 } }).webp({ quality: 86, alphaQuality: 92 }).toFile(`${OUT}/frame.webp`);
+// the cloth ends where the floor begins, along the same shallow arc
+const cloth = Buffer.from(full); for (let i = 0; i < W * H; i++) { const x = i % W, y = (i - x) / W, u = (x - 960) / 960, hem = 968 + 20 * u * u; cloth[i * 4 + 3] = y < hem - 5 ? 255 : y > hem + 5 ? 0 : Math.round(255 * (hem + 5 - y) / 10); }
+for (const [name, left] of [['left', 0], ['right', 960]] as const) await sharp(cloth, { raw: { width: W, height: H, channels: 4 } }).extract({ left, top: 0, width: 960, height: H }).webp({ quality: 84 }).toFile(`${OUT}/curtain-${name}.webp`);

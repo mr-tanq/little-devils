@@ -52,7 +52,7 @@ function Body({ v, me, run, token, setNote, calm, mech }: { v: View; me: Me; run
   const q = v.question; const beat = useBeat(v);
   switch (v.phase) {
     case 'LOBBY': return <Lobby v={v} me={me} run={run} token={token} setNote={setNote} calm={calm} />;
-    case 'COUNTDOWN': return <Look title="It begins">Keep this phone awake and close.</Look>;
+    case 'OPENING': return <Look title="Curtain up!">Watch the TV. Keep this phone awake and close.</Look>;
     case 'INTRO': return <Look title={v.block!.name}>{v.block!.blurb}</Look>;
     case 'DEAL': return <Dealt me={me} seen={['one', 'two', 'three'].filter(beat.is).length} />;
     case 'POWER_SELECT': return <Powers v={v} me={me} run={run} />;

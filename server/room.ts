@@ -1,18 +1,17 @@
-import type { Ack, Attack, Avatar, Award, Cast, Effect, Length, Option, Phase, Power, Question, Reveal, Settings, View, Portrait } from '../shared/types.js';
+import type { Ack, Attack, Avatar, Award, Cast, Effect, Length, Option, Phase, Plan, Power, Question, Reveal, Settings, View, Portrait } from '../shared/types.js';
 import { WORKS } from '../shared/info.js';
 import { buildDeck, PLANS, shuffle, type Card, type Rng } from './deck.js';
 import * as S from './scoring.js';
+import { Director } from './director.js'; import { pointsAt } from '../shared/beats.js'; import { verdict } from '../shared/voice.js';
 
 export interface Clock { now(): number; set(fn: () => void, ms: number): unknown; clear(h: unknown): void }
 export const realClock: Clock = { now: () => Date.now(), set: (f, ms) => setTimeout(f, ms), clear: h => clearTimeout(h as NodeJS.Timeout) };
-export const T = { COUNTDOWN: 7, INTRO: 10.5, DEAL: 8.5, POWER: 6, READ: 4.6, OBSERVE: 8, LOCKED: 1.5, FINAL_WAGER: 18, FINAL_QUESTION: 25, BLUFF_WRITE: 28, BLUFF_VOTE: 22,
+export const T = { INTRO: 10.5, DEAL: 9.5, POWER: 6, READ: 4.6, OBSERVE: 8, LOCKED: 1.8, FINAL_WAGER: 18, FINAL_QUESTION: 25, BLUFF_WRITE: 28, BLUFF_VOTE: 22,
   ANSWER: { pick: 20, almost: 22, blink: 18, real: 15, mystery: 21, order: 25, read: 18, who: 18, odd: 20, fake: 0 } as Record<Question['mechanic'], number>,
   REVEAL: { pick: 8, almost: 9, fake: 14, blink: 9, real: 8, mystery: 8, order: 9, read: 8, who: 9, odd: 8 } as Record<Question['mechanic'], number> };
 export const MIN = 2, MAX = 10; const GRACE = 5000;
 /** How a pile of the same attack adds up. It gets worse, but never longer than this, so everybody can still answer. */
 export const EFFECT = { ice: { ms: () => 5000, need: (n: number) => Math.min(6, 2 + n) }, wobble: { ms: () => 5000, need: () => 0 }, smoke: { ms: () => 7000, need: () => 0 }, voodoo: { ms: (n: number) => Math.min(3400, 1800 + 400 * n), need: () => 0 } };
-/** The length of the attack scene, in seconds: nobody played, only quiet powers, a hit, a hit that comes back. */
-export const show = (a: Attack[], c: Cast[]) => a.some(x => x.reflected) ? 6 : a.length ? 5 : c.length ? 3.6 : 2.8;
 const DEFAULTS: Settings = { length: 'classic', difficulty: 'mixed', powers: true, pictures: true, pace: 'party' };
 
 export interface Player { id: string; name: string; avatar: Avatar; token: string; score: number; ready: boolean; connected: boolean; lostAt: number; inventory: Power[]; streak: number; best: number; fooled: number; truths: number; stolen: number; firsts: number; photo: Buffer | null; photoV: number }
@@ -29,8 +28,9 @@ export class Room {
   private intents: S.Intent[] = []; private passed = new Set<string>(); private attacks: Attack[] = []; private casts: Cast[] = []; /** Everybody whose answer was accepted, in that order. */ private queue: string[] = [];
   private effects = new Map<string, Effect[]>(); private burned = new Map<string, string[]>(); private cursed = new Map<string, string[]>();
   private reveal: Reveal | null = null; private seen = new Set<string>(); private skipped = false; private assets = new Map<string, string>(); private url: string | undefined; private closed = false;
-  constructor(readonly code: string, readonly hostToken: string, private bank: Question[], private clock: Clock, private rng: Rng, private id: (n: number) => string, public onChange: () => void = () => {}, private speed = 1, private rehearsal?: () => Card[]) { this.createdAt = this.lastActivity = clock.now(); }
+  constructor(readonly code: string, readonly hostToken: string, private bank: Question[], private clock: Clock, private rng: Rng, private id: (n: number) => string, public onChange: () => void = () => {}, private speed = 1, private rehearsal?: () => Card[]) { this.createdAt = this.lastActivity = clock.now(); this.director = new Director(rng, () => this.roster); }
 
+  private director: Director; private plan: Plan | null = null;
   /** The private characters, once somebody here has found them. */ roster: Portrait[] | null = null;
   openRoster(list: Portrait[]) { if (!this.roster) { this.roster = list; this.bump(); } }
 
@@ -81,7 +81,7 @@ export class Room {
     if (type === 'skip') {
       if (a.phaseId !== this.phaseId) return fail('Too late, the game has already moved on.', 'stale');
       if (this.paused) return fail('Resume the game first.');
-      if (['REVEAL', 'INTERMISSION', 'INTRO', 'DEAL', 'COUNTDOWN', 'FINAL_REVEAL'].includes(this.phase)) { this.advance(); return OK; }
+      if (['REVEAL', 'INTERMISSION', 'INTRO', 'DEAL', 'OPENING', 'FINAL_REVEAL'].includes(this.phase)) { this.advance(); return OK; }
       if (!PLAYING.includes(this.phase)) return fail('There is nothing to skip.');
       for (const i of this.intents) this.players.get(i.by)?.inventory.push(i.power);
       this.skipNext = true; this.pending = null;
@@ -95,12 +95,12 @@ export class Room {
   /** Pretend players may peek. Real rooms never answer this. */
   rehearsalAnswer(): unknown { if (!this.rehearsal || !this.q) return undefined; return this.q.mechanic === 'order' ? this.q.liveOrder!.map(o => o.id) : this.q.mechanic === 'fake' ? this.options.find(o => o.truth)?.id : this.q.liveCorrect; }
   private standing = new Map<string, number>();
-  private reset() { this.standing.clear(); this.deck = []; this.index = -1; this.q = null; this.clearRound(); this.reveal = null; this.skipped = false; for (const p of this.players.values()) Object.assign(p, { score: 0, inventory: [], streak: 0, best: 0, fooled: 0, truths: 0, stolen: 0, firsts: 0 }); }
+  private reset() { this.director.reset(); this.standing.clear(); this.deck = []; this.index = -1; this.q = null; this.clearRound(); this.reveal = null; this.skipped = false; for (const p of this.players.values()) Object.assign(p, { score: 0, inventory: [], streak: 0, best: 0, fooled: 0, truths: 0, stolen: 0, firsts: 0 }); }
   private start(): Ack {
     if (this.phase !== 'LOBBY') return fail('The game is already running.');
     const here = [...this.players.values()].filter(p => p.connected); if (here.length < MIN) return fail(`You need at least ${MIN} players on their phones.`);
     this.reset(); this.deck = this.rehearsal?.() ?? buildDeck(this.bank, this.settings, this.players.size, this.seen, this.rng); for (const c of this.deck) this.seen.add(c.q.id);
-    this.enter('COUNTDOWN', T.COUNTDOWN); return OK;
+    this.enter('OPENING', 0); return OK;
   }
 
   // ---- phases --------------------------------------------------------------
@@ -108,12 +108,22 @@ export class Room {
   private arm(ms: number) { const id = this.phaseId; this.timer = this.clock.set(() => { if (this.phaseId === id && !this.paused && !this.closed) this.advance(); }, ms); }
   private enter(phase: Phase, seconds: number | null) {
     this.stop(); this.phase = phase; this.phaseId = `p${++this.seq}`; this.startedAt = this.clock.now(); this.subs.clear(); this.assets.clear(); this.url = undefined; this.effects.clear(); this.skipped = this.skipNext; this.skipNext = false;
+    this.plan = this.stage(phase, seconds); if (this.plan?.ms && seconds !== null) seconds = Math.max(seconds, this.plan.ms / 1000); if (this.plan && this.speed !== 1) this.plan = { ...this.plan, beats: this.plan.beats?.map(b => ({ ...b, at: b.at / this.speed })), say: this.plan.say.map(s => ({ ...s, at: s.at / this.speed })) };
     const ms = seconds === null ? null : seconds * 1000 / this.speed; this.deadline = ms === null ? null : this.startedAt + ms;
     if (phase === 'OBSERVE' && this.q?.mechanic === 'blink') this.url = this.asset(this.q.assetId);
     if (phase === 'QUESTION' && this.q?.mechanic === 'mystery') this.url = this.asset(`${this.q.assetId}-s1`);
     if (phase === 'QUESTION' || phase === 'BLUFF_VOTE') this.unleash();
     if (phase === 'REVEAL' && this.q) { if (this.q.mechanic === 'blink') this.reveal!.imageUrl = this.asset(this.q.assetId); if (this.q.mechanic === 'mystery') this.reveal!.imageUrl = this.asset(`${this.q.assetId}-full`); }
     if (ms !== null) this.arm(ms); this.mysteryTimers(); this.bump();
+  }
+  /** The cue sheet of the big scenes. */
+  private stage(phase: Phase, seconds: number | null): Plan | null {
+    const ps = [...this.players.values()];
+    switch (phase) {
+      case 'OPENING': return this.director.opening(ps); case 'ATTACK': return this.director.attack(ps, this.attacks, this.casts); case 'FINAL_WAGER': return this.director.wager(); case 'PODIUM': return ps.length ? this.director.podium(ps) : null;
+      case 'REVEAL': case 'FINAL_REVEAL': { const q = this.q, r = this.reveal; if (!q || !r) return null; const right = new Set(Object.entries(r.answers ?? {}).filter(([, a]) => a.correct).map(([id]) => id)), after = new Map(ps.map(p => [p.id, p.score])); const final = phase === 'FINAL_REVEAL'; return this.director.reveal(ps, { mechanic: q.mechanic, final, reveal: r, queue: this.queue, right, after, casts: this.casts }, (seconds ?? 10) * 1000, pointsAt(final ? 'final' : q.mechanic), verdict({ phase, reveal: r, question: { mechanic: q.mechanic }, players: ps } as unknown as View)); }
+      default: return null;
+    }
   }
   private asset(file: string) { const t = this.id(20); this.assets.set(t, `${file}.png`); return `/img/${this.code}/${t}`; }
   assetFile(token: string) { return this.assets.get(token); }
@@ -163,10 +173,10 @@ export class Room {
   private advance() {
     const slow = this.settings.pace === 'party' ? 1.5 : 1;
     switch (this.phase) {
-      case 'COUNTDOWN': return this.next();
+      case 'OPENING': return this.next();
       case 'INTRO': return this.deal() ? this.enter('DEAL', T.DEAL) : this.begin();
       case 'DEAL': return this.begin();
-      case 'POWER_SELECT': this.attacks = S.resolveAttacks(this.intents); this.casts = S.resolveCasts(this.intents); return this.enter('ATTACK', show(this.attacks, this.casts));
+      case 'POWER_SELECT': this.attacks = S.resolveAttacks(this.intents); this.casts = S.resolveCasts(this.intents); return this.enter('ATTACK', 0);
       case 'ATTACK': return this.q!.mechanic === 'fake' ? this.enter('BLUFF_VOTE', T.BLUFF_VOTE) : this.open(slow);
       case 'READ': return this.q!.mechanic === 'fake' ? this.enter('BLUFF_WRITE', T.BLUFF_WRITE) : this.open(slow);
       case 'OBSERVE': return this.enter('QUESTION', T.ANSWER.blink + (slow > 1 ? 4 : 0));
@@ -278,7 +288,7 @@ export class Room {
   // ---- projection ----------------------------------------------------------
   private bump() { this.revision++; this.onChange(); }
   minutes(): Record<Length, number> {
-    const slow = this.settings.pace === 'party' ? 1.5 : 1, read = slow > 1 ? 9 : T.READ, deal = this.settings.powers ? T.DEAL : 0, pw = this.settings.powers ? this.powerTime() + 5 : 0; const est = (l: Length) => { let t = T.COUNTDOWN + T.FINAL_WAGER + T.FINAL_QUESTION + 10 * slow; PLANS[l].forEach((b, i) => { t += T.INTRO; if (i === PLANS[l].length - 1) return; t += 11 * slow + deal; for (const [m] of b.slots) t += m.reduce((s, x) => s + read + (x === 'fake' ? 50 : T.ANSWER[x]) + (x === 'blink' ? 8 : 0) + (WORKS[x].length ? pw : 0) + T.REVEAL[x] * slow + T.LOCKED, 0) / m.length; }); return Math.ceil(t / 60); };
+    const slow = this.settings.pace === 'party' ? 1.5 : 1, read = slow > 1 ? 9 : T.READ, deal = this.settings.powers ? T.DEAL : 0, pw = this.settings.powers ? this.powerTime() + 13 : 0; const est = (l: Length) => { let t = 38 + T.FINAL_WAGER + T.FINAL_QUESTION + 10 * slow; PLANS[l].forEach((b, i) => { t += T.INTRO; if (i === PLANS[l].length - 1) return; t += 11 * slow + deal; for (const [m] of b.slots) t += m.reduce((s, x) => s + read + (x === 'fake' ? 50 : T.ANSWER[x]) + (x === 'blink' ? 8 : 0) + (WORKS[x].length ? pw : 0) + T.REVEAL[x] * slow + T.LOCKED, 0) / m.length; }); return Math.ceil(t / 60); };
     return { quick: est('quick'), classic: est('classic'), full: est('full') };
   }
   view(role: 'tv' | 'player' | 'host', pid?: string): View {
@@ -299,7 +309,7 @@ export class Room {
     if (this.rehearsal) v.demo = true;
     if (ph === 'INTERMISSION') { const was = new Map([...this.players.keys()].map(id => [id, this.standing.get(id) ?? 0])), r = S.ranks(was); v.before = Object.fromEntries([...was].map(([id, score]) => [id, { score, rank: r.get(id)! }])); }
     if (ph === 'PODIUM') { v.awards = this.awards(); v.again = { ids: [...this.again], of: this.staying().length }; }
-    if (role === 'host') v.isHost = true;
+    if (role === 'host') v.isHost = true; if (role !== 'player' && this.plan && ph !== 'LOBBY') v.plan = this.plan;
     const p = role === 'player' && pid ? this.players.get(pid) : undefined;
     if (p) {
       const it = this.intents.find(i => i.by === p.id), fx = (this.effects.get(p.id) ?? []).filter(e => now < e.until);

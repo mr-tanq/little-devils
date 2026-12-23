@@ -1,6 +1,6 @@
 // The two big scenes of the powers: the Devil's Draw and the attack that follows a choice. Everything moves with transform and opacity only, so an ordinary television keeps up.
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { beats } from '../../shared/beats'; import { POWER } from '../../shared/info'; import type { Attack, Power, View } from '../../shared/types'; import { strike } from '../../shared/voice';
+import { beats } from '../../shared/beats'; import { POWER } from '../../shared/info'; import type { Attack, Power, PublicPlayer, Step, View } from '../../shared/types'; import { strike } from '../../shared/voice';
 import { art, Devil, PowerIcon, type Mood } from './devil'; import type { Beats } from './net';
 const rem = (n: number) => `${n.toFixed(2)}rem`; const css = (o: Record<string, string | number>) => o as CSSProperties;
 const gap = (v: View, a: string, b: string) => { const l = beats(v), t = (n: string) => l.find(x => x.name === n)?.at ?? 0; return Math.max(200, t(b) - t(a)); };
@@ -64,6 +64,18 @@ export function Chaos({ v, beat, calm, host }: { v: View; beat: Beats; calm: boo
       {!still && flying && !hit && hits.map((a, i) => bolt(a, i, at.get(a.by)!, at.get(a.target)!, gap(v, 'fly', 'hit'), 'go'))}
       {!still && back && !home && hits.map((a, i) => a.reflected && bolt(a, i, at.get(a.target)!, at.get(a.by)!, gap(v, 'back', 'return'), 'back'))}</div>
     {!still && hit && <div className="flash" />}{!still && home && <div className="flash again" />}{host}</div>;
+}
+/** One power at a time: the light finds whoever played it, the card is shown, it flies, it lands, and everybody gets a moment to enjoy it. A mirror adds the way back. */
+export function Duel({ v, step, k, beat, calm, host }: { v: View; step: Step; k: number; beat: Beats; calm: boolean; host: ReactNode }) {
+  const a = v.players.find(p => p.id === step.by), b = v.players.find(p => p.id === step.target); const is = (n: string) => beat.is(n + k), hit = is('h'), home = is('r'), still = calm || beat.settled; if (!a) return null; const A: Spot = { x: b ? 47 : 66, y: 88, s: 48 }, B: Spot = { x: 145, y: 88, s: 48 }; const time = (x: string, y: string) => gap(v, x + k, y + k);
+  const actor = (p: PublicPlayer, s: Spot, mood: Mood, act: string, on: Power[], aim: number) => <div className="actor star" style={css({ left: rem(s.x - s.s / 2), top: rem(s.y - s.s), width: rem(s.s), fontSize: rem(s.s / 10), '--aim': aim })}>{on.includes('double') && <div className="blaze">{times(7).map(i => <Flame key={i} i={i} />)}</div>}{on.length > 0 && !still && <i className="burst" />}<div className={`body1 ${act}`}><Devil p={p} mood={mood} /></div>{on.map(q => <Impact key={q} p={q} n={1} />)}<b className="nm">{p.name}</b></div>;
+  const got = step.reflected && home, frozen: Mood = step.power === 'ice' ? 'iced' : 'shock';
+  return <div className={`chaos duel ${beat.settled ? 'settled' : ''}`}><div className="gloom" /><div className="lamp" style={{ left: rem(!b || !is('f') || is('b') ? A.x : B.x) }} /><h1 className="title slam">{POWER[step.power].name}</h1>
+    <div className={`floor ${got ? 'shake2' : hit && !still ? 'shake' : ''}`}>{actor(a, A, got ? frozen : b ? is('b') ? 'shock' : is('f') ? 'right' : 'idle' : 'right', got ? 'smack' : b ? hit ? step.reflected ? 'brace' : 'gloat' : is('f') ? 'throw' : 'wind' : hit ? 'gloat' : '', got ? [step.power] : !b && hit ? [step.power] : [], 1)}
+      {b && actor(b, B, hit ? step.reflected ? 'right' : frozen : is('f') ? 'shock' : 'idle', hit ? step.reflected ? 'gloat' : 'smack' : 'brace', hit ? [step.reflected ? 'mirror' : step.power] : [], -1)}
+      <div className={`played ${is('f') && b ? 'gone' : ''}`} style={css({ left: b ? '96rem' : '132rem' })}><img src={art('card/front')!} alt="" /><PowerIcon p={step.power} /></div>
+      {!still && b && is('f') && !hit && <Bolt p={step.power as Attack['power']} from={A} to={B} ms={time('f', 'h') - 40} late={0} />}{!still && is('b') && !home && <Bolt p={step.power as Attack['power']} from={B} to={A} ms={time('b', 'r') - 40} late={0} />}</div>
+    {!still && hit && !!b && <div className="flash" />}{!still && home && <div className="flash again" />}{host}</div>;
 }
 function Bolt({ p, from, to, ms, late }: { p: Attack['power']; from: Spot; to: Spot; ms: number; late: number }) {
   const y0 = from.y - from.s * .5, dx = to.x - from.x, dy = to.y - to.s * .56 - y0; const move = (extra: number) => css({ left: rem(from.x), top: rem(y0), '--dx': rem(dx), '--dy': rem(dy), animationDuration: `${ms}ms`, animationDelay: `${late + extra}ms` }); const hop = { animationDuration: `${ms / 2}ms`, animationDelay: `${late}ms` };

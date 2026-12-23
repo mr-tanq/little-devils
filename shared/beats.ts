@@ -1,13 +1,15 @@
-import type { Power, View } from './types';
+import type { Mechanic, Power, View } from './types';
 /** The show. Every scene of a phase is worked out from the server's clock, so a pause, a refresh or a late screen lands on the right one. */
 export type Beat = { name: string; at: number };
 export type CueName = 'intro' | 'question' | 'lock' | 'reveal' | 'right' | 'wrong' | 'mild' | 'tick' | 'board' | 'final' | 'podium' | 'double' | 'lie' | 'truth' | 'settle' | 'earned' | 'deal' | 'shuffle' | Power;
-type Seen = Pick<View, 'phase' | 'startedAt' | 'deadline' | 'paused' | 'pausedLeft' | 'question' | 'reveal' | 'players' | 'attacks' | 'casts'>;
+type Seen = Pick<View, 'phase' | 'startedAt' | 'deadline' | 'paused' | 'pausedLeft' | 'question' | 'reveal' | 'players' | 'attacks' | 'casts' | 'plan'>;
 export const elapsed = (v: Pick<View, 'startedAt' | 'deadline' | 'paused' | 'pausedLeft'>, now: number) => Math.max(0, v.paused && v.deadline ? v.deadline - v.startedAt - (v.pausedLeft ?? 0) : now - v.startedAt);
 /** Shares of the phase: when the verdict falls, and when the points and the explanation come. */
-const SHARE = { pick: [.17, .36], odd: [.17, .36], real: [.17, .36], blink: [.2, .42], mystery: [.14, .36], almost: [.22, .42], order: [.12, .4], read: [.17, .38], who: [.2, .42], fake: [.6, .72], final: [.2, .42] } as const;
+const SHARE = { pick: [.17, .36], odd: [.17, .36], real: [.17, .36], blink: [.2, .42], mystery: [.14, .36], almost: [.22, .42], order: [.12, .4], read: [.17, .38], who: [.2, .42], fake: [.6, .72], final: [.27, .48] } as const;
+/** When the points come in a reveal, as a part of the phase. */
+export const pointsAt = (m: Mechanic | 'final') => SHARE[m][1];
 export function beats(v: Seen): Beat[] {
-  const total = v.deadline ? v.deadline - v.startedAt : 0; const at = (name: string, share: number): Beat => ({ name, at: Math.round(total * share) });
+  if (v.plan?.beats) return v.plan.beats; const total = v.deadline ? v.deadline - v.startedAt : 0; const at = (name: string, share: number): Beat => ({ name, at: Math.round(total * share) });
   switch (v.phase) {
     case 'REVEAL': case 'FINAL_REVEAL': {
       const m = v.phase === 'FINAL_REVEAL' ? 'final' : v.question?.mechanic ?? 'pick'; const [verdict, points] = SHARE[m]; const lies = v.reveal?.fakes?.filter(f => !f.truth).length ?? 0;
@@ -26,6 +28,8 @@ export const beatAt = (b: Beat[], ms: number) => { let i = 0; while (i + 1 < b.l
 /** Which sound belongs to which moment. */
 export function cues(v: Seen): { at: number; cue: CueName }[] {
   const b = beats(v), t = (n: string) => b.find(x => x.name === n)?.at ?? 0, r = v.reveal;
+  if (v.phase === 'OPENING') return b.flatMap((x): { at: number; cue: CueName }[] => x.name === 'curtain' ? [{ at: x.at, cue: 'intro' }] : /^p\d/.test(x.name) ? [{ at: x.at, cue: 'deal' }] : x.name === 'logo' ? [{ at: x.at, cue: 'final' }] : []);
+  if (v.phase === 'ATTACK' && v.plan?.steps) return v.plan.steps.flatMap((s, i) => [{ at: t(`s${i}`), cue: 'deal' as const }, { at: t(`h${i}`), cue: s.reflected ? 'mirror' as const : s.power }, ...(s.reflected ? [{ at: t(`r${i}`), cue: s.power }] : [])]);
   switch (v.phase) {
     case 'INTRO': return [{ at: 0, cue: 'intro' }]; case 'LOCKED': return [{ at: 0, cue: 'lock' }]; case 'FINAL_WAGER': return [{ at: 0, cue: 'final' }];
     case 'QUESTION': case 'BLUFF_WRITE': case 'BLUFF_VOTE': case 'FINAL_QUESTION': return [{ at: 0, cue: 'question' }];

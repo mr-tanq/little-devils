@@ -14,19 +14,25 @@ export type Question = Common & (
   | { mechanic: 'read'; options: Option[] }
   | { mechanic: 'who' });
 export type Power = 'ice' | 'wobble' | 'smoke' | 'thief' | 'mirror' | 'double' | 'luck' | 'voodoo';
-export type Phase = 'LOBBY' | 'COUNTDOWN' | 'INTRO' | 'DEAL' | 'POWER_SELECT' | 'ATTACK' | 'READ' | 'OBSERVE' | 'QUESTION' | 'BLUFF_WRITE' | 'BLUFF_VOTE' | 'LOCKED' | 'REVEAL' | 'INTERMISSION' | 'FINAL_WAGER' | 'FINAL_QUESTION' | 'FINAL_REVEAL' | 'PODIUM';
+export type Phase = 'LOBBY' | 'OPENING' | 'INTRO' | 'DEAL' | 'POWER_SELECT' | 'ATTACK' | 'READ' | 'OBSERVE' | 'QUESTION' | 'BLUFF_WRITE' | 'BLUFF_VOTE' | 'LOCKED' | 'REVEAL' | 'INTERMISSION' | 'FINAL_WAGER' | 'FINAL_QUESTION' | 'FINAL_REVEAL' | 'PODIUM';
 export type Length = 'quick' | 'classic' | 'full';
 export interface Settings { length: Length; difficulty: 'mixed' | 'easy' | 'hard'; powers: boolean; pictures: boolean; pace: 'brisk' | 'party' }
 /** `secret` names a character of the private roster; the creature underneath is what a screen shows if it may not see the drawing. */
 export interface Avatar { creature: number; color: number; secret?: string }
 /** A finished portrait: one body, and a square (left, top, side) where the face of the moment goes. Fractions of the drawing. */
-export interface Portrait { id: string; name: string; face: [number, number, number]; fx: [number, number] }
+export interface Portrait { id: string; name: string; face: [number, number, number]; fx: [number, number]; /** Length of the recorded name in milliseconds, when there is one. */ say?: number }
 export interface PublicPlayer { id: string; name: string; avatar: Avatar; photo: number; score: number; rank: number; ready: boolean; connected: boolean; answered: boolean; streak: number }
 export interface Attack { by: string; target: string; power: 'ice' | 'wobble' | 'smoke' | 'thief' | 'voodoo'; reflected: boolean }
 /** A power somebody plays on themselves. */
 export interface Cast { by: string; power: 'mirror' | 'double' | 'luck' }
 /** What is on one player's phone right now. The same attack twice is one effect with a higher level. */
 export interface Effect { power: 'ice' | 'wobble' | 'smoke' | 'voodoo'; level: number; until: number; by: string[]; /** Taps so far and taps needed, for ice. */ hits: number; need: number }
+/** One recording: when it starts (from the beginning of the phase), which clip, and the sentence it belongs to. A file that starts with @ is the name of a secret character and comes with the token. */
+export interface Say { at: number; file: string; text: string }
+/** One power in the attack scene, in the order the audience sees them. */
+export interface Step { by: string; target?: string; power: Power; reflected?: boolean }
+/** What the TV plays in a phase, decided once by the server. */
+export interface Plan { ms: number; beats?: { name: string; at: number }[]; say: Say[]; steps?: Step[]; /** The player the host is talking about. */ star?: string }
 export interface Award { playerId: string; title: string; detail: string }
 /** Only sent once answers have closed. */
 export interface Reveal {
@@ -55,6 +61,7 @@ export interface View {
   question?: { mechanic: Mechanic; category: Category; prompt: string; options?: Option[]; unit?: string; range?: [number, number]; ends?: [string, string]; imageUrl?: string; stage?: number; variant?: string; powers: boolean };
   finalCategory?: Category; attacks?: Attack[]; casts?: Cast[]; reveal?: Reveal; awards?: Award[]; skipped?: boolean;
   me?: { id: string; name: string; avatar: Avatar; photo: number; score: number; ready: boolean; inventory: Power[]; streak: number; locked: boolean; submission?: unknown; draftHint?: string; ownOptionId?: string; power?: { power: Power; target?: string } | 'skip'; targets?: { id: string; ok: boolean; why?: string }[]; effects?: Effect[]; /** Answers the Devil's Luck burned away. */ gone?: string[]; /** Answer ids in the order a curse left them. */ order?: string[]; maxWager?: number };
+  /** Only for the TV and the host. */ plan?: Plan;
   isHost?: boolean;
   /** Scores at the end of the act before, so the board can show who climbed. */
   before?: Record<string, { score: number; rank: number }>;

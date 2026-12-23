@@ -20,9 +20,9 @@ export interface Step { at: number; song: Song; /** How far the music steps forw
 export function score(v: View): Step[] {
   const bed: Song = last(v) ? 'final' : SLY.includes(v.question?.mechanic ?? '') ? 'bluff' : 'thinking'; const b = beats(v), t = (n: string) => b.find(x => x.name === n)?.at ?? 0; const on = (level: number, song: Song = bed, at = 0): Step => ({ at, song, level });
   switch (v.phase) {
-    case 'LOBBY': return [on(1, 'lobby')]; case 'COUNTDOWN': return [on(.8, 'lobby')];
+    case 'LOBBY': return [on(1, 'lobby')]; case 'OPENING': return [on(1, 'lobby')];
     case 'INTRO': return [on(.6), on(.85, bed, t('name'))]; case 'INTERMISSION': return [on(1, 'intermission')];
-    case 'ATTACK': return [on(.6), on(.9, bed, t(v.attacks?.length ? 'hit' : 'after'))];
+    case 'ATTACK': return [on(.6), on(.9, bed, v.plan?.steps ? t('h0') : t(v.attacks?.length ? 'hit' : 'after'))];
     case 'LOCKED': return [on(.75)];
     case 'REVEAL': case 'FINAL_REVEAL': { const verdict = t('verdict'), hush = Math.max(0, verdict - 650); return [on(.7), on(.2, bed, hush), on(.75, bed, verdict + 60), on(.95, bed, t('points') + 900)]; }
     /* the bet: it creeps closer while everybody hesitates */
@@ -34,4 +34,4 @@ export function score(v: View): Step[] {
 /** The step that counts at this moment of the phase. */
 export const stepAt = (s: Step[], ms: number) => { let i = 0; while (i + 1 < s.length && s[i + 1].at <= ms) i++; return i; };
 /** What to have ready before its scene starts. */
-export const upNext = (v: View): Song | null => v.phase === 'FINAL_REVEAL' || v.phase === 'PODIUM' ? 'victory' : v.phase === 'COUNTDOWN' ? 'thinking' : v.phase === 'INTERMISSION' && v.number >= v.total - 1 ? 'final' : null;
+export const upNext = (v: View): Song | null => v.phase === 'FINAL_REVEAL' || v.phase === 'PODIUM' ? 'victory' : v.phase === 'OPENING' ? 'thinking' : v.phase === 'INTERMISSION' && v.number >= v.total - 1 ? 'final' : null;

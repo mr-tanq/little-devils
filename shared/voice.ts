@@ -41,13 +41,40 @@ export const LINES: Record<string, string[]> = {
   final: ["And that, my darlings, is why we don't gamble.", "Ooh, greed looks good on some of you!"],
   lobby: ["Bring snacks. And an alibi.", "Sit, sit! It only gets worse.", "I'm not judging you. I'm just... taking notes."],
   board: ["Nobody look at the bottom. Oh... you looked.", "Have some water. Plot something.", "The night is young! You're not, but the night is.", "Ooh, look at that. Somebody's getting cocky."],
-  hush: ["And the winner is..."], podium: ["Take a bow, you terrible, wonderful creature!", "All hail the biggest devil in the room!"],
+  /* ---- the master of mischief: the opening, who is who, and remarks about what really happened ---- */
+  open: ["Ladies and gentlemen... welcome to my little theatre.", "Tonight, a few unfortunate souls have volunteered for your entertainment.", "Allow me to introduce our delightful little devils.", "I do hope you were friends when you arrived.", "Good friends. Bad intentions. Let the games begin."],
+  'does-ice': ["Has put a little frost on..."], 'does-wobble': ["Has rearranged the senses of..."], 'does-smoke': ["Has clouded the judgement of..."], 'does-thief': ["Has sticky fingers for..."], 'does-voodoo': ["Is pulling the strings of..."], 'does-mirror': ["Is sending that right back."], 'does-double': ["Is feeling dangerously confident."], 'does-luck': ["Has made a little arrangement with fate."],
+  'fast-wrong': ["Fast fingers. Questionable judgement.", "All that confidence. Absolutely wasted.", "Speed is clearly not your only problem."],
+  'first-right': ["Disturbingly intelligent.", "Oh, you're going to be trouble.", "Someone came prepared. How inconvenient."],
+  'late-right': ["Fashionably late, but correct.", "We almost started without you.", "A dramatic entrance, followed by an actual answer."],
+  'only-right': ["Apparently, somebody was listening.", "One little genius among all this chaos.", "Well, at least somebody knows something."],
+  'only-wrong': ["A bold commitment to being different.", "Everyone else managed it. Fascinating.", "Swimming against the tide of common sense."],
+  'no-answer': ["We're playing today, you know.", "A moment of silence for the missing answer.", "Taking the mysterious approach, I see."],
+  'hot-streak': ["Somebody's becoming a problem.", "You're making the others nervous.", "Success looks suspiciously good on you."],
+  'cold-streak': ["Consistency. I respect that.", "At least you're committed to the theme.", "A remarkable dedication to the wrong answer."],
+  'new-leader': ["Well, well... a new favourite.", "The throne has changed hands.", "Careful. There are enemies at the top."],
+  comeback: ["Back from the dead!", "From the depths of humiliation. How inspiring.", "Rumours of your defeat were greatly exaggerated."],
+  revenge: ["Ah, revenge. I was wondering when that would happen.", "The plot thickens.", "Nothing quite like returning a favour."],
+  rivalry: ["I'm beginning to suspect a personal history.", "A beautiful little rivalry.", "Should I leave you two alone?"],
+  karma: ["Instant karma. Delicious.", "A little lesson in consequences.", "Well, that backfired beautifully."],
+  theft: ["Friendship is temporary. Points are forever.", "A little redistribution of wealth.", "What wonderfully sticky fingers."],
+  'double-lost': ["Greed. My favourite personality flaw.", "A magnificent financial disaster.", "Ambition without accuracy. Tragic."],
+  'luck-wasted': ["Even divine intervention couldn't help.", "I practically gave you the answer.", "Apparently, fifty-fifty was still too ambitious."],
+  'great-lie': ["A natural-born liar. Wonderful.", "Remind me never to trust you.", "That was a beautiful piece of nonsense."],
+  'bad-lie': ["Nobody believed you. Not even me.", "The acting needs work.", "A charming little failure of deception."],
+  wager: ["One last decision. How much do you trust yourself?", "Everything you've earned. Everything you could lose.", "The devil always enjoys a bargain."],
+  'bet-won': ["Fortune favours the foolishly confident.", "A risk worth taking, apparently.", "Well played. Annoyingly well played."],
+  'bet-lost': ["Easy come. Easy go.", "The devil collects his debts.", "A spectacular final act of optimism."],
+  hush: ["And the winner is..."], podium: ["Take a bow, you terrible, wonderful creature!", "All hail the biggest devil in the room!", "Our greatest little devil has been crowned.", "A magnificent victory. A terrible influence.", "Enjoy your crown. They won't forgive you."],
 };
+/** What the host calls each figure: the name of the chosen character, never the typed nickname. Secret characters bring their own recording (see server/roster.ts). The last one stands in for any that is missing. */
+export const CALLS = ['The Devil.', 'The Vampire.', 'The Creature.', 'The Mummy.', 'The Werewolf.', 'The Ghost.', 'The Witch.', 'The Zombie.', 'The Skeleton.', 'The Reaper.', 'This little devil.'];
+export const NOBODY = CALLS.length - 1;
 const hash = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-const slug = (k: string) => k.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '');
+export const slug = (k: string) => k.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '');
 export interface Line { file: string; text: string }
 export const pickLine = (k: string, seed: string): Line | null => { const a = LINES[k]; if (!a) return null; const i = hash(seed) % a.length; return { file: `${slug(k)}-${i + 1}`, text: a[i] }; };
-export const ALL: Line[] = Object.entries(LINES).flatMap(([k, a]) => a.map((text, i) => ({ file: `${slug(k)}-${i + 1}`, text })));
+export const ALL: Line[] = Object.entries(LINES).flatMap(([k, a]) => a.map((text, i) => ({ file: `${slug(k)}-${i + 1}`, text }))).concat(CALLS.map((text, i) => ({ file: `call-${i + 1}`, text })));
 /** How a round went, for the host's remark. */
 export function verdict(v: View): string {
   const r = v.reveal, q = v.question; if (!r || !q) return 'some'; if (v.phase === 'FINAL_REVEAL') return 'final'; if (q.mechanic === 'fake' || q.mechanic === 'who' || q.mechanic === 'read') return q.mechanic;
@@ -58,11 +85,11 @@ export function strike(v: Pick<View, 'attacks' | 'casts' | 'players'>): string {
   const a = v.attacks ?? []; if (!a.length) return v.casts?.length ? 'strike-quiet' : 'strike-none'; const on: Record<string, number> = {}; for (const x of a) on[x.target] = (on[x.target] ?? 0) + 1; const top = Math.max(...Object.values(on));
   if (a.some(x => x.reflected)) return 'strike-back'; return top >= 3 && top >= Math.min(5, v.players.length - 1) ? 'strike-all' : top >= 3 ? 'strike-many' : top === 2 ? 'strike-two' : 'strike-one';
 }
-/** What the host says in this phase, and when. */
+/** What the host says in this phase, and when. The big scenes come with their own cue sheet from the server. */
 export function speech(v: View): { at: number; line: Line }[] {
-  const seed = v.phaseId + v.code, b = beats(v), t = (n: string) => b.find(x => x.name === n)?.at ?? 0; const one = (k: string, at: number) => { const line = pickLine(k, seed); return line ? [{ at, line }] : []; };
+  if (v.plan?.say) return v.plan.say.map(s => ({ at: s.at, line: { file: s.file, text: s.text } })); const seed = v.phaseId + v.code, b = beats(v), t = (n: string) => b.find(x => x.name === n)?.at ?? 0; const one = (k: string, at: number) => { const line = pickLine(k, seed); return line ? [{ at, line }] : []; };
   switch (v.phase) {
-    case 'COUNTDOWN': return one('hello', 100); case 'INTRO': return one(`act-${v.block?.name}`, 900); case 'POWER_SELECT': return one(v.question?.mechanic === 'fake' ? 'power' : `game-${v.question?.mechanic}`, 200);
+    case 'INTRO': return one(`act-${v.block?.name}`, 900); case 'POWER_SELECT': return one(v.question?.mechanic === 'fake' ? 'power' : `game-${v.question?.mechanic}`, 200);
     case 'DEAL': return one('deal', 150); case 'ATTACK': return one(strike(v), Math.max(150, t(v.attacks?.some(a => a.reflected) ? 'back' : 'hit') + 250));
     case 'READ': return one(`game-${v.question?.mechanic}`, 250);
     case 'REVEAL': case 'FINAL_REVEAL': return one(verdict(v), t('points') + 500); case 'INTERMISSION': return one('board', t('shift') + 500);
