@@ -19,3 +19,6 @@ Every one of the 125 items with a factual or logical answer was read through onc
 
 ## Picture rounds (32 questions, ids `vx-…`)
 They replace the first 30 picture questions in every game. Files, sizes, stages, proof boxes and the whole flow were checked by program. Whether each answer matches its picture rests on the pack's own review: nobody looked at them here, so the owner can play.
+
+## Quality pass (50 questions, `question-quality.ts`)
+Replaces 50 existing questions by id; the bank stays at 405. All 50 were read through for a wrong key or a second right answer. Seven of the less obvious facts were checked with a web search and agreed; the linked pages were not opened.
