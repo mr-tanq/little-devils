@@ -71,7 +71,7 @@ npx tsx tests/e2e/rehearsal.ts
 ```
 
 ## Private characters
-A group can add characters of its own. This repository is public, so their drawings and names must never be committed as they are: `private/` is ignored by git, and the game reads one encrypted file, `private/roster.bin`.
+A group can add characters of its own. This repository is public, so their drawings and names must never be committed as they are: git ignores everything in `private/` except the one encrypted file the game reads, `private/roster.bin`.
 
 - `scripts/roster-faces.py` lines up the supplied heads with the bodies; `scripts/roster-pack.ts` seals the result with AES-256-GCM.
 - The server needs `ROSTER_KEY` (64 hexadecimal characters) and `ROSTER_WORD` (5 or more characters) in its environment. Without them, nothing changes in the game.
