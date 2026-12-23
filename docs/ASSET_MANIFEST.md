@@ -2,7 +2,7 @@
 
 Version 1. Generated from `scripts/art-contract.ts` by `npm run art:contract`. Do not edit by hand.
 
-**72 files are needed for release.** Another 25 are optional. The game already runs with stand-ins for all of them, so art can arrive in any order.
+**80 files are needed for release.** Another 25 are optional. The game already runs with stand-ins for all of them, so art can arrive in any order.
 
 ## How to hand over art
 
@@ -181,11 +181,19 @@ Overlays use the character grid: 1024 × 1024, same feet line, face normally bet
 | `powers/thief-icon.png` | Sneaky glove pinching a coin | 512 × 512 | Transparent | SVG or PNG-32 | 400 KB | Phone power buttons (56 px), TV announcements (160 px) | Yes |
 | `powers/mirror-icon.png` | Cracked hand mirror | 512 × 512 | Transparent | SVG or PNG-32 | 400 KB | Phone power buttons (56 px), TV announcements (160 px) | Yes |
 | `powers/double-icon.png` | Two-tone “×2” stamp | 512 × 512 | Transparent | SVG or PNG-32 | 400 KB | Phone power buttons (56 px), TV announcements (160 px) | Yes |
+| `powers/smoke-icon.png` | Little iron cauldron or bomb with a skull, pouring out curling dark smoke | 512 × 512 | Transparent | SVG or PNG-32 | 400 KB | Phone power buttons (56 px), TV announcements (160 px) | Yes |
+| `powers/luck-icon.png` | Four-leaf clover in crimson and gold with two small devil horns | 512 × 512 | Transparent | SVG or PNG-32 | 400 KB | Phone power buttons (56 px), TV announcements (160 px) | Yes |
+| `powers/voodoo-icon.png` | Original gothic rag doll: burlap, button eyes, stitched mouth, two pins, small red heart | 512 × 512 | Transparent | SVG or PNG-32 | 400 KB | Phone power buttons (56 px), TV announcements (160 px) | Yes |
 | `powers/ice-overlay.png` | Frost and cracks around the outside of the figure. Keep the middle 45% clear. | 1024 × 1024 | Transparent | PNG-32 | 1 MB | On top of a character, same 1024 grid, layer 4 | Yes |
 | `powers/wobble-overlay.png` | Swirls and small stars circling the head | 1024 × 1024 | Transparent | PNG-32 | 1 MB | On top of a character, same 1024 grid, layer 4 | Yes |
 | `powers/thief-overlay.png` | Glove reaching in from the right edge towards the badge point | 1024 × 1024 | Transparent | PNG-32 | 1 MB | On top of a character, same 1024 grid, layer 4 | Yes |
 | `powers/mirror-overlay.png` | Cracked glass panes in an arc in front of the figure, at most 50% opaque | 1024 × 1024 | Transparent | PNG-32 | 1 MB | On top of a character, same 1024 grid, layer 4 | Yes |
 | `powers/double-overlay.png` | Crooked two-tone stamp mark, lower third | 1024 × 1024 | Transparent | PNG-32 | 1 MB | On top of a character, same 1024 grid, layer 4 | Yes |
+| `powers/smoke-overlay.png` | Thick curling smoke rising along both sides and over the feet. Keep the middle 45% clear. | 1024 × 1024 | Transparent | PNG-32 | 1 MB | On top of a character, same 1024 grid, layer 4 | Yes |
+| `powers/luck-overlay.png` | Gold sparks and small crimson clovers floating around the outside of the figure | 1024 × 1024 | Transparent | PNG-32 | 1 MB | On top of a character, same 1024 grid, layer 4 | Yes |
+| `powers/voodoo-overlay.png` | Three long pins with round heads stuck in from the edges, and a loose loop of red thread around the figure | 1024 × 1024 | Transparent | PNG-32 | 1 MB | On top of a character, same 1024 grid, layer 4 | Yes |
+| `cards/back.png` | Back of a cursed playing card: burgundy, tarnished gold frame, horned emblem in the middle, the same upside down | 1024 × 1536 | Transparent | PNG-32 | 4 MB | The Devil’s Draw, on the TV and on every phone | Yes |
+| `cards/front.png` | Empty face of the same card: title line, room for the icon, lower explanation. The game writes the words | 1024 × 1536 | Transparent | PNG-32 | 4 MB | Every power card on a phone | Yes |
 
 ## Reaction overlays
 

@@ -17,7 +17,7 @@ const SLY = ['fake', 'who', 'read'];
 export function score(v: View): { song: Song; at: number } | null {
   switch (v.phase) {
     case 'LOBBY': return { song: 'lobby', at: 0 }; case 'INTERMISSION': return { song: 'intermission', at: 0 }; case 'FINAL_WAGER': case 'FINAL_QUESTION': return { song: 'final', at: 0 };
-    case 'POWER_SELECT': case 'READ': case 'OBSERVE': case 'QUESTION': case 'BLUFF_WRITE': case 'BLUFF_VOTE': return { song: SLY.includes(v.question?.mechanic ?? '') ? 'bluff' : 'thinking', at: 0 };
+    case 'DEAL': case 'POWER_SELECT': case 'ATTACK': case 'READ': case 'OBSERVE': case 'QUESTION': case 'BLUFF_WRITE': case 'BLUFF_VOTE': return { song: SLY.includes(v.question?.mechanic ?? '') ? 'bluff' : 'thinking', at: 0 };
     case 'PODIUM': return { song: 'victory', at: (beats(v).find(b => b.name === 'first')?.at ?? 0) + 2900 }; default: return null;
   }
 }

@@ -16,7 +16,7 @@ export const cue = {
   board: () => { [57, 60, 64, 69].forEach((n, i) => pluck(n, i * .11, .14)); }, final: () => { slide(45, 38, 0, 1.2, .2); bell(62, .5); bell(61, 1); }, podium: () => { [62, 66, 69, 74, 73, 74, 78, 81].forEach((n, i) => { pluck(n, i * .14); if (i % 2) knock(i * .14, 45, .16); }); [74, 78, 81, 86].forEach(n => bell(n, 1.2)); },
 };
 /** Newer moments, and the live sound that stands in for each. */
-const newer = { ready: 'join', tap: null, lie: 'tick', truth: 'right', settle: null, earned: 'mild' } as const;
+const newer = { ready: 'join', tap: null, lie: 'tick', truth: 'right', settle: null, earned: 'mild', shuffle: 'board', deal: 'join', smoke: 'wrong', luck: 'mild', voodoo: 'final' } as const;
 export type Cue = keyof typeof cue | keyof typeof newer; const samples = new Map<Cue, AudioBuffer>();
 export async function loadEffects() { await Promise.all(([...Object.keys(cue), ...Object.keys(newer)] as Cue[]).map(async c => { if (!ctx || samples.has(c)) return; try { const r = await fetch(`/sfx/${c}.mp3?${EDITION}`); if (!r.ok) return; const raw = await r.arrayBuffer(); samples.set(c, await new Promise<AudioBuffer>((ok, no) => { (ctx!.decodeAudioData(raw, ok, no) as Promise<AudioBuffer> | undefined)?.catch(() => { /* told through no */ }); })); } catch { /* the live sound stands in */ } })); }
 export const play = (c: Cue) => { if (!ready() || muted || !ctx || !out) return; const b = samples.get(c); if (b) { const s = ctx.createBufferSource(); s.buffer = b; s.connect(out); s.start(); return; } const live = c in newer ? newer[c as keyof typeof newer] : c as keyof typeof cue; if (live) cue[live](); };
@@ -24,7 +24,7 @@ export const play = (c: Cue) => { if (!ready() || muted || !ctx || !out) return;
 export const lobby = (on: boolean) => { clearInterval(loop); loop = 0; if (!on) return; const bass = [38, 45, 43, 38, 46, 43, 45, 45], top = [[62, 65], [61, 64], [58, 62], [57, 62], [62, 65], [58, 62], [61, 64], [61, 67]], tune = [74, 0, 73, 0, 69, 70, 73, 0]; let bar = 0; const go = () => { if (!ready() || muted || document.hidden) return; const b = bar++ % 8; pluck(bass[b], 0, .13); for (const k of [.42, .84]) for (const n of top[b]) pluck(n, k, .035); if (tune[b]) bell(tune[b], .42, .035); }; go(); loop = window.setInterval(go, 1260); };
 
 /** Goes up whenever recordings are replaced, so a TV never keeps old ones. */
-const EDITION = 'v3';
+const EDITION = 'v4';
 /** While the host talks, the music steps back and the effects a little. */
 const duck = (on: boolean) => { if (!ctx) return; musicBus?.gain.setTargetAtTime(on ? .36 : 1, ctx.currentTime, on ? .05 : .2); out?.gain.setTargetAtTime(on ? .62 : 1, ctx.currentTime, on ? .05 : .2); };
 

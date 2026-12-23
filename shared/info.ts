@@ -1,23 +1,33 @@
 import type { Category, Mechanic, Power } from './types.js';
 export const CATEGORY: Record<Category, string> = { GP: 'Greece vs Poland', NL: 'How Dutch Are You?', WORLD: 'Around the World', GEN: 'Generation Clash', POP: 'Pop Culture', FOOD: 'Food & Drinks', WTF: 'WTF Facts', BRAIN: 'Brain Games', SOCIAL: 'The Usual Suspects' };
 export const MECHANIC: Record<Mechanic, { name: string; how: string }> = {
-  pick: { name: 'Pick It', how: 'Four options. Be right, be quick.' },
-  almost: { name: 'Almost Right', how: 'Guess the number. The closest guess wins.' },
-  fake: { name: 'Fake It', how: 'Write a convincing lie, then find the truth.' },
+  pick: { name: 'Pick It', how: 'Four options. The first right answer gets 10, the next 8, then 6…' },
+  almost: { name: 'Almost Right', how: 'Guess the number. The closest gets 10 points.' },
+  fake: { name: 'Fake It', how: 'Write a convincing lie. Two points for each victim, five for finding the truth.' },
   blink: { name: 'Blink & Miss It', how: 'Study the picture. It will not stay.' },
   real: { name: 'Real or Ridiculous?', how: 'Is it a fact or pure nonsense?' },
-  mystery: { name: 'Mystery Reveal', how: 'Name it early for more points. You get one guess.' },
-  order: { name: 'Put It in Order', how: 'Sort all four, then lock it in.' },
-  read: { name: 'Read the Room', how: 'Pick what you think most of the group will pick.' },
+  mystery: { name: 'Mystery Reveal', how: 'Be the first to name it. You get one guess.' },
+  order: { name: 'Put It in Order', how: 'Two points for each one in its place, two more for all four.' },
+  read: { name: 'Read the Room', how: 'Pick what most of the group will pick. Five points if you are right.' },
   who: { name: 'Who’s Most Likely?', how: 'Vote in secret. Yourself included. No points, only consequences.' },
   odd: { name: 'Odd One Out', how: 'Three belong together. Find the one that does not.' },
 };
-export const POWER: Record<Power, { name: string; how: string; attack: boolean }> = {
-  ice: { name: 'Ice', how: 'Freeze someone’s answers for up to 5 seconds.', attack: true },
-  wobble: { name: 'Wobble', how: 'Make someone’s answers sway for 5 seconds.', attack: true },
-  thief: { name: 'Thief', how: 'Answer correctly to steal up to 200 points.', attack: true },
-  mirror: { name: 'Mirror', how: 'Bounce one attack back on this question.', attack: false },
-  double: { name: 'Double or Nothing', how: 'Double your points, or lose up to 300.', attack: false },
+export type Kind = 'attack' | 'defence' | 'self';
+export const POWER: Record<Power, { name: string; /** A few words, for the card itself. */ short: string; how: string; attack: boolean; kind: Kind }> = {
+  ice: { name: 'Freeze', short: 'They must smash the ice', how: 'Ice over a rival. They must smash it, 5 seconds at most.', attack: true, kind: 'attack' },
+  wobble: { name: 'Wobble', short: 'Their answers sway', how: 'Make a rival’s answers sway for 5 seconds.', attack: true, kind: 'attack' },
+  smoke: { name: 'Smoke Screen', short: 'Hides their answers', how: 'Hide a rival’s answers in smoke until they wipe it off.', attack: true, kind: 'attack' },
+  thief: { name: 'Thief', short: 'Be right, steal 2 points', how: 'Answer right and steal up to 2 points from a rival.', attack: true, kind: 'attack' },
+  mirror: { name: 'Mirror', short: 'Sends every attack back', how: 'Send back every attack on you this question.', attack: false, kind: 'defence' },
+  double: { name: 'Double or Nothing', short: 'Right: double. Wrong: lose 3', how: 'Right: double points. Wrong: lose up to 3.', attack: false, kind: 'self' },
+  luck: { name: 'Devil’s Luck', short: 'Burns 2 wrong answers', how: 'Burn two wrong answers.', attack: false, kind: 'self' },
+  voodoo: { name: 'Voodoo Curse', short: 'Shuffles their answers', how: 'Shuffle a rival’s answers before they can tap.', attack: true, kind: 'attack' },
+};
+const ALL: readonly Power[] = ['ice', 'wobble', 'smoke', 'thief', 'mirror', 'double', 'luck', 'voodoo'];
+/** Which powers make sense in which round. Two answers cannot be halved or usefully shuffled; numbers and orders have no plain right or wrong for a thief or a dare; the secret votes are left alone. In Fake It the powers come after the writing, for the vote. */
+export const WORKS: Record<Mechanic, readonly Power[]> = {
+  pick: ALL, odd: ALL, blink: ALL, mystery: ALL, real: ['ice', 'wobble', 'smoke', 'thief', 'mirror', 'double'],
+  almost: ['ice', 'wobble', 'smoke', 'mirror'], order: ['ice', 'wobble', 'smoke', 'mirror'], fake: ['ice', 'wobble', 'smoke', 'mirror', 'voodoo'], read: [], who: [],
 };
 /** The coloured disc behind each creature. */
 export const COLORS = [

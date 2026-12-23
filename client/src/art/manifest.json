@@ -582,6 +582,18 @@
    "file": "powers/double-icon.webp",
    "final": true
   },
+  "power/smoke/icon": {
+   "file": "powers/smoke-icon.webp",
+   "final": true
+  },
+  "power/luck/icon": {
+   "file": "powers/luck-icon.webp",
+   "final": true
+  },
+  "power/voodoo/icon": {
+   "file": "powers/voodoo-icon.webp",
+   "final": true
+  },
   "power/ice/overlay": {
    "file": "powers/ice-overlay.webp",
    "final": true
@@ -600,6 +612,26 @@
   },
   "power/double/overlay": {
    "file": "powers/double-overlay.webp",
+   "final": true
+  },
+  "power/smoke/overlay": {
+   "file": "powers/smoke-overlay.webp",
+   "final": true
+  },
+  "power/luck/overlay": {
+   "file": "powers/luck-overlay.webp",
+   "final": true
+  },
+  "power/voodoo/overlay": {
+   "file": "powers/voodoo-overlay.webp",
+   "final": true
+  },
+  "card/back": {
+   "file": "cards/back.webp",
+   "final": true
+  },
+  "card/front": {
+   "file": "cards/front.webp",
    "final": true
   },
   "fx/sweat": {

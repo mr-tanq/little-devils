@@ -13,9 +13,9 @@ const step = () => room.host('skip', { phaseId: room.phaseId }); const to = asyn
 await tv.page.getByRole('button', { name: 'Start the game' }).click(); await to('POWER_SELECT');
 const ids = [...room.players.keys()], ps = [...room.players.values()]; for (const p of ps) p.inventory = ['ice', 'mirror']; // so that both get frozen
 room.act(ids[2], 'power', { phaseId: room.phaseId, power: 'ice', target: ids[0] }); room.act(ids[3], 'power', { phaseId: room.phaseId, power: 'ice', target: ids[1] }); for (const i of [0, 1, 4, 5]) if (ids[i]) room.act(ids[i], 'pass', { phaseId: room.phaseId });
-await until(() => room.phase === 'READ'); await snap(tv.page, 'tv-2-shock-frozen'); await to('QUESTION'); await Promise.all([snap(a.page, 'mobile-8-shock-frozen'), snap(b.page, 'mobile-9-selfie-frozen')]);
+await until(() => room.phase === 'ATTACK'); await new Promise(f => setTimeout(f, 2700)); await snap(tv.page, 'tv-2-shock-frozen'); await to('QUESTION'); await Promise.all([snap(a.page, 'mobile-8-shock-frozen'), snap(b.page, 'mobile-9-selfie-frozen')]);
 const answer = (right: boolean[]) => { const q = inside(room).q; ids.forEach((id, i) => { const p = room as unknown as { effects: Map<string, unknown> }; p.effects.delete(id); const o = q.liveOptions!; room.act(id, 'answer', { phaseId: room.phaseId, value: right[i] ? q.liveCorrect : o.find(x => x.id !== q.liveCorrect)!.id }); }); };
 answer([true, false, true, false, true, true]); await until(() => room.phase === 'REVEAL'); await snap(tv.page, 'tv-3-smug-cartoon'); await snap(a.page, 'mobile-4-smug'); await snap(b.page, 'mobile-5-selfie-wrong');
 step(); await until(() => room.phase === 'POWER_SELECT'); ids.forEach(i => room.act(i, 'pass', { phaseId: room.phaseId })); await to('QUESTION'); answer([false, true, false, true, false, true]); await until(() => room.phase === 'REVEAL'); await snap(tv.page, 'tv-4-sulk-cartoon'); await snap(a.page, 'mobile-6-sulk'); await snap(b.page, 'mobile-7-selfie-right');
-room.host('end', {}); ps[1].score = 4200; ps[0].score = 3900; room.host('end', {}); await snap(tv.page, 'tv-5-podium');
+room.host('end', {}); ps[1].score = 42; ps[0].score = 39; room.host('end', {}); await snap(tv.page, 'tv-5-podium');
 await browser.close(); await server.close(); console.log(out); process.exit(0);

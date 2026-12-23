@@ -1,8 +1,8 @@
 import type { Power, View } from './types';
 /** The show. Every scene of a phase is worked out from the server's clock, so a pause, a refresh or a late screen lands on the right one. */
 export type Beat = { name: string; at: number };
-export type CueName = 'intro' | 'question' | 'lock' | 'reveal' | 'right' | 'wrong' | 'mild' | 'tick' | 'board' | 'final' | 'podium' | 'double' | 'lie' | 'truth' | 'settle' | 'earned' | Power;
-type Seen = Pick<View, 'phase' | 'startedAt' | 'deadline' | 'paused' | 'pausedLeft' | 'question' | 'reveal' | 'players' | 'attacks'>;
+export type CueName = 'intro' | 'question' | 'lock' | 'reveal' | 'right' | 'wrong' | 'mild' | 'tick' | 'board' | 'final' | 'podium' | 'double' | 'lie' | 'truth' | 'settle' | 'earned' | 'deal' | 'shuffle' | Power;
+type Seen = Pick<View, 'phase' | 'startedAt' | 'deadline' | 'paused' | 'pausedLeft' | 'question' | 'reveal' | 'players' | 'attacks' | 'casts'>;
 export const elapsed = (v: Pick<View, 'startedAt' | 'deadline' | 'paused' | 'pausedLeft'>, now: number) => Math.max(0, v.paused && v.deadline ? v.deadline - v.startedAt - (v.pausedLeft ?? 0) : now - v.startedAt);
 /** Shares of the phase: when the verdict falls, and when the points and the explanation come. */
 const SHARE = { pick: [.17, .36], odd: [.17, .36], real: [.17, .36], blink: [.2, .42], mystery: [.14, .36], almost: [.22, .42], order: [.12, .4], read: [.17, .38], who: [.2, .42], fake: [.6, .72], final: [.2, .42] } as const;
@@ -14,7 +14,10 @@ export function beats(v: Seen): Beat[] {
       return [at('build', 0), ...Array.from({ length: lies }, (_, i) => at(`lie${i + 1}`, .03 + i * .54 / lies)), at('verdict', verdict), at('points', points)];
     }
     case 'INTRO': return [at('dark', 0), at('name', .12), at('cast', .28), at('doubt', .42), at('tease', .64), at('leave', .84)];
-    case 'INTERMISSION': return [at('before', 0), at('move', .11), at('gifts', .24)];
+    case 'DEAL': return [at('shuffle', 0), at('deal', .24), at('one', .46), at('two', .56), at('three', .66)];
+    /* the attack scene: a held breath, everything flies at once, it lands, and a mirror sends its share back */
+    case 'ATTACK': return v.attacks?.some(a => a.reflected) ? [at('charge', 0), at('fly', .14), at('hit', .29), at('back', .44), at('return', .59), at('after', .66)] : v.attacks?.length ? [at('charge', 0), at('fly', .17), at('hit', .35), at('after', .45)] : [at('charge', 0), at('after', .22)];
+    case 'INTERMISSION': return [at('before', 0), at('move', .11), at('shift', .24)];
     case 'PODIUM': { const has = (r: number) => v.players.some(p => p.rank === r); let t = 500; const out: Beat[] = [{ name: 'hush', at: 0 }]; for (const [r, n] of [[3, 'third'], [2, 'second'], [1, 'first']] as const) if (has(r)) { out.push({ name: n, at: t += r === 1 ? 1700 : 1200 }); } out.push({ name: 'rest', at: t + 2200 }); return out; }
     default: return [{ name: 'on', at: 0 }];
   }
@@ -26,10 +29,12 @@ export function cues(v: Seen): { at: number; cue: CueName }[] {
   switch (v.phase) {
     case 'INTRO': return [{ at: 0, cue: 'intro' }]; case 'LOCKED': return [{ at: 0, cue: 'lock' }]; case 'FINAL_WAGER': return [{ at: 0, cue: 'final' }];
     case 'QUESTION': case 'BLUFF_WRITE': case 'BLUFF_VOTE': case 'FINAL_QUESTION': return [{ at: 0, cue: 'question' }];
-    case 'READ': return (v.attacks ?? []).slice(0, 5).map((a, i) => ({ at: 250 + i * 500, cue: a.reflected ? 'mirror' : a.power }));
-    case 'REVEAL': case 'FINAL_REVEAL': { const m = v.question?.mechanic; const good = Object.values(r?.deltas ?? {}).some(d => d > 0);
+    case 'DEAL': return [{ at: 0, cue: 'shuffle' }, { at: t('deal'), cue: 'deal' }, ...['one', 'two', 'three'].map(n => ({ at: t(n), cue: 'deal' as const })), { at: t('three') + 250, cue: 'earned' }];
+    /* one sound for each kind of power, however many play it */
+    case 'ATTACK': { const kinds = (l: { power: Power }[]) => [...new Set(l.map(x => x.power))]; const hits = v.attacks ?? []; return [...kinds((v.casts ?? []).filter(c => c.power !== 'mirror')).map((cue, i) => ({ at: t('charge') + 250 + i * 160, cue })), ...kinds(hits.filter(a => !a.reflected)).map((cue, i) => ({ at: t('hit') + i * 130, cue })), ...(hits.some(a => a.reflected) ? [{ at: t('hit'), cue: 'mirror' as const }, ...kinds(hits.filter(a => a.reflected)).map((cue, i) => ({ at: t('return') + i * 130, cue }))] : [])]; }
+    case 'REVEAL': case 'FINAL_REVEAL': { const m = v.question?.mechanic; const good = Object.values(r?.points ?? {}).some(d => d > 0);
       return [...(m === 'fake' ? b.filter(x => x.name.startsWith('lie')).map(x => ({ at: x.at, cue: 'lie' as const })) : [{ at: 0, cue: 'reveal' as const }]), { at: t('verdict'), cue: m === 'fake' ? 'truth' : m === 'who' || m === 'read' ? 'mild' : good ? 'right' : 'wrong' }, ...(good ? [{ at: t('points') + 60, cue: 'settle' as const }] : []), ...(r?.doubles?.length ? [{ at: t('points') + 100, cue: 'double' as const }] : []), ...(r?.thefts?.length ? [{ at: t('points') + 600, cue: 'thief' as const }] : [])]; }
-    case 'INTERMISSION': return [{ at: t('move'), cue: 'board' }, ...(r?.earned?.length ? [{ at: t('gifts'), cue: 'earned' as const }] : [])];
+    case 'INTERMISSION': return [{ at: t('move'), cue: 'board' }];
     case 'PODIUM': return b.filter(x => ['third', 'second', 'first'].includes(x.name)).map(x => ({ at: x.at, cue: x.name === 'first' ? 'podium' : 'lock' }));
     default: return [];
   }

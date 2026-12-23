@@ -1,19 +1,18 @@
-/** Pure scoring rules. Everything is an integer and nothing here knows about clients or time. */
+/** Pure scoring rules. Everything is a small whole number and nothing here knows about clients or time. */
+import type { Attack, Cast, Power } from '../shared/types.js';
 export const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
-export const speedBonus = (max: number, leftMs: number, durationMs: number) => Math.floor(max * clamp(leftMs / durationMs, 0, 1));
-const TABLE = [1000, 750, 500, 300, 150];
-export function almostScores(answer: number, guesses: Map<string, number>): Map<string, number> {
-  const errors = [...guesses].map(([id, g]) => ({ id, e: Math.abs(g - answer) }));
-  return new Map(errors.map(({ id, e }) => { const rank = errors.filter(o => o.e < e).length; return [id, Math.min(1100, (TABLE[rank] ?? 50) + (e === 0 ? 100 : 0))]; }));
+/** 1st, 2nd, 3rd, 4th, 5th, and one point for everybody after that. */
+export const LADDER = [10, 8, 6, 4, 2]; export const rung = (place: number) => LADDER[place - 1] ?? 1;
+export const ORDER = { each: 2, bonus: 2 }, FAKE = { truth: 5, fooled: 2 }, READ = 5, STEAL = 2, DARE = 3, MAX_BET = 20;
+/** Right answers, in the order the server accepted them. Wrong answers do not take a place. */
+export const firstRight = (accepted: string[], right: ReadonlySet<string>) => new Map(accepted.filter(id => right.has(id)).map((id, i) => [id, i + 1]));
+/** Closest first. Equally close is equally good, and the next one drops: 1, 1, 3. */
+export function closest(answer: number, guesses: Map<string, number>): Map<string, number> {
+  const e = [...guesses].map(([id, g]) => ({ id, e: Math.abs(g - answer) })); return new Map(e.map(x => [x.id, 1 + e.filter(o => o.e < x.e).length]));
 }
-export function orderScore(correct: string[], given: string[]): number {
-  let pairs = 0;
-  for (let i = 0; i < correct.length; i++) for (let j = i + 1; j < correct.length; j++) if (given.indexOf(correct[i]) < given.indexOf(correct[j])) pairs++;
-  return pairs * 150 + (pairs === 6 ? 100 : 0);
-}
+export function orderScore(correct: string[], given: string[]): number { const n = correct.filter((id, i) => given[i] === id).length; return n * ORDER.each + (n === correct.length ? ORDER.bonus : 0); }
 export const isPermutation = (given: unknown, ids: string[]): given is string[] => Array.isArray(given) && given.length === ids.length && new Set(given).size === ids.length && given.every(g => ids.includes(g));
 export const mysteryStage = (elapsedMs: number, durationMs: number) => clamp(Math.floor(elapsedMs / (durationMs / 3)) + 1, 1, 3);
-export const MYSTERY = [1000, 750, 500];
 export function plurality(votes: Iterable<string>): { counts: Record<string, number>; winners: string[] } {
   const counts: Record<string, number> = {}; for (const v of votes) counts[v] = (counts[v] ?? 0) + 1;
   const top = Math.max(0, ...Object.values(counts));
@@ -21,55 +20,54 @@ export function plurality(votes: Iterable<string>): { counts: Record<string, num
 }
 export const normalise = (s: string) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/^(a|an|the) /, '');
 export interface BluffOption { id: string; text: string; authors: string[]; truth: boolean }
+/** Whole points, shared as evenly as they go. Whoever wrote the lie first gets the odd one. */
+export const share = (points: number, people: string[]) => new Map(people.map((id, i) => [id, Math.floor(points / people.length) + (i < points % people.length ? 1 : 0)]));
 export function bluffScores(options: BluffOption[], votes: Map<string, string>): { scores: Map<string, number>; fooled: Map<string, number> } {
-  const scores = new Map<string, number>(), earned = new Map<string, number>(), fooled = new Map<string, number>();
-  for (const [voter, id] of votes) {
-    const o = options.find(k => k.id === id); if (!o) continue;
-    if (o.truth) scores.set(voter, (scores.get(voter) ?? 0) + 700);
-  }
+  const scores = new Map<string, number>(), fooled = new Map<string, number>(); const add = (id: string, n: number) => scores.set(id, (scores.get(id) ?? 0) + n);
+  for (const [voter, id] of votes) if (options.find(k => k.id === id)?.truth) add(voter, FAKE.truth);
   for (const o of options) {
     if (o.truth || !o.authors.length) continue;
     const n = [...votes].filter(([v, id]) => id === o.id && !o.authors.includes(v)).length;
-    for (const a of o.authors) { earned.set(a, (earned.get(a) ?? 0) + Math.floor(n * 250 / o.authors.length)); fooled.set(a, (fooled.get(a) ?? 0) + n); }
+    for (const [a, pts] of share(n * FAKE.fooled, o.authors)) { add(a, pts); fooled.set(a, (fooled.get(a) ?? 0) + n); }
   }
-  for (const [a, pts] of earned) scores.set(a, (scores.get(a) ?? 0) + Math.min(1000, pts));
   return { scores, fooled };
 }
 /** Standard competition ranking: 1, 1, 3. */
 export const ranks = (scores: Map<string, number>) => new Map([...scores].map(([id, s]) => [id, 1 + [...scores.values()].filter(o => o > s).length]));
-export const maxWager = (score: number) => Math.min(score, 2000);
-export const validWager = (n: unknown, score: number): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= maxWager(score) && (n % 100 === 0 || n === maxWager(score));
+export const maxWager = (score: number) => Math.min(Math.max(0, score), MAX_BET);
+export const validWager = (n: unknown, score: number): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= maxWager(score);
 
-import type { Attack, Power } from '../shared/types.js';
 export interface Intent { by: string; power: Power; target?: string }
-export const ATTACKS = ['ice', 'wobble', 'thief'] as const;
+export const ATTACKS = ['ice', 'wobble', 'smoke', 'thief', 'voodoo'] as const;
 export const isAttack = (p: Power): p is Attack['power'] => (ATTACKS as readonly string[]).includes(p);
-/** Direct attacks land first, in the order the server accepted them. A mirror then bounces its one attack, unless the attacker is already hit. */
+/** Everything lands at the same moment and anybody may be hit by everybody. A mirror sends back every attack on its owner. Nobody can hold a mirror and attack in the same question, so nothing bounces twice. */
 export function resolveAttacks(intents: Intent[]): Attack[] {
   const mirrors = new Set(intents.filter(i => i.power === 'mirror').map(i => i.by));
-  const hit = new Set<string>(), aimed = new Set<string>(); const out: Attack[] = [];
-  for (const i of intents) if (isAttack(i.power) && i.target && i.target !== i.by && !aimed.has(i.target)) {
-    aimed.add(i.target); const reflected = mirrors.has(i.target);
-    if (!reflected) hit.add(i.target);
-    out.push({ by: i.by, target: i.target, power: i.power, reflected, negated: false });
-  }
-  for (const a of out) if (a.reflected) { if (hit.has(a.by)) a.negated = true; else hit.add(a.by); }
-  return out;
+  return intents.flatMap(i => isAttack(i.power) && i.target && i.target !== i.by ? [{ by: i.by, target: i.target, power: i.power, reflected: mirrors.has(i.target) }] : []);
 }
+export const resolveCasts = (intents: Intent[]): Cast[] => intents.flatMap(i => isAttack(i.power) ? [] : [{ by: i.by, power: i.power as Cast['power'] }]);
 /** After reflection: who the effect actually lands on, and who benefits. */
 export const landing = (a: Attack) => a.reflected ? { victim: a.by, thief: a.target } : { victim: a.target, thief: a.by };
-/** base, then double or nothing, then thefts, then clamp. Returns the new totals. */
-export function settle(before: Map<string, number>, base: Map<string, number>, correct: Set<string>, doublers: Set<string>, attacks: Attack[]) {
-  const total = new Map(before); const doubles: { id: string; won: boolean; amount: number }[] = [], thefts: { by: string; from: string; amount: number }[] = [];
+/** The question's own points, then double or nothing, then thefts in the order they were played. Nobody ever drops below zero. */
+export function settle(before: Map<string, number>, base: Map<string, number>, correct: ReadonlySet<string>, doublers: ReadonlySet<string>, attacks: Attack[]) {
+  const total = new Map<string, number>(); const doubles: { id: string; won: boolean; amount: number }[] = [], thefts: { by: string; from: string; amount: number }[] = [];
   for (const [id, s] of before) {
     const b = base.get(id) ?? 0; let t = s + b;
-    if (doublers.has(id)) { if (correct.has(id) && b > 0) { t += b; doubles.push({ id, won: true, amount: b }); } else { const loss = Math.min(300, s); t -= loss; doubles.push({ id, won: false, amount: loss }); } }
+    if (doublers.has(id)) { if (correct.has(id)) { t += b; doubles.push({ id, won: true, amount: b }); } else { const loss = Math.min(DARE, s); t -= loss; doubles.push({ id, won: false, amount: loss }); } }
     total.set(id, Math.max(0, t));
   }
-  for (const a of attacks) if (a.power === 'thief' && !a.negated) {
+  for (const a of attacks) if (a.power === 'thief') {
     const { victim, thief } = landing(a); if (!correct.has(thief)) continue;
-    const amount = Math.min(200, total.get(victim) ?? 0); if (!amount) continue;
+    const amount = Math.min(STEAL, total.get(victim) ?? 0); if (!amount) continue;
     total.set(victim, total.get(victim)! - amount); total.set(thief, (total.get(thief) ?? 0) + amount); thefts.push({ by: thief, from: victim, amount });
   }
   return { total, doubles, thefts };
+}
+
+// ---- the Devil's Draw ----
+/** Three different cards each: one to hurt somebody, one to help yourself, one of anything. Every kind comes from its own shuffled pile, so the table as a whole gets an even spread. `can` is what the coming act has a use for. */
+export function draw(players: string[], can: readonly Power[], shuffle: <X>(a: readonly X[]) => X[]): Map<string, Power[]> {
+  const pile = (kind: readonly Power[]) => { let left: Power[] = []; return (not: Power[]) => { if (!kind.some(p => !not.includes(p))) return undefined; for (;;) { const i = left.findIndex(p => !not.includes(p)); if (i >= 0) return left.splice(i, 1)[0]; left = [...left, ...shuffle(kind)]; } }; };
+  const harm = pile(can.filter(isAttack)), help = pile(can.filter(p => !isAttack(p))), any = pile(can);
+  return new Map(shuffle(players).map(id => { const hand: Power[] = []; for (const from of [harm, help, any]) { const c = from(hand) ?? any(hand); if (c) hand.push(c); } return [id, shuffle(hand)]; }));
 }

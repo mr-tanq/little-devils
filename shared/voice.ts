@@ -14,7 +14,14 @@ export const LINES: Record<string, string[]> = {
   'act-Generation Clash': ["Oh, this one hurts. Somebody in this room is about to feel very, very old. And I can't wait to see who."],
   'act-The Last Bargain': ["And here we are. One last question. Bet a little... bet it all... I don't mind. Either way, I'm having a lovely evening."],
   power: ["So... anyone feeling evil?", "Go on. Be horrible. I won't tell.", "Ooh, now would be a lovely time to ruin a friendship.", "Do it. You know they'd do it to you."],
-  attack: ["Ooh! That was personal.", "Wow. And you call yourselves friends?", "Oh, that's nasty. I love it.", "I saw that! We all saw that."],
+  deal: ["Time for the Devil's Draw! Three cards each. Do something terrible with them.", "Fresh cards, fresh grudges. No peeking at your neighbour!", "Ah, the cursed deck. Take three... and trust nobody."],
+  'strike-one': ["Peace was never an option.", "Ooh! That was personal.", "Oh, that's nasty. I love it."],
+  'strike-two': ["Double trouble!", "Two against one? Lovely manners."],
+  'strike-many': ["Public enemy!", "Well... somebody's popular."],
+  'strike-all': ["Everybody hates you!", "All of them? Darling, what did you do?"],
+  'strike-back': ["Return to sender!", "Oh, that's coming straight back."],
+  'strike-quiet': ["Somebody's up to something.", "Ooh, feeling lucky, are we?"],
+  'strike-none': ["How disappointingly civilized.", "Nothing? You're all so... polite."],
   'game-pick': ["Four answers. One's right. Off you go!", "Come on, come on, pick one!", "Oh, this one's easy. Well... for me."],
   'game-real': ["Real... or complete rubbish?", "Is it true? Or did I make it up in the bath?", "Now, would I lie to you?"],
   'game-odd': ["Three of these belong together. One really doesn't.", "Find the odd one out. No, no... on the screen."],
@@ -44,15 +51,21 @@ export const ALL: Line[] = Object.entries(LINES).flatMap(([k, a]) => a.map((text
 /** How a round went, for the host's remark. */
 export function verdict(v: View): string {
   const r = v.reveal, q = v.question; if (!r || !q) return 'some'; if (v.phase === 'FINAL_REVEAL') return 'final'; if (q.mechanic === 'fake' || q.mechanic === 'who' || q.mechanic === 'read') return q.mechanic;
-  const rights = Object.entries(r.answers ?? {}).filter(([id, a]) => a.correct || q.mechanic === 'almost' && r.deltas[id] >= 500 || q.mechanic === 'order' && r.deltas[id] > 0).length; return rights === v.players.length ? 'all' : rights ? 'some' : 'none';
+  const rights = Object.entries(r.answers ?? {}).filter(([id, a]) => a.correct || q.mechanic === 'almost' && r.points[id] >= 8 || q.mechanic === 'order' && r.points[id] > 0).length; return rights === v.players.length ? 'all' : rights ? 'some' : 'none';
+}
+/** What kind of trouble the attack scene is. The words on the TV and the host's line come from the same place. */
+export function strike(v: Pick<View, 'attacks' | 'casts' | 'players'>): string {
+  const a = v.attacks ?? []; if (!a.length) return v.casts?.length ? 'strike-quiet' : 'strike-none'; const on: Record<string, number> = {}; for (const x of a) on[x.target] = (on[x.target] ?? 0) + 1; const top = Math.max(...Object.values(on));
+  if (a.some(x => x.reflected)) return 'strike-back'; return top >= 3 && top >= Math.min(5, v.players.length - 1) ? 'strike-all' : top >= 3 ? 'strike-many' : top === 2 ? 'strike-two' : 'strike-one';
 }
 /** What the host says in this phase, and when. */
 export function speech(v: View): { at: number; line: Line }[] {
   const seed = v.phaseId + v.code, b = beats(v), t = (n: string) => b.find(x => x.name === n)?.at ?? 0; const one = (k: string, at: number) => { const line = pickLine(k, seed); return line ? [{ at, line }] : []; };
   switch (v.phase) {
-    case 'COUNTDOWN': return one('hello', 100); case 'INTRO': return one(`act-${v.block?.name}`, 900); case 'POWER_SELECT': return one('power', 200);
-    case 'READ': return v.attacks?.length ? one('attack', 500 + Math.min(4, v.attacks.length) * 500) : one(`game-${v.question?.mechanic}`, 250);
-    case 'REVEAL': case 'FINAL_REVEAL': return one(verdict(v), t('points') + 500); case 'INTERMISSION': return one('board', t('gifts') + 500);
+    case 'COUNTDOWN': return one('hello', 100); case 'INTRO': return one(`act-${v.block?.name}`, 900); case 'POWER_SELECT': return one(v.question?.mechanic === 'fake' ? 'power' : `game-${v.question?.mechanic}`, 200);
+    case 'DEAL': return one('deal', 150); case 'ATTACK': return one(strike(v), Math.max(150, t(v.attacks?.some(a => a.reflected) ? 'back' : 'hit') + 250));
+    case 'READ': return one(`game-${v.question?.mechanic}`, 250);
+    case 'REVEAL': case 'FINAL_REVEAL': return one(verdict(v), t('points') + 500); case 'INTERMISSION': return one('board', t('shift') + 500);
     case 'PODIUM': return [...one('hush', 150), ...one('podium', t('first') + 2300)]; default: return [];
   }
 }

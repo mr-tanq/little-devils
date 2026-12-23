@@ -26,13 +26,16 @@ export const EXPRESSIONS = [
 ];
 export interface Asset { id: string; file: string; family: string; purpose: string; w: number; h: number; alpha: 'required' | 'none'; format: string; maxKB: number; shipW: number; placement: string; required: boolean }
 const A = (id: string, file: string, family: string, purpose: string, w: number, h: number, alpha: Asset['alpha'], format: string, maxKB: number, shipW: number, placement: string, required = true): Asset => ({ id, file, family, purpose, w, h, alpha, format, maxKB, shipW, placement, required });
-export const POWERS = ['ice', 'wobble', 'thief', 'mirror', 'double'] as const;
+export const POWERS = ['ice', 'wobble', 'thief', 'mirror', 'double', 'smoke', 'luck', 'voodoo'] as const;
 const pw: Record<string, [string, string]> = {
   ice: ['Three-pronged ice shard with a cartoon crack', 'Frost and cracks around the outside of the figure. Keep the middle 45% clear.'],
   wobble: ['Lopsided spiral bell', 'Swirls and small stars circling the head'],
   thief: ['Sneaky glove pinching a coin', 'Glove reaching in from the right edge towards the badge point'],
   mirror: ['Cracked hand mirror', 'Cracked glass panes in an arc in front of the figure, at most 50% opaque'],
   double: ['Two-tone “×2” stamp', 'Crooked two-tone stamp mark, lower third'],
+  smoke: ['Little iron cauldron or bomb with a skull, pouring out curling dark smoke', 'Thick curling smoke rising along both sides and over the feet. Keep the middle 45% clear.'],
+  luck: ['Four-leaf clover in crimson and gold with two small devil horns', 'Gold sparks and small crimson clovers floating around the outside of the figure'],
+  voodoo: ['Original gothic rag doll: burlap, button eyes, stitched mouth, two pins, small red heart', 'Three long pins with round heads stuck in from the edges, and a loose loop of red thread around the figure'],
 };
 export const ASSETS: Asset[] = [
   ...CREATURES.flatMap(c => [
@@ -50,6 +53,8 @@ export const ASSETS: Asset[] = [
   A('logo/mark', 'logo/mark.png', 'Logo', 'Small symbol that still reads at 32 px', 1024, 1024, 'required', 'SVG or PNG-32', 800, 512, 'Browser tab, phone header'),
   ...POWERS.map(p => A(`power/${p}/icon`, `powers/${p}-icon.png`, 'Powers', pw[p][0], 512, 512, 'required', 'SVG or PNG-32', 400, 192, 'Phone power buttons (56 px), TV announcements (160 px)')),
   ...POWERS.map(p => A(`power/${p}/overlay`, `powers/${p}-overlay.png`, 'Powers', pw[p][1], 1024, 1024, 'required', 'PNG-32', 1000, 512, 'On top of a character, same 1024 grid, layer 4')),
+  A('card/back', 'cards/back.png', 'Powers', 'Back of a cursed playing card: burgundy, tarnished gold frame, horned emblem in the middle, the same upside down', 1024, 1536, 'required', 'PNG-32', 4000, 512, 'The Devil’s Draw, on the TV and on every phone'),
+  A('card/front', 'cards/front.png', 'Powers', 'Empty face of the same card: title line, room for the icon, lower explanation. The game writes the words', 1024, 1536, 'required', 'PNG-32', 4000, 512, 'Every power card on a phone'),
   A('fx/sweat', 'fx/sweat.png', 'Reaction overlays', 'One fat cartoon sweat drop', 256, 256, 'required', 'SVG or PNG-32', 150, 128, 'At the character’s fx point: wrong answers'),
   A('fx/stars', 'fx/stars.png', 'Reaction overlays', 'Cluster of three crooked stars', 256, 256, 'required', 'SVG or PNG-32', 150, 128, 'At the fx point: right answers'),
   A('fx/dots', 'fx/dots.png', 'Reaction overlays', 'Thought bubble with three dots', 256, 256, 'required', 'SVG or PNG-32', 150, 128, 'At the fx point: still thinking'),

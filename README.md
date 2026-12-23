@@ -31,13 +31,13 @@ Keep the computer awake and the terminal open. Closing it ends the game.
 | No sound | Press **Turn sound on** on the TV. Browsers need one press first. |
 
 ## The game
-Ten kinds of round, five powers and a secret last bet. Quick has 12 rounds, Classic 22 and Full 36. The lobby shows the longest each can take. Difficulty, powers, picture rounds and pace are under **Change**.
+Ten kinds of round, eight powers and a secret last bet. Every act opens with the Devil's Draw: three private cards each, one card per round at most, and whatever is left burns when the act ends. Right answers pay 10, 8, 6, 4, 2 and then 1 point, in the order they came in; which powers fit which round is in `WORKS` in `shared/info.ts`. Quick has 12 rounds, Classic 22 and Full 36. The lobby shows the longest each can take. Difficulty, powers, picture rounds and pace are under **Change**.
 
 ## Photos
 Photos are optional and need consent. They are cropped on the phone, re-encoded by the server without metadata, and held in memory only. Only that room's players and its TV can load them. They go when the player removes them or leaves, or when the room closes.
 
 ## Art
-All 72 required pictures are final: ten characters, host, powers, reactions, crown, logo and backgrounds. Only optional extras (a blinking face, a separate back layer, a special final-question background) are not drawn; the game hides them or uses another picture. See [docs/ASSET_MANIFEST.md](docs/ASSET_MANIFEST.md).
+All 80 required pictures are final: ten characters, host, powers, reactions, crown, logo and backgrounds. Only optional extras (a blinking face, a separate back layer, a special final-question background) are not drawn; the game hides them or uses another picture. See [docs/ASSET_MANIFEST.md](docs/ASSET_MANIFEST.md).
 
 ```
 npm run art:status      what is still missing
@@ -87,6 +87,7 @@ Or choose **New > Web Service**, paste the repository address and enter: build `
 |---|---|
 | `npm test` | 56 tests: scoring, question decks, room rules, sockets, photo access |
 | `npm run test:e2e` | A full Classic game with six phone browsers and a TV browser, including reloads and a dropped connection. Then 36 screens at six sizes with ten players and very long names |
+| `npx tsx tests/e2e/powers.ts` | The Devil's Draw and the attack scenes: five against one, mirror, points and places |
 | `npx tsx tests/e2e/layouts.ts 6` | The same screens with another number of players |
 | `npx tsx tests/e2e/cast.ts face.jpg` | Pictures of all ten characters with every cartoon face and with a photo |
 

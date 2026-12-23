@@ -1,5 +1,6 @@
 // Rehearsal: invented questions and pretend players, so a host can watch the whole show without seeing a real question.
 import type { Mechanic, Option, Power, Question } from '../shared/types.js';
+import { POWER, WORKS } from '../shared/info.js';
 import { type Card } from './deck.js';
 import type { Room } from './room.js';
 const o = (...t: string[]): Option[] => t.map((text, i) => ({ id: 'abcd'[i], text }));
@@ -24,18 +25,18 @@ const LIES = ['smelling of cheese', 'whispering gossip', 'eating small hats', 'f
 /** Six pretend players who take a believable moment to answer. Real phones may join them in the lobby. */
 export function addBots(room: Room, speed = 1) {
   const bots = ['Turnip', 'Pickle', 'Noodle', 'Waffle', 'Biscuit', 'Sprout'].map((n, i) => { const id = (room.join(n, { creature: i, color: [1, 4, 3, 2, 6, 0][i] }) as unknown as { playerId: string }).playerId; room.act(id, 'ready', {}); return id; });
-  let last = ''; const any = <T>(a: T[]) => a[Math.floor(Math.random() * a.length)];
+  let last = '', prey = ''; const any = <T>(a: T[]) => a[Math.floor(Math.random() * a.length)];
   return () => {
     if (room.phaseId === last) return; const id = last = room.phaseId;
     if (room.phase === 'LOBBY') { for (const b of bots) if (room.players.has(b)) queueMicrotask(() => room.act(b, 'ready', {})); return; }
-    if (!['POWER_SELECT', 'QUESTION', 'BLUFF_WRITE', 'BLUFF_VOTE', 'FINAL_WAGER', 'FINAL_QUESTION'].includes(room.phase)) return;
+    if (room.phase === 'POWER_SELECT') prey = any([...room.players.keys()]); if (!['POWER_SELECT', 'QUESTION', 'BLUFF_WRITE', 'BLUFF_VOTE', 'FINAL_WAGER', 'FINAL_QUESTION'].includes(room.phase)) return;
     bots.forEach((b, i) => { const go = () => {
       if (room.phaseId !== id || !room.players.has(b)) return; if (room.paused) { setTimeout(go, 700).unref(); return; }
       const v = room.view('player', b), me = v.me!, q = v.question; const act = (t: string, x: { value?: unknown; power?: Power; target?: string } = {}) => room.act(b, t, { phaseId: id, ...x });
-      if (room.phase === 'POWER_SELECT') { const p = any(me.inventory); const t = any((me.targets ?? []).filter(x => x.ok)); if (!p || Math.random() < .35 || !(p === 'mirror' || p === 'double' ? act('power', { power: p }) : t ? act('power', { power: p, target: t.id }) : { ok: false }).ok) act('pass'); return; }
-      if (room.phase === 'BLUFF_WRITE') { act('fake', { value: LIES[i] }); return; } if (room.phase === 'FINAL_WAGER') { act('wager', { value: Math.floor((me.maxWager ?? 0) / 100 * Math.random()) * 100 }); return; }
-      const m = q!.mechanic as Mechanic; const right = room.rehearsalAnswer(); const opts = (q!.options ?? []).filter(x => x.id !== me.ownOptionId);
+      if (room.phase === 'POWER_SELECT') { /* often enough they gang up on the same poor soul */ const p = any(me.inventory.filter(x => WORKS[q!.mechanic].includes(x))); const ts = (me.targets ?? []).filter(x => x.ok), t = Math.random() < .5 ? ts.find(x => x.id === prey) ?? any(ts) : any(ts); if (!p || Math.random() < .35 || !act('power', { power: p, target: POWER[p].attack ? t?.id : undefined }).ok) act('pass'); return; }
+      if (room.phase === 'BLUFF_WRITE') { act('fake', { value: LIES[i] }); return; } if (room.phase === 'FINAL_WAGER') { act('wager', { value: Math.floor((me.maxWager ?? 0) * Math.random()) }); return; }
+      const m = q!.mechanic as Mechanic; const right = room.rehearsalAnswer(); const opts = (q!.options ?? []).filter(x => x.id !== me.ownOptionId && !me.gone?.includes(x.id)); if (me.effects?.some(e => e.power !== 'wobble')) { setTimeout(() => { for (let n = 0; n < 6; n++) act('iceBreak'); act('wipe'); }, 900 / speed).unref(); setTimeout(go, 3600 / speed).unref(); return; }
       act('answer', { value: m === 'almost' ? 40 + Math.floor(Math.random() * 60) : m === 'order' ? (Math.random() < .4 ? right : [...opts].sort(() => Math.random() - .5).map(x => x.id)) : m === 'who' ? any(v.players).id : right && Math.random() < .5 ? right : any(opts).id });
-    }; setTimeout(go, (1500 + i * 700 + Math.random() * 2500) / speed).unref(); });
+    }; const wait = room.phase === 'POWER_SELECT' ? 900 + i * 450 + Math.random() * 1200 : 1500 + i * 700 + Math.random() * 2500; setTimeout(go, wait / speed).unref(); });
   };
 }

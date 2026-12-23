@@ -1,32 +1,35 @@
 import { describe, expect, it } from 'vitest';
-import * as S from '../../server/scoring.js';
-const M = <V>(o: Record<string, V>) => new Map(Object.entries(o));
+import * as S from '../../server/scoring.js'; import { seeded, shuffle } from '../../server/deck.js'; import { WORKS } from '../../shared/info.js'; import type { Mechanic, Power } from '../../shared/types.js';
+const M = <V>(o: Record<string, V>) => new Map(Object.entries(o)); const O = <V>(m: Map<string, V>) => Object.fromEntries(m);
 describe('scoring', () => {
-  it('speed bonus is floored and clamped', () => { expect(S.speedBonus(400, 20000, 20000)).toBe(400); expect(S.speedBonus(400, 9999, 20000)).toBe(199); expect(S.speedBonus(400, -5, 20000)).toBe(0); expect(S.speedBonus(400, 99999, 20000)).toBe(400); });
-  it('Almost Right uses 1,1,3 ranking and a capped exact bonus', () => {
-    expect(Object.fromEntries(S.almostScores(100, M({ a: 90, b: 110, c: 80, d: 0 })))).toEqual({ a: 1000, b: 1000, c: 500, d: 300 });
-    expect(S.almostScores(100, M({ a: 100, b: 100 })).get('b')).toBe(1100); expect(S.almostScores(0, M({ a: 1, b: 2, c: 3, d: 4, e: 5, f: 6, g: 7 })).get('g')).toBe(50); expect(S.almostScores(1, new Map()).size).toBe(0); });
-  it('ordering scores pairs', () => { const c = ['1', '2', '3', '4']; expect(S.orderScore(c, c)).toBe(1000); expect(S.orderScore(c, ['4', '3', '2', '1'])).toBe(0); expect(S.orderScore(c, ['2', '1', '3', '4'])).toBe(750); });
+  it('pays 10, 8, 6, 4, 2 and then 1, to right answers only', () => { expect([1, 2, 3, 4, 5, 6, 7, 10].map(S.rung)).toEqual([10, 8, 6, 4, 2, 1, 1, 1]); expect(O(S.firstRight(['a', 'b', 'c', 'd'], new Set(['b', 'd'])))).toEqual({ b: 1, d: 2 }); expect(S.firstRight(['a'], new Set()).size).toBe(0); });
+  it('Almost Right ranks by distance, equal is equal', () => { expect(O(S.closest(100, M({ a: 90, b: 110, c: 80, d: 0 })))).toEqual({ a: 1, b: 1, c: 3, d: 4 }); expect(S.closest(1, new Map()).size).toBe(0); });
+  it('ordering pays two for each place and two for all four', () => { const c = ['1', '2', '3', '4']; expect(S.orderScore(c, c)).toBe(10); expect(S.orderScore(c, ['4', '3', '2', '1'])).toBe(0); expect(S.orderScore(c, ['2', '1', '3', '4'])).toBe(4); expect(S.orderScore(c, ['1', '3', '4', '2'])).toBe(2); });
   it('rejects bad permutations', () => { const c = ['1', '2', '3', '4']; for (const x of [['1', '2', '3'], ['1', '1', '2', '3'], ['1', '2', '3', 'x'], null, 'abcd', [1, 2, 3, 4]]) expect(S.isPermutation(x, c)).toBe(false); expect(S.isPermutation(['4', '1', '3', '2'], c)).toBe(true); });
   it('mystery stages change at thirds', () => { expect([0, 6999, 7000, 13999, 14000, 21000, 99999].map(t => S.mysteryStage(t, 21000))).toEqual([1, 1, 2, 2, 3, 3, 3]); });
   it('plurality allows ties and nobody', () => { expect(S.plurality(['a', 'b', 'a', 'b', 'c']).winners).toEqual(['a', 'b']); expect(S.plurality([]).winners).toEqual([]); });
-  it('bluffs: truth, fooling, shared lies, cap, no self votes', () => {
+  it('bluffs: truth 5, two for each victim, shared in whole points, no self votes', () => {
     const o = [{ id: 't', text: 'T', authors: [], truth: true }, { id: 'x', text: 'X', authors: ['a', 'b'], truth: false }, { id: 'y', text: 'Y', authors: ['c'], truth: false }];
-    const r = S.bluffScores(o, M({ a: 't', c: 'x', d: 'x', e: 'x', b: 'y' })); expect(Object.fromEntries(r.scores)).toEqual({ a: 700 + 375, b: 375, c: 250 }); expect(S.bluffScores(o, M({ c: 'y' })).scores.get('c') ?? 0).toBe(0);
-    expect(S.bluffScores([o[2]], M({ a: 'y', b: 'y', d: 'y', e: 'y', f: 'y' })).scores.get('c')).toBe(1000); });
+    const r = S.bluffScores(o, M({ a: 't', c: 'x', d: 'x', e: 'x', b: 'y' })); expect(O(r.scores)).toEqual({ a: 5 + 3, b: 3, c: 2 }); expect(O(r.fooled)).toEqual({ a: 3, b: 3, c: 1 }); expect(S.bluffScores(o, M({ c: 'y' })).scores.get('c') ?? 0).toBe(0); expect(S.bluffScores([o[2]], M({ a: 'y', b: 'y', d: 'y', e: 'y', f: 'y' })).scores.get('c')).toBe(10); });
+  it('shares never lose or invent a point', () => { for (let n = 0; n < 20; n++) for (let k = 1; k < 7; k++) { const v = [...S.share(n, Array.from({ length: k }, (_, i) => String(i))).values()]; expect(v.reduce((a, b) => a + b, 0)).toBe(n); expect(Math.max(...v) - Math.min(...v)).toBeLessThanOrEqual(1); } });
   it('normalises text for duplicates', () => { expect(S.normalise('  The  CAFÉ!! ')).toBe('cafe'); expect(S.normalise('Ελλάδα.')).toBe(S.normalise('ελλαδα')); expect(S.normalise('?!')).toBe(''); });
-  it('wagers', () => { expect(S.maxWager(5000)).toBe(2000); for (const [n, s, ok] of [[0, 0, true], [100, 0, false], [100, 150, true], [150, 150, true], [120, 150, false], [2000, 9000, true], [2100, 9000, false], [-100, 500, false], [NaN, 500, false], ['100', 500, false], [Infinity, 500, false]] as const) expect(S.validWager(n, s)).toBe(ok); });
+  it('wagers are whole, at most 20, never more than you have', () => { expect(S.maxWager(50)).toBe(20); expect(S.maxWager(7)).toBe(7); for (const [n, s, ok] of [[0, 0, true], [1, 0, false], [7, 7, true], [8, 7, false], [20, 90, true], [21, 90, false], [2.5, 9, false], [-1, 5, false], [NaN, 5, false], ['1', 5, false], [Infinity, 5, false]] as const) expect(S.validWager(n, s)).toBe(ok); });
 });
 describe('powers', () => {
-  const I = (by: string, power: string, target?: string) => ({ by, power, target }) as S.Intent; const P = I;
-  it('lands one attack per target, in order', () => { const a = S.resolveAttacks([P('a', 'ice', 'b'), P('c', 'wobble', 'b')]); expect(a).toHaveLength(1); expect(a[0].by).toBe('a'); });
-  it('reflects once, even mirror against mirror', () => { const a = S.resolveAttacks([P('a', 'ice', 'b'), P('b', 'mirror'), P('a', 'mirror')]); expect(a).toEqual([{ by: 'a', target: 'b', power: 'ice', reflected: true, negated: false }]); expect(S.landing(a[0])).toEqual({ victim: 'a', thief: 'b' }); });
-  it('a reflection onto somebody already hit fizzles', () => { const a = S.resolveAttacks([P('b', 'mirror'), P('a', 'ice', 'b'), P('c', 'wobble', 'a')]); expect(a.find(x => x.reflected)!.negated).toBe(true); });
-  it('ignores self attacks', () => expect(S.resolveAttacks([P('a', 'ice', 'a')])).toEqual([]));
+  const P = (by: string, power: string, target?: string) => ({ by, power, target }) as S.Intent;
+  it('five on one all land', () => { const a = S.resolveAttacks(['a', 'b', 'c', 'd', 'e'].map((x, i) => P(x, ['ice', 'ice', 'smoke', 'thief', 'voodoo'][i], 'f'))); expect(a).toHaveLength(5); expect(a.every(x => x.target === 'f' && !x.reflected)).toBe(true); });
+  it('a mirror sends all of them back, once', () => { const a = S.resolveAttacks([P('a', 'ice', 'f'), P('b', 'thief', 'f'), P('f', 'mirror'), P('c', 'wobble', 'a')]); expect(a.filter(x => x.reflected).map(x => S.landing(x))).toEqual([{ victim: 'a', thief: 'f' }, { victim: 'b', thief: 'f' }]); expect(a[2].reflected).toBe(false); });
+  it('ignores self attacks, and lists what people play on themselves', () => { expect(S.resolveAttacks([P('a', 'ice', 'a')])).toEqual([]); expect(S.resolveCasts([P('a', 'ice', 'b'), P('b', 'luck')])).toEqual([{ by: 'b', power: 'luck' }]); });
   const settle = (b: Record<string, number>, base: Record<string, number>, ok: string[], dbl: string[], att: S.Intent[] = []) => S.settle(M(b), M(base), new Set(ok), new Set(dbl), S.resolveAttacks(att));
-  it('double pays or costs up to 300', () => { expect(settle({ a: 100 }, { a: 900 }, ['a'], ['a']).total.get('a')).toBe(1900); expect(settle({ a: 100 }, {}, [], ['a']).total.get('a')).toBe(0); expect(settle({ a: 1000 }, {}, [], ['a']).total.get('a')).toBe(700); });
-  it('thief only on a right answer, at most 200, never below zero', () => { const t = [P('a', 'thief', 'b')]; expect(Object.fromEntries(settle({ a: 0, b: 1000 }, { a: 700 }, ['a'], [], t).total)).toEqual({ a: 900, b: 800 }); expect(settle({ a: 0, b: 1000 }, {}, [], [], t).thefts).toEqual([]); expect(Object.fromEntries(settle({ a: 0, b: 50 }, { a: 700 }, ['a'], [], t).total)).toEqual({ a: 750, b: 0 }); });
-  it('stolen points are never doubled', () => expect(settle({ a: 0, b: 1000 }, { a: 700 }, ['a'], ['a'], [P('a', 'thief', 'b')]).total.get('a')).toBe(1600));
-  it('a reflected thief works for the mirror holder, if right', () => { const t = [P('b', 'mirror'), P('a', 'thief', 'b')]; expect(Object.fromEntries(settle({ a: 500, b: 0 }, { b: 700 }, ['b'], [], t).total)).toEqual({ a: 300, b: 900 }); expect(settle({ a: 500, b: 0 }, { a: 700 }, ['a'], [], t).thefts).toEqual([]); });
-  it('ranks share places', () => expect(Object.fromEntries(S.ranks(M({ a: 5, b: 5, c: 1 })))).toEqual({ a: 1, b: 1, c: 3 }));
+  it('double pays twice or costs up to 3', () => { expect(settle({ a: 1 }, { a: 8 }, ['a'], ['a']).total.get('a')).toBe(17); expect(settle({ a: 1 }, {}, [], ['a']).total.get('a')).toBe(0); expect(settle({ a: 10 }, {}, [], ['a']).total.get('a')).toBe(7); });
+  it('a thief needs a right answer, takes at most 2, and never leaves less than zero', () => { const t = [P('a', 'thief', 'b')]; expect(O(settle({ a: 0, b: 10 }, { a: 10 }, ['a'], [], t).total)).toEqual({ a: 12, b: 8 }); expect(settle({ a: 0, b: 10 }, {}, [], [], t).thefts).toEqual([]); expect(O(settle({ a: 0, b: 1 }, { a: 10 }, ['a'], [], t).total)).toEqual({ a: 11, b: 0 }); expect(settle({ a: 0, b: 0 }, { a: 10 }, ['a'], [], t).thefts).toEqual([]); });
+  it('five thieves share what there is', () => { const r = settle({ a: 0, b: 0, c: 0, d: 0, e: 0, f: 5 }, {}, ['a', 'b', 'c', 'd', 'e'], [], ['a', 'b', 'c', 'd', 'e'].map(x => P(x, 'thief', 'f'))); expect(r.total.get('f')).toBe(0); expect(r.thefts.map(t => t.amount)).toEqual([2, 2, 1]); });
+  it('stolen points are never doubled', () => expect(settle({ a: 0, b: 10 }, { a: 10 }, ['a'], ['a'], [P('a', 'thief', 'b')]).total.get('a')).toBe(22));
+  it('a reflected thief works for the mirror holder, if right', () => { const t = [P('b', 'mirror'), P('a', 'thief', 'b')]; expect(O(settle({ a: 5, b: 0 }, { b: 10 }, ['b'], [], t).total)).toEqual({ a: 3, b: 12 }); expect(settle({ a: 5, b: 0 }, { a: 10 }, ['a'], [], t).thefts).toEqual([]); });
+  it('ranks share places', () => expect(O(S.ranks(M({ a: 5, b: 5, c: 1 })))).toEqual({ a: 1, b: 1, c: 3 }));
+});
+describe('the Devil’s Draw', () => {
+  const six = ['a', 'b', 'c', 'd', 'e', 'f']; const deal = (can: readonly Power[], seed: number, who = six) => { const r = seeded(seed); return S.draw(who, can, a => shuffle(a, r)); };
+  it('gives three different useful cards, always something to throw and something to keep', () => { for (const m of ['pick', 'real', 'almost', 'fake'] as Mechanic[]) for (let s = 0; s < 60; s++) for (const h of deal(WORKS[m], s).values()) { expect(new Set(h).size).toBe(3); expect(h.every(p => WORKS[m].includes(p))).toBe(true); expect(h.some(S.isAttack)).toBe(true); expect(h.some(p => !S.isAttack(p))).toBe(true); } });
+  it('spreads the cards evenly over the table and over time', () => { const n: Record<string, number> = {}; for (let s = 0; s < 400; s++) { const hands = [...deal(WORKS.pick, s).values()].flat(); for (const p of hands) n[p] = (n[p] ?? 0) + 1; const at = (p: Power) => hands.filter(x => x === p).length; for (const p of WORKS.pick) expect(at(p)).toBeLessThanOrEqual(5); } expect(Object.keys(n)).toHaveLength(8); const harm = S.ATTACKS.map(p => n[p]); expect(Math.max(...harm) / Math.min(...harm)).toBeLessThan(1.3); });
 });

@@ -24,6 +24,7 @@ for (const a of ASSETS) {
     else if (w < a.shipW * .85 && !src.endsWith('.svg')) errs.push(`too small: ${w} x ${h}, expected ${a.w} x ${a.h}`);
     else if (w < a.w && !src.endsWith('.svg')) console.log(`note     ${src}: ${w} x ${h} works, but ${a.w} x ${a.h} was asked and would be sharper on a large TV`);
     for (let i = 0; i < data.length; i += 4) if (data[i] > 215 && data[i + 1] < 70 && data[i + 2] > 215) data[i + 3] = 0; // flat magenta becomes a hole
+    if (/^power\/(smoke|luck|voodoo)\//.test(a.id)) for (let i = 3; i < data.length; i += 4) data[i] = Math.max(0, Math.min(255, Math.round((data[i] - 96) * 255 / 134))); // a faint grey glow around this set would show as a box on a bright disc
     if (a.alpha === 'required') { // the key colour also bleeds a few pixels into the ink around a hole: take the pink out of that rim
       const near = new Uint8Array(w * h); const R = Math.round(w * .006);
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (data[(y * w + x) * 4 + 3] < 128 && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([p, q]) => x + p >= 0 && x + p < w && y + q >= 0 && y + q < h && data[((y + q) * w + x + p) * 4 + 3] >= 128)) for (let q = -R; q <= R; q++) for (let p = -R; p <= R; p++) if (x + p >= 0 && x + p < w && y + q >= 0 && y + q < h) near[(y + q) * w + x + p] = 1;

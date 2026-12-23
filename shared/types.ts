@@ -13,25 +13,33 @@ export type Question = Common & (
   | { mechanic: 'order'; items: Option[]; correctOrder: string[]; ends: [string, string] }
   | { mechanic: 'read'; options: Option[] }
   | { mechanic: 'who' });
-export type Power = 'ice' | 'wobble' | 'thief' | 'mirror' | 'double';
-export type Phase = 'LOBBY' | 'COUNTDOWN' | 'INTRO' | 'POWER_SELECT' | 'READ' | 'OBSERVE' | 'QUESTION' | 'BLUFF_WRITE' | 'BLUFF_VOTE' | 'LOCKED' | 'REVEAL' | 'INTERMISSION' | 'FINAL_WAGER' | 'FINAL_QUESTION' | 'FINAL_REVEAL' | 'PODIUM';
+export type Power = 'ice' | 'wobble' | 'smoke' | 'thief' | 'mirror' | 'double' | 'luck' | 'voodoo';
+export type Phase = 'LOBBY' | 'COUNTDOWN' | 'INTRO' | 'DEAL' | 'POWER_SELECT' | 'ATTACK' | 'READ' | 'OBSERVE' | 'QUESTION' | 'BLUFF_WRITE' | 'BLUFF_VOTE' | 'LOCKED' | 'REVEAL' | 'INTERMISSION' | 'FINAL_WAGER' | 'FINAL_QUESTION' | 'FINAL_REVEAL' | 'PODIUM';
 export type Length = 'quick' | 'classic' | 'full';
 export interface Settings { length: Length; difficulty: 'mixed' | 'easy' | 'hard'; powers: boolean; pictures: boolean; pace: 'brisk' | 'party' }
 export interface Avatar { creature: number; color: number }
-export interface PublicPlayer { id: string; name: string; avatar: Avatar; photo: number; score: number; rank: number; ready: boolean; connected: boolean; answered: boolean; streak: number }
-export interface Attack { by: string; target: string; power: 'ice' | 'wobble' | 'thief'; reflected: boolean; negated: boolean }
+export interface PublicPlayer { id: string; name: string; avatar: Avatar; photo: number; score: number; rank: number; ready: boolean; connected: boolean; answered: boolean; streak: number; /** Place in the queue of accepted answers. Says nothing about being right. */ place?: number }
+export interface Attack { by: string; target: string; power: 'ice' | 'wobble' | 'smoke' | 'thief' | 'voodoo'; reflected: boolean }
+/** A power somebody plays on themselves. */
+export interface Cast { by: string; power: 'mirror' | 'double' | 'luck' }
+/** What is on one player's phone right now. The same attack twice is one effect with a higher level. */
+export interface Effect { power: 'ice' | 'wobble' | 'smoke' | 'voodoo'; level: number; until: number; by: string[]; /** Taps so far and taps needed, for ice. */ hits: number; need: number }
 export interface Award { playerId: string; title: string; detail: string }
 /** Only sent once answers have closed. */
 export interface Reveal {
   correctId?: string; answer?: number; truth?: string; correctOrder?: Option[]; explanation?: string;
   /** What each player answered. Left out where anonymity is promised. */
   answers?: Record<string, { text?: string; optionId?: string; value?: number; correct?: boolean }>;
+  /** Net change, powers included. */
   deltas: Record<string, number>;
+  /** What the question itself paid. */
+  points: Record<string, number>;
+  /** Order in which answers were accepted, and rank among the right (or closest) ones. */
+  places: Record<string, number>; rightRank?: Record<string, number>;
   counts?: Record<string, number>; winners?: string[];
   fakes?: { id: string; text: string; authors: string[]; voters: string[]; truth: boolean }[];
   thefts?: { by: string; from: string; amount: number }[];
   doubles?: { id: string; won: boolean; amount: number }[];
-  earned?: { id: string; power: Power; why: 'streak' | 'comeback' }[];
   imageUrl?: string; proof?: Box[]; wagers?: Record<string, number>;
 }
 export interface View {
@@ -40,8 +48,8 @@ export interface View {
   block?: { name: string; blurb: string; index: number; count: number; art: number };
   number: number; total: number;
   question?: { mechanic: Mechanic; category: Category; prompt: string; options?: Option[]; unit?: string; range?: [number, number]; ends?: [string, string]; imageUrl?: string; stage?: number; variant?: string; powers: boolean };
-  finalCategory?: Category; attacks?: Attack[]; reveal?: Reveal; awards?: Award[]; skipped?: boolean;
-  me?: { id: string; name: string; avatar: Avatar; photo: number; score: number; ready: boolean; inventory: Power[]; streak: number; locked: boolean; submission?: unknown; draftHint?: string; ownOptionId?: string; power?: { power: Power; target?: string } | 'skip'; targets?: { id: string; ok: boolean; why?: string }[]; effect?: { power: 'ice' | 'wobble'; until: number; cracks: number; by: string }; maxWager?: number };
+  finalCategory?: Category; attacks?: Attack[]; casts?: Cast[]; reveal?: Reveal; awards?: Award[]; skipped?: boolean;
+  me?: { id: string; name: string; avatar: Avatar; photo: number; score: number; ready: boolean; inventory: Power[]; streak: number; locked: boolean; submission?: unknown; draftHint?: string; ownOptionId?: string; power?: { power: Power; target?: string } | 'skip'; targets?: { id: string; ok: boolean; why?: string }[]; effects?: Effect[]; /** Answers the Devil's Luck burned away. */ gone?: string[]; /** Answer ids in the order a curse left them. */ order?: string[]; maxWager?: number };
   isHost?: boolean;
   /** Scores at the end of the act before, so the board can show who climbed. */
   before?: Record<string, { score: number; rank: number }>;
