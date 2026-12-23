@@ -37,7 +37,7 @@ Ten kinds of round, five powers and a secret last bet. Quick has 12 rounds, Clas
 Photos are optional and need consent. They are cropped on the phone, re-encoded by the server without metadata, and held in memory only. Only that room's players and its TV can load them. They go when the player removes them or leaves, or when the room closes.
 
 ## Art
-All ten characters, the stage and the wordmark are final. The host mascot, powers, reactions and other backgrounds are stand-ins with the right size and position. See [docs/ASSET_MANIFEST.md](docs/ASSET_MANIFEST.md).
+All 72 required pictures are final: ten characters, host, powers, reactions, crown, logo and backgrounds. Only optional extras (a blinking face, a separate back layer, a special final-question background) are not drawn; the game hides them or uses another picture. See [docs/ASSET_MANIFEST.md](docs/ASSET_MANIFEST.md).
 
 ```
 npm run art:status      what is still missing

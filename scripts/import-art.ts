@@ -53,6 +53,7 @@ for (const a of ASSETS) {
     let art = sharp(data, { raw: { width: w, height: h, channels: 4 } });
     if (a.id === 'logo/wordmark') { let l = w, r = 0, t = h, b = 0; for (let i = 0; i < w * h; i++) if (data[i * 4 + 3] > 100) { const x = i % w, y = (i - x) / w; l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); } l = Math.max(0, l - 3); t = Math.max(0, t - 3); art = art.extract({ left: l, top: t, width: Math.min(w, r + 4) - l, height: Math.min(h, b + 4) - t }); } // empty margins would shrink it on screen
     await art.resize({ width: a.shipW, withoutEnlargement: true }).webp({ quality: 86, alphaQuality: 95 }).toFile(`${OUT}/${file}`);
+    if (a.id === 'logo/mark') await sharp(data, { raw: { width: w, height: h, channels: 4 } }).trim().resize(64, 64, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toFile(`${OUT}/logo/favicon.png`); // not every browser takes WebP here
     const prev = man.assets[a.id]?.file; if (prev && prev !== file) rmSync(`${OUT}/${prev}`, { force: true });
     man.assets[a.id] = { file, final: true }; done++; console.log(`ok       ${src}`);
   } catch (e) { bad++; console.log(`REJECTED ${src}: cannot be read (${(e as Error).message})`); }

@@ -515,36 +515,36 @@
    "final": false
   },
   "mc/idle": {
-   "file": "mc/idle.svg",
-   "final": false
+   "file": "mc/idle.webp",
+   "final": true
   },
   "mc/point": {
-   "file": "mc/point.svg",
-   "final": false
+   "file": "mc/point.webp",
+   "final": true
   },
   "mc/shrug": {
-   "file": "mc/shrug.svg",
-   "final": false
+   "file": "mc/shrug.webp",
+   "final": true
   },
   "mc/gasp": {
-   "file": "mc/gasp.svg",
-   "final": false
+   "file": "mc/gasp.webp",
+   "final": true
   },
   "mc/bow": {
-   "file": "mc/bow.svg",
-   "final": false
+   "file": "mc/bow.webp",
+   "final": true
   },
   "bg/lobby": {
-   "file": "backgrounds/lobby.svg",
-   "final": false
+   "file": "backgrounds/lobby.webp",
+   "final": true
   },
   "bg/stage": {
    "file": "backgrounds/stage.webp",
    "final": true
   },
   "bg/podium": {
-   "file": "backgrounds/podium.svg",
-   "final": false
+   "file": "backgrounds/podium.webp",
+   "final": true
   },
   "bg/final": {
    "file": "backgrounds/final.svg",
@@ -559,68 +559,68 @@
    "final": true
   },
   "logo/mark": {
-   "file": "logo/mark.svg",
-   "final": false
+   "file": "logo/mark.webp",
+   "final": true
   },
   "power/ice/icon": {
-   "file": "powers/ice-icon.svg",
-   "final": false
+   "file": "powers/ice-icon.webp",
+   "final": true
   },
   "power/wobble/icon": {
-   "file": "powers/wobble-icon.svg",
-   "final": false
+   "file": "powers/wobble-icon.webp",
+   "final": true
   },
   "power/thief/icon": {
-   "file": "powers/thief-icon.svg",
-   "final": false
+   "file": "powers/thief-icon.webp",
+   "final": true
   },
   "power/mirror/icon": {
-   "file": "powers/mirror-icon.svg",
-   "final": false
+   "file": "powers/mirror-icon.webp",
+   "final": true
   },
   "power/double/icon": {
-   "file": "powers/double-icon.svg",
-   "final": false
+   "file": "powers/double-icon.webp",
+   "final": true
   },
   "power/ice/overlay": {
-   "file": "powers/ice-overlay.svg",
-   "final": false
+   "file": "powers/ice-overlay.webp",
+   "final": true
   },
   "power/wobble/overlay": {
-   "file": "powers/wobble-overlay.svg",
-   "final": false
+   "file": "powers/wobble-overlay.webp",
+   "final": true
   },
   "power/thief/overlay": {
-   "file": "powers/thief-overlay.svg",
-   "final": false
+   "file": "powers/thief-overlay.webp",
+   "final": true
   },
   "power/mirror/overlay": {
-   "file": "powers/mirror-overlay.svg",
-   "final": false
+   "file": "powers/mirror-overlay.webp",
+   "final": true
   },
   "power/double/overlay": {
-   "file": "powers/double-overlay.svg",
-   "final": false
+   "file": "powers/double-overlay.webp",
+   "final": true
   },
   "fx/sweat": {
-   "file": "fx/sweat.svg",
-   "final": false
+   "file": "fx/sweat.webp",
+   "final": true
   },
   "fx/stars": {
-   "file": "fx/stars.svg",
-   "final": false
+   "file": "fx/stars.webp",
+   "final": true
   },
   "fx/dots": {
-   "file": "fx/dots.svg",
-   "final": false
+   "file": "fx/dots.webp",
+   "final": true
   },
   "fx/crown": {
-   "file": "fx/crown.svg",
-   "final": false
+   "file": "fx/crown.webp",
+   "final": true
   },
   "fx/confetti": {
-   "file": "fx/confetti.svg",
-   "final": false
+   "file": "fx/confetti.webp",
+   "final": true
   }
  }
 }
