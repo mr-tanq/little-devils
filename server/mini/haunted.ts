@@ -3,7 +3,7 @@ import type { Ack, Plan, Say } from '../../shared/types.js'; import { PICKS, typ
 import { clipMs } from '../../shared/clips.js'; import { LINES } from '../../shared/voice.js'; import { haunt, judge, LEVELS, type Haunting } from './haunting.js'; import { no, yes, type MiniGame, type Move, type Table } from './game.js';
 /** The numbers of the game. See docs/MINIGAMES.md. How many things change is in LEVELS. */
 export const HAUNTED = {
-  min: 3, seconds: { title: 5, tutorial: 35, /** The name of the room, while the pictures arrive. */ door: 4, look: 20, dark: 3, search: 25, reveal: 15, rest: 8, wait: 120 },
+  min: 3, seconds: { title: 5, tutorial: 35, /** The name of the room, while the pictures arrive. */ door: 4, look: 7, dark: 3, search: 25, reveal: 15, rest: 8, wait: 120 },
   /** For each change found. */ right: 2, /** Taken away for each other pick. */ wrong: 1, level: 'normal' as HauntedLevel,
 };
 const ORDER: HauntedLevel[] = ['easy', 'normal', 'hard'];
@@ -76,7 +76,7 @@ export class Haunted implements MiniGame {
       case 'title': return { ms: Math.round(line(1300, 'title') + 700), say };
       case 'tutorial': { let t = 0; for (const [i, c] of ['look', 'dark', 'tap', 'undo', 'prize'].entries()) { put(`t${i + 1}`, t); t = Math.max(t + [6000, 5600, 6400, 6000, 6000][i], line(t + 500, `t-${c}`) + 700); } return { ms: Math.round(t + 300), beats, say }; }
       case 'ready': line(400, 'ready'); return { ms: 0, say }; case 'door': { const end = line(500, 'door'); return { ms: Math.round(Math.max(HAUNTED.seconds.door * 1000, end + 300)), say }; }
-      case 'look': line(14000, 'hurry'); return { ms: 0, say }; case 'dark': line(250, 'dark'); return { ms: 0, say }; case 'search': line(300, 'search'); line(15500, 'wait'); return { ms: 0, say };
+      case 'look': line(3400, 'hurry'); return { ms: 0, say }; case 'dark': line(250, 'dark'); return { ms: 0, say }; case 'search': line(300, 'search'); line(15500, 'wait'); return { ms: 0, say };
       case 'void': say.push({ at: 500, file: 'imp-void-1', text: LINES['imp-void'][0] }); return { ms: 0, say };
       case 'reveal': { const r = this.result!; put('hush', 0); line(200, 'truth'); let t = 1500; put('all', t); /* now and then, over and over, so everybody sees what moved */ for (const b of ['old1', 'new1', 'old2', 'new2', 'old3', 'new3']) put(b, t += 1500); t += 1700; put('score', t); const end = line(t + 400, !r.winners.length ? 'none' : r.scores.some(x => x.found === r.changes.length && !x.wrong) ? 'perfect' : r.winners.length > 1 ? 'tie' : 'win'); return { ms: Math.round(Math.max(t + 4500, end + 700)), beats, say }; }
       default: return null;
