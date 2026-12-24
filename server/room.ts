@@ -3,7 +3,7 @@ import type { Ack, Attack, Avatar, Award, Cast, Effect, Length, Option, Phase, P
 import { BREAK, LAST, POWER, WORKS } from '../shared/info.js';
 import { bankFor, buildDeck, plansFor, type BlockPlan, shuffle, type Card, type Rng } from './deck.js';
 import * as S from './scoring.js';
-import { FEWEST, GAMES } from './mini/index.js'; import type { MiniGame, Table } from './mini/game.js'; import { MINI, type MiniId } from '../shared/mini.js';
+import { FEWEST, GAMES } from './mini/index.js'; import type { MiniGame, Table } from './mini/game.js'; import { MINI, type MiniId } from '../shared/mini.js'; import { PLAYS } from '../shared/orchestra.js';
 import { Director } from './director.js'; import { pointsAt } from '../shared/beats.js'; import { verdict } from '../shared/voice.js';
 
 export interface Clock { now(): number; set(fn: () => void, ms: number): unknown; clear(h: unknown): void }
@@ -53,7 +53,7 @@ export class Room {
   // ---- mini-games ----------------------------------------------------------
   private mini: MiniGame | null = null; private played = new Map<MiniId, Set<string>>(); /** Which mini-game follows which act tonight. */ private program = new Map<number, MiniId>(); private times = new Map<MiniId, number>(); /** The mini-game the room is looking back at. */ private side: MiniId | null = null;
   private table(show: boolean): Table { return {
-    show, rng: this.rng, now: () => this.clock.now(), here: () => [...this.players.values()].filter(p => p.connected).map(p => p.id), name: id => this.players.get(id)?.name ?? '',
+    show, rng: this.rng, now: () => this.clock.now(), rate: this.speed, at: () => ((this.paused ? this.paused.at : this.clock.now()) - this.startedAt) * this.speed, plays: id => { const a = this.players.get(id)?.avatar; return this.roster?.find(c => c.id === a?.secret)?.plays ?? PLAYS[a?.creature ?? 0]; }, here: () => [...this.players.values()].filter(p => p.connected).map(p => p.id), name: id => this.players.get(id)?.name ?? '',
     changed: () => { this.bump(); this.maybeClose(); }, step: s => this.enter('MINI', s), close: () => { if (!show) return this.toLobby(); const v = this.mini!.view(), scored = v.step === 'over'; this.mini = null; if (!scored) return this.next(); this.side = v.id; this.enter('INTERMISSION', 0); }, pay: points => { if (show) for (const [id, n] of Object.entries(points)) { const p = this.players.get(id); if (p) /* nobody goes below zero, as in the quiz */ p.score = Math.max(0, p.score + n); } },
     extend: s => { const ms = s * 1000 / this.speed; if (!this.deadline) return; this.deadline += ms; if (this.paused) this.paused.left += ms; else { this.stop(); this.arm(this.deadline - this.clock.now()); } this.bump(); } }; }
   private openMini(id: unknown): Ack {

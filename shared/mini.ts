@@ -1,6 +1,6 @@
 // What a screen may know about a mini-game. Every mini-game adds one member to MiniView; everything else about the room stays in View.
-import type { Layout } from './haunted.js';
-export type MiniId = 'impostor' | 'alibi' | 'haunted' | 'drawing';
+import type { Layout } from './haunted.js'; import type { Instrument, Mood, Tally } from './orchestra.js';
+export type MiniId = 'impostor' | 'alibi' | 'haunted' | 'drawing' | 'orchestra';
 interface Base { /** Who plays this round. Somebody who was away when it began watches until the next one. */ who: string[]; /** Rounds of this game finished since the lobby. */ round: number; /** It is an act of the show, and its points count. Otherwise it is practice. */ show?: true }
 export type ImpostorStep = 'title' | 'tutorial' | 'ready' | 'role' | 'clue' | 'talk' | 'vote' | 'reveal' | 'over' | 'void';
 /** Sent once the votes have closed, never before. */
@@ -42,11 +42,19 @@ export interface HauntedView extends Base {
 }
 /** The most a phone may mark. */
 export const PICKS = 20;
-export type MiniView = ImpostorView | AlibiView | HauntedView | DrawingView;
+export type OrchestraStep = 'title' | 'tutorial' | 'ready' | 'tune' | 'drill' | 'play' | 'reveal' | 'over' | 'void';
+export interface OrchestraResult { /** 0 to 1, everybody who played. */ band: number; /** Null when nobody played a note. */ mood: Mood | null; best: string[]; /** The best first. `id` is empty when somebody has left. */ players: (Omit<Tally, 'run'> & { id: string; name: string; part: Instrument; silent: boolean; points: number })[] }
+export interface OrchestraView extends Base {
+  id: 'orchestra'; step: OrchestraStep; need: number; parts?: Record<string, Instrument>;
+  /** The common clock: the song begins this many milliseconds into the step, and is played this far. */ zero?: number; until?: number; /** Only in tests, where time runs faster. */ rate?: number;
+  /** What has arrived so far, as time and lane in turn. The television gets everybody's, a phone its own, so a reload loses nothing. */ taps?: Record<string, number[]>; result?: OrchestraResult;
+}
+export type MiniView = ImpostorView | AlibiView | HauntedView | DrawingView | OrchestraView;
 export const MINI: Record<MiniId, { name: string; tag: string; how: string }> = {
   impostor: { name: 'The Devil Among Us', tag: 'One of you is lying', how: 'Everybody knows the word. One of you does not.' },
   alibi: { name: 'The Devil’s Alibi', tag: 'The funniest excuse wins', how: 'One absurd charge. Everybody invents an excuse.' },
   drawing: { name: 'Drawing From Hell', tag: 'May the worst artist win', how: 'Everybody draws the same ridiculous thing. The room votes.' },
+  orchestra: { name: 'The Infernal Orchestra', tag: 'One song. No talent required.', how: 'Three buttons, one song. Tap when the symbols reach the line.' },
   haunted: { name: 'The Haunted Room', tag: 'Remember everything you see', how: 'Look well. The lights go out, and something changes.' },
 };
 /** The longest clue. */

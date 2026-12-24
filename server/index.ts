@@ -86,6 +86,7 @@ export async function startServer(o: Options = {}) {
       let code: string; do code = Array.from({ length: 6 }, () => ABC[randomInt(ABC.length)]).join(''); while (rooms.has(code));
       const room = new Room(code, uid(32), demo ? DEMO : o.bank ?? BANK, realClock, o.seed === undefined ? seeded(randomInt(2 ** 31)) : seeded(o.seed), uid, () => push(room), o.speed ?? 1, demo ? { deck: demoDeck } : undefined); rooms.set(code, room); if (demo) { room.settings.length = 'full'; const play = addBots(room, o.speed ?? 1, roster); room.onChange = () => { push(room); play(); }; } return { ok: true, code, token: room.hostToken };
     });
+    /* what time it is here, for devices that have to agree on it */ on('clock', () => ({ ok: true, now: realClock.now() }));
     on('attach', d => {
       const a = Attach.parse(d); const r = find(a.code); if (!(r instanceof Room)) return r;
       if (a.role === 'player') { const p = r.byToken(a.token); if (!p) return { ok: false, error: 'Join with a nickname first.', code: 'token', phase: r.phase } as Ack; sit({ room: r, role: 'player', pid: p.id, host: false }); return { ok: true, playerId: p.id }; }

@@ -1,6 +1,6 @@
 # Mini-games
 
-Four of five are here: **The Devil Among Us**, **[The Devil's Alibi](#the-devils-alibi)**, **[The Haunted Room](#the-haunted-room)** and **[Drawing From Hell](#drawing-from-hell)**. Each is an act of the show, between two others, and can be tried from the lobby (**Mini-games**). They need 3 players and are written for 5 or 6. The quiz questions, powers and their scoring are untouched.
+All five are here: **The Devil Among Us**, **[The Devil's Alibi](#the-devils-alibi)**, **[The Haunted Room](#the-haunted-room)**, **[Drawing From Hell](#drawing-from-hell)** and **[The Infernal Orchestra](#the-infernal-orchestra)**. Each is an act of the show, between two others, and can be tried from the lobby (**Mini-games**). They need 3 players and are written for 5 or 6. The quiz questions, powers and their scoring are untouched.
 
 ## In the show
 - `SPOTS` in `server/room.ts` holds the places: Quick has one, after its third act, Classic two and Full three. Each mini-game makes a show about three and a half minutes longer.
@@ -247,3 +247,101 @@ Nothing here has been checked on real hardware.
 3. Turn the phone while drawing.
 4. Keep the finger on the glass when the time runs out.
 5. TV: are the drawings large enough together, from the sofa?
+
+# The Infernal Orchestra
+The TV plays "Devil of the Night". Every phone plays one instrument with three buttons: tap when a symbol reaches the line. The song goes on whatever happens.
+
+| Step | Time | What happens |
+|---|---|---|
+| Title, tutorial, ready | 5 s, about 30 s, everybody | |
+| Tuning | about 17 s | The TV clicks, and everybody taps along ten times. Each phone finds out how late the sound reaches it. Closes early once everybody is done |
+| Rehearsal | about 17 s | The first 10 seconds of the song. Nothing counts |
+| Performance | 7 s and the song, 35 s | The baton counts 4, 3, 2, 1 |
+| Verdict | about 12 s | The band's percentage, the best musician, points |
+
+## The music has to feel right
+**One clock.** The server says when the song begins, once: `startedAt` of the step plus `zero`. A phone and the TV each ask the server for the time (8 quick questions, then one every 3 seconds), trust the quickest answers, and count with `performance.now()`, which never jumps. No position is ever sent as "now", so a slow message moves nothing. (`client/src/clock.ts`)
+
+**The TV is the only sound.** `perform()` in `client/src/sound.ts` unpacks the song beforehand and starts it on the audio clock so that it is heard at the planned moment, with the delay the browser reports for its own output taken off. It measures the song against the clock 8 times a second, and lets it run half a percent faster or slower until it fits. Only when it is more than 60 ms off does it jump. If the sound may only start late, it joins in at the right place.
+
+**No timer moves a note.** Every frame on a phone asks where the song is and draws from that.
+
+**The finger.** A tap counts from the moment the browser says the finger touched the glass.
+
+**What no program can know** is how long the TV and an amplifier hold the sound back. That is what the tuning is for.
+
+| Correction | Plus means | It changes |
+|---|---|---|
+| Sound, -250 to +250 ms | The TV sounds late for this player | Taps are judged that much later, and the symbols come later too, so they fit what is heard |
+| Picture, -250 to +250 ms | This phone shows things late | The symbols are drawn that much sooner. Judging does not change |
+
+Both stay on the phone, in its browser, and never touch the chart. They can be set by hand on the Ready screen: **Timing of this phone**. Uneven tapping is not believed, and the old value stays. Add `?timing` to a phone's address to see its clock.
+
+| It happens | The game does |
+|---|---|
+| Pause | The song stops on every screen and goes on from the same place |
+| The Wi-Fi blinks | The phone plays on, keeps its taps and sends them until the server has them |
+| A reload | The phone gets its own taps back and joins in at the right place |
+| Somebody joins or comes back after the start | They listen, and play the next one |
+| The sound of the TV is still locked | The TV asks for a click |
+| The host stops the song | The concert is called off, without points |
+
+**Trust.** A phone says when it was tapped, because only it knows. The server takes a tap once, and refuses the future, anything outside the song, and more than a hand can do. It judges everything itself. It cannot tell an honest time from a clever program's; among friends that is fine.
+
+## Charts
+`shared/charts/devil-of-the-night.json`: track, file, length, tempo, version, difficulty, an offset for a recording that was cut again, every beat, and one part of 46 notes (`[millisecond, lane]`) for each of the seven instruments. Another song is another file.
+
+`scripts/chart.py` made the draft. It finds the attacks in the recording, follows the beat (109 a minute, with the small pushes of the players), and picks notes that sit on a measured attack, on the beat or on the swung last third of it. Low notes go left and high ones right. Nothing is random. A second method found the same attacks within a few milliseconds.
+
+**Nobody has listened to it yet.** The numbers and the picture have been checked, not the feeling. `npm run chart` opens the workshop: it plays the song with a click on every note, shows the attacks, and moves notes. Half an hour with it is worth more than any calculation.
+
+## Judging and points
+| Tap | Window | Worth |
+|---|---|---|
+| Perfect | within 80 ms | 3 |
+| Good | within 160 ms | 2 |
+| Missed | nobody tapped | 0 |
+| Wrong | wrong button, twice, or too far off | -1 |
+| In silence | more than 450 ms from any note | nothing |
+
+A performance is the share of what that part can give, so no instrument is better than another. The band's percentage is the average of everybody who played. The longest run is shown and pays nothing.
+
+**Points: a proposal, not decided.** A perfect performance is worth 8, in proportion, and the best musician gets 2 more. Whoever shares the first place gets them too. So 10 at most, like the other mini-games. The numbers are in `ORCHESTRA` at the top of `server/mini/orchestra.ts`, the windows in `WINDOW` in `shared/orchestra.ts`.
+
+## Who plays what
+An instrument belongs to a character, whoever plays them.
+
+| Character | Instrument | Character | Instrument |
+|---|---|---|---|
+| Devil | Electric guitar | Ghost | Percussion |
+| Vampire | Keyboards | Witch | Keyboards |
+| Creature | Drums | Zombie | Bass |
+| Mummy | Bass | Skeleton | Percussion |
+| Werewolf | Trumpet | Reaper | Electric guitar, with an amplifier |
+
+The secret characters have the instruments the owner gave them. They are in the sealed file; `scripts/roster-voice.ts` changes them.
+
+## What goes wrong, beautifully
+Snakes for strings, a tongue out of a guitar, a small devil out of an amplifier, a cymbal in the air, a trumpet that sneezes, a keyboard with teeth, and bats out of the drums for percussion. Each lasts a second and a half and stops nothing. When the whole band makes many mistakes within two seconds there is chaos for three seconds, at most every nine. The conductor has four moods, from the last five seconds of everybody.
+
+The TV shows a missed note about 0.65 s later than the phone, because a tap may still be on its way.
+
+**Art.** Stage and instruments from art pack v1. The mistakes are drawn in code (`Fault` in `client/src/mini/orchestra-kit.tsx`) and are stand-ins. The conductor is the host. **Voice.** 24 new lines (`orc-*`), same host.
+
+**There are no separate recordings of the instruments.** The full song plays all the time, and nobody can silence a part. With separate tracks, `perform()` could play them side by side on the same clock.
+
+| Test | Covers |
+|---|---|
+| `npx vitest run tests/unit/orchestra.test.ts` | The chart, the windows to the millisecond, doubles, tuning, clocks, pause, late taps, points, the rehearsal |
+| `npx tsx tests/e2e/orchestra.ts 6` | A whole round with 3 to 10 phones that really tap. It takes the sound that leaves the browser, finds it in the recording, and compares it with the clock |
+
+### To try by hand
+Nothing here has been checked on real hardware, and this game needs it more than the others.
+
+1. The real TV with its real speakers. Tune, and look at what the phones say. Around 100 to 200 ms is normal.
+2. One Samsung phone alone: after tuning, does tapping by ear give "Perfect"? If it says "a bit late" every time, tune again.
+3. Two phones side by side: do the symbols reach the line together?
+4. The Google TV Streamer: does the band move smoothly while the song plays?
+5. Pause in the middle, and go on.
+6. Turn the Wi-Fi of one phone off for two seconds during the song.
+7. Listen with `npm run chart` and correct what feels wrong.

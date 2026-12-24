@@ -1,5 +1,5 @@
 // The frame every mini-game fits in. The room owns the clock, the players, pausing and reconnecting. A mini-game owns its rules and nothing else, and knows no sockets.
-import type { Ack, Plan } from '../../shared/types.js'; import type { MiniId, MiniView } from '../../shared/mini.js'; import type { Rng } from '../deck.js';
+import type { Ack, Plan } from '../../shared/types.js'; import type { MiniId, MiniView } from '../../shared/mini.js'; import type { Instrument } from '../../shared/orchestra.js'; import type { Rng } from '../deck.js';
 /** What a mini-game may see of the room. */
 export interface Table {
   rng: Rng; now(): number;
@@ -7,6 +7,9 @@ export interface Table {
   name(id: string): string;
   /** Shows what changed, and moves on if nobody is left to wait for. */ changed(): void;
   /** Opens a step of the game. Without seconds it waits for people instead of the clock. */ step(seconds: number | null): void;
+  /** How many milliseconds this step has been running, without the time it was paused. */ at(): number;
+  /** How fast time runs. 1, except in tests. */ rate: number;
+  /** The instrument of somebody's character. */ plays(id: string): Instrument;
   /** Adds time to the step that is running. */ extend(seconds: number): void;
   pay(points: Record<string, number>): void;
   /** Whether this is an act of the show. Then it goes on by itself, and there is one round. */ show: boolean;

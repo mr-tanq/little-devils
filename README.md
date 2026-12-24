@@ -64,7 +64,7 @@ Only the TV makes sound, after one press. Voice, music and effects have their ow
 Raise `EDITION` in `client/src/sound.ts` after replacing any recording. Nothing is generated or sent anywhere during a game.
 
 ## Mini-games
-The Devil Among Us, The Devil's Alibi, The Haunted Room and Drawing From Hell are acts between the others. In the first everybody knows the secret word except one. In the second everybody invents an excuse for an absurd charge and the room votes. In the third a room changes while the lights are out. In the fourth everybody draws the same ridiculous thing. **Mini-games** in the TV lobby opens them for practice, without points. How it works and what is still open is in [docs/MINIGAMES.md](docs/MINIGAMES.md).
+The Devil Among Us, The Devil's Alibi, The Haunted Room, Drawing From Hell and The Infernal Orchestra are acts between the others. In the first everybody knows the secret word except one. In the second everybody invents an excuse for an absurd charge and the room votes. In the third a room changes while the lights are out. In the fourth everybody draws the same ridiculous thing. In the fifth every phone is an instrument. **Mini-games** in the TV lobby opens them for practice, without points. How it works and what is still open is in [docs/MINIGAMES.md](docs/MINIGAMES.md).
 
 ## Rehearsal
 **Watch a rehearsal** on the first page plays the longest show, about half an hour, with invented questions and pictures and pretend players who follow a script: every kind of round, every power, all the acts and every prize. It opens the secret characters by itself when the show starts and holds back none of the private lines, so it is for the host alone. It never uses a real question. A real phone can join too.
@@ -110,6 +110,7 @@ Or choose **New > Web Service**, paste the repository address and enter: build `
 | `npx tsx tests/e2e/alibi.ts 6` | A whole round of The Devil's Alibi with 3 to 10 phones |
 | `npx tsx tests/e2e/haunted.ts 6` | A whole round of The Haunted Room with 3 to 10 phones |
 | `npx tsx tests/e2e/drawing.ts 6` | A whole round of Drawing From Hell with 3 to 10 phones |
+| `npx tsx tests/e2e/orchestra.ts 6` | A whole round of The Infernal Orchestra with 3 to 10 phones, and whether its sound is on time |
 | `npx tsx tests/e2e/lobby.ts` | Every button of the phone's lobby, with normal and secret characters |
 | `npx tsx tests/e2e/cast.ts face.jpg` | Pictures of all ten characters with every cartoon face and with a photo |
 
