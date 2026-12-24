@@ -16,9 +16,9 @@ export const MECHANIC: Record<Mechanic, { name: string; how: string }> = {
 };
 export type Kind = 'attack' | 'defence' | 'self';
 export const POWER: Record<Power, { name: string; /** A few words, for the card itself. */ short: string; how: string; attack: boolean; kind: Kind }> = {
-  ice: { name: 'Freeze', short: 'They must smash the ice', how: 'Ice over a rival. It takes 10 taps to smash, or 5 seconds to melt.', attack: true, kind: 'attack' },
-  wobble: { name: 'Wobble', short: 'Their answers sway', how: 'Make a rival’s answers sway for 5 seconds.', attack: true, kind: 'attack' },
-  smoke: { name: 'Smoke Screen', short: 'Hides their answers', how: 'Hide a rival’s answers in smoke until they wipe it off.', attack: true, kind: 'attack' },
+  ice: { name: 'Freeze', short: 'They must smash the ice', how: 'Ice over a rival. They must smash it, or wait until it melts.', attack: true, kind: 'attack' },
+  wobble: { name: 'Wobble', short: 'Their head spins', how: 'Make a rival dizzy. They must catch the bell before they can answer.', attack: true, kind: 'attack' },
+  smoke: { name: 'Smoke Screen', short: 'Hides their answers', how: 'Hide a rival’s answers in thick smoke until they beat it away.', attack: true, kind: 'attack' },
   thief: { name: 'Thief', short: 'Be right, steal 2 points', how: 'Answer right and steal up to 2 points from a rival.', attack: true, kind: 'attack' },
   mirror: { name: 'Mirror', short: 'Sends every attack back', how: 'Send back every attack on you this question.', attack: false, kind: 'defence' },
   double: { name: 'Double or Nothing', short: 'Right: double. Wrong: lose 3', how: 'Right: double points. Wrong: lose up to 3.', attack: false, kind: 'self' },

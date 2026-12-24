@@ -17,7 +17,7 @@ export const T = { INTRO: 10.5, DEAL: 9.5, POWER: 6, READ: 4.6, OBSERVE: 8, LOCK
   REVEAL: { pick: 8, almost: 9, fake: 14, blink: 9, real: 8, mystery: 8, order: 9, read: 8, who: 11, odd: 8 } as Record<Question['mechanic'], number> };
 export const MIN = 2, MAX = 10; const GRACE = 5000;
 /** What each attack does to a phone. However many players pile on, it never lasts longer than this, so everybody can still answer. */
-export const EFFECT = { ice: { ms: () => 5000, need: () => 10 }, wobble: { ms: () => 5000, need: () => 0 }, smoke: { ms: () => 7000, need: () => 0 }, voodoo: { ms: () => 4000, need: () => 0 } };
+export const EFFECT = { ice: { ms: () => 5000, need: () => 10 }, wobble: { ms: () => 5000, need: () => 6 }, smoke: { ms: () => 7000, need: () => 10 }, voodoo: { ms: () => 4000, need: () => 0 } };
 const DEFAULTS: Settings = { length: 'classic', difficulty: 'mixed', powers: true, pictures: true, pace: 'party' };
 
 export interface Player { id: string; name: string; avatar: Avatar; token: string; score: number; ready: boolean; connected: boolean; lostAt: number; inventory: Power[]; streak: number; best: number; fooled: number; truths: number; stolen: number; firsts: number; photo: Buffer | null; photoV: number }
@@ -262,7 +262,7 @@ export class Room {
     if (this.mini) return this.mini.act(pid, type, a);
     if (type === 'power') return this.usePower(p, a.power, a.target);
     if (type === 'pass') { if (this.phase !== 'POWER_SELECT') return fail('Powers are closed.'); this.passed.add(pid); this.bump(); this.maybeClose(); return OK; }
-    if (type === 'iceBreak' || type === 'wipe') { const l = this.effects.get(pid), e = l?.find(x => x.power === (type === 'wipe' ? 'smoke' : 'ice')); if (!l || !e) return OK; if (type === 'wipe' || ++e.hits >= e.need) this.effects.set(pid, l.filter(x => x !== e)); this.bump(); return OK; }
+    if (type === 'iceBreak' || type === 'wipe' || type === 'steady') { const l = this.effects.get(pid), e = l?.find(x => x.power === ({ iceBreak: 'ice', wipe: 'smoke', steady: 'wobble' } as const)[type]); if (!l || !e) return OK; if (++e.hits >= e.need) this.effects.set(pid, l.filter(x => x !== e)); this.bump(); return OK; }
     if (type === 'fake') {
       if (this.phase !== 'BLUFF_WRITE') return fail('Writing time is over.', 'stale'); if (this.fakes.has(pid)) return fail('Your lie is already in.', 'dup');
       const t = typeof a.value === 'string' ? a.value.replace(/\p{C}/gu, '').replace(/\s+/g, ' ').trim() : ''; const n = S.normalise(t);

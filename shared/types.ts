@@ -30,7 +30,7 @@ export interface Attack { by: string; target: string; power: 'ice' | 'wobble' | 
 /** A power somebody plays on themselves. */
 export interface Cast { by: string; power: 'mirror' | 'double' | 'luck' }
 /** What is on one player's phone right now. The same attack twice is one effect with a higher level. */
-export interface Effect { power: 'ice' | 'wobble' | 'smoke' | 'voodoo'; level: number; until: number; by: string[]; /** Taps so far and taps needed, for ice. */ hits: number; need: number }
+export interface Effect { power: 'ice' | 'wobble' | 'smoke' | 'voodoo'; level: number; until: number; by: string[]; /** Taps so far and taps needed. Nobody is told the number. */ hits: number; need: number }
 /** One recording: when it starts (from the beginning of the phase), which clip, and the sentence it belongs to. A file that starts with @ is the name of a secret character and comes with the token. */
 export interface Say { at: number; file: string; text: string }
 /** One power in the attack scene, in the order the audience sees them. */
