@@ -294,7 +294,6 @@ const CLIPS: Record<string, number> = {
   'recap-votes-1': 2821,
   'recap-votes-2': 2638,
   'award-trigger-1': 2534,
-  'award-trigger-2': 2351,
   'award-innocent-1': 2456,
   'award-innocent-2': 2612,
   'last-close-1': 2847,

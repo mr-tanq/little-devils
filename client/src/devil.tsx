@@ -10,9 +10,9 @@ export const art = (id: string): string | null => files[id] ? '/art/' + files[id
 /** Backgrounds without finished art borrow the finished stage instead of clashing with it. */
 export const backdrop = (id: string) => files[id]?.final ? art(id) : files['bg/stage']?.final ? art('bg/stage') : art(id);
 /** Fetch the cards and powers early, so none of them pops in halfway through a scene. */
-export const readyArt = () => { for (const [k, a] of Object.entries(files)) if (/^(power|card)\//.test(k)) new Image().src = '/art/' + a.file; };
+export const readyArt = () => { for (const [k, a] of Object.entries(files)) if (/^(power|card|mc|award)\/|^fx\/(gloom|streak|bat|exact)/.test(k)) new Image().src = '/art/' + a.file; };
 /** The scenery of the big scenes, for the TV only. */
-export const readyStage = () => { for (const f of ['curtain-left', 'curtain-right', 'frame', 'final', 'stage', 'podium']) new Image().src = `/art/backgrounds/${f}.webp`; };
+export const readyStage = () => { for (const f of ['curtain-left', 'curtain-right', 'frame', 'final', 'stage', 'podium', 'recap']) new Image().src = `/art/backgrounds/${f}.webp`; };
 export const finished = (id: string) => !!files[id]?.final;
 export const Sign = ({ ok, label }: { ok: boolean; label?: string }) => <svg className={ok ? 'sign-ok' : 'sign-no'} viewBox="0 0 40 40" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}><path d={ok ? 'M5 22l10 10L35 8' : 'M8 8l24 24M32 8L8 32'} /></svg>;
 export const CREATURES = manifest.creatures;

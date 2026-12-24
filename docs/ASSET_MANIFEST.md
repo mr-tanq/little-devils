@@ -2,7 +2,7 @@
 
 Version 1. Generated from `scripts/art-contract.ts` by `npm run art:contract`. Do not edit by hand.
 
-**80 files are needed for release.** Another 25 are optional. The game already runs with stand-ins for all of them, so art can arrive in any order.
+**80 files are needed for release.** Another 43 are optional. The game already runs with stand-ins for all of them, so art can arrive in any order.
 
 ## How to hand over art
 
@@ -144,6 +144,12 @@ Shell: PNG-32, up to 1.5 MB. Faces: PNG-24, up to 500 KB. Back: PNG-32, up to 80
 | `mc/shrug.png` | Master of ceremonies: Big theatrical shrug | 1000 × 1250 | Transparent | PNG-32 | 1.5 MB | TV corner next to the quip. Feet on y = 0.96, x = 0.5 | Optional |
 | `mc/gasp.png` | Master of ceremonies: Hands on cheeks, scandalised | 1000 × 1250 | Transparent | PNG-32 | 1.5 MB | TV corner next to the quip. Feet on y = 0.96, x = 0.5 | Yes |
 | `mc/bow.png` | Master of ceremonies: Deep insincere bow | 1000 × 1250 | Transparent | PNG-32 | 1.5 MB | TV corner next to the quip. Feet on y = 0.96, x = 0.5 | Optional |
+| `mc/evil-laugh.png` | Master of ceremonies: Laughing at somebody’s misfortune | 1000 × 1250 | Transparent | PNG-32 | 1.5 MB | TV, during reveals, attacks and the recap. Feet on y = 0.96, x = 0.5. The older poses stand in for it | Optional |
+| `mc/facepalm.png` | Master of ceremonies: Hand over the face | 1000 × 1250 | Transparent | PNG-32 | 1.5 MB | TV, during reveals, attacks and the recap. Feet on y = 0.96, x = 0.5. The older poses stand in for it | Optional |
+| `mc/slow-clap.png` | Master of ceremonies: A slow, ironic clap | 1000 × 1250 | Transparent | PNG-32 | 1.5 MB | TV, during reveals, attacks and the recap. Feet on y = 0.96, x = 0.5. The older poses stand in for it | Optional |
+| `mc/suspicious.png` | Master of ceremonies: Chin in hand, one eye narrowed | 1000 × 1250 | Transparent | PNG-32 | 1.5 MB | TV, during reveals, attacks and the recap. Feet on y = 0.96, x = 0.5. The older poses stand in for it | Optional |
+| `mc/impressed.png` | Master of ceremonies: Reluctant thumb up, wide eyes | 1000 × 1250 | Transparent | PNG-32 | 1.5 MB | TV, during reveals, attacks and the recap. Feet on y = 0.96, x = 0.5. The older poses stand in for it | Optional |
+| `mc/grand-finale.png` | Master of ceremonies: Arms wide open | 1000 × 1250 | Transparent | PNG-32 | 1.5 MB | TV, during reveals, attacks and the recap. Feet on y = 0.96, x = 0.5. The older poses stand in for it | Optional |
 
 ## Backgrounds
 
@@ -155,6 +161,7 @@ Text sits on top of these. See `docs/templates/stage-safe-area.png`.
 
 | File | What it shows | Size (px) | Background | Format | Max size | Where it is used | Needed |
 |---|---|---|---|---|---|---|---|
+| `backgrounds/recap.png` | The theatre between two acts, footlights lit | 2560 × 1440 | Opaque | PNG-24 or WebP | 6 MB | TV recap after an act. The stage stands in for it | Optional |
 | `backgrounds/lobby.png` | Crooked theatre at midnight, curtains half open | 2560 × 1440 | Opaque | PNG-24 or WebP | 6 MB | TV lobby | Yes |
 | `backgrounds/stage.png` | Quiet version of the same stage for reading questions | 2560 × 1440 | Opaque | PNG-24 or WebP | 6 MB | TV questions and reveals. The code tints it for each round type | Yes |
 | `backgrounds/podium.png` | Same stage, three uneven plinths, spotlight | 2560 × 1440 | Opaque | PNG-24 or WebP | 6 MB | TV podium. Plinth tops at y = 0.70 (centre), 0.76 (left), 0.80 (right); x = 0.50, 0.29, 0.71 | Yes |
@@ -203,6 +210,10 @@ Overlays use the character grid: 1024 × 1024, same feet line, face normally bet
 | `fx/stars.png` | Cluster of three crooked stars | 256 × 256 | Transparent | SVG or PNG-32 | 150 KB | At the fx point: right answers | Yes |
 | `fx/dots.png` | Thought bubble with three dots | 256 × 256 | Transparent | SVG or PNG-32 | 150 KB | At the fx point: still thinking | Yes |
 | `fx/crown.png` | Bent crown | 512 × 384 | Transparent | SVG or PNG-32 | 300 KB | Winner on the podium, above the head | Yes |
+| `fx/gloom-cloud.png` | A small rain cloud | 1024 × 1024 | Transparent | PNG-32 | 900 KB | TV reveals and the recap, one at a time | Optional |
+| `fx/streak-flames.png` | Flames with an open middle | 1024 × 1024 | Transparent | PNG-32 | 900 KB | TV reveals and the recap, one at a time | Optional |
+| `fx/bat-flurry.png` | Three bats | 1024 × 1024 | Transparent | PNG-32 | 900 KB | TV reveals and the recap, one at a time | Optional |
+| `fx/exact-burst.png` | A ring of sparks with an open middle | 1024 × 1024 | Transparent | PNG-32 | 900 KB | TV reveals and the recap, one at a time | Optional |
 | `fx/confetti.png` | Single crooked star, white, the code colours it | 128 × 128 | Transparent | SVG or PNG-32 | 60 KB | Podium confetti | Optional |
 
 ## Quiz images

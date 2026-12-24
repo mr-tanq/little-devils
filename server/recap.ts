@@ -9,8 +9,8 @@ type Rng = () => number;
 export interface Fact { kind: string; cat: string; w: number; who: string[]; on?: string; power?: Power; n?: number; quote?: string }
 const times = (n: number) => n === 2 ? 'twice' : `${n} times`; const NUM = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten']; const points = (n: number) => `${n} ${n === 1 ? 'point' : 'points'}`; const secs = (ms: number) => `${(Math.max(100, ms) / 1000).toFixed(1)} seconds`;
 export class Diary {
-  facts: Fact[] = []; attacks: Attack[] = []; right = new Map<string, number>(); fooled = new Map<string, number>();
-  clear() { this.facts = []; this.attacks = []; this.right.clear(); this.fooled.clear(); }
+  facts: Fact[] = []; attacks: Attack[] = []; right = new Map<string, number>(); fooled = new Map<string, number>(); /** The quickest wrong answer. */ hasty: { id: string; ms: number } | null = null; armed = new Set<string>();
+  clear() { this.facts = []; this.attacks = []; this.right.clear(); this.fooled.clear(); this.hasty = null; this.armed.clear(); }
   /** What flew, whether or not the question behind it was ever finished. */
   strike(a: Attack[]) { this.attacks.push(...a); for (const x of a) if (x.reflected) this.facts.push({ kind: 'mirror', cat: 'karma', w: 8, who: [x.target], on: x.by, power: x.power }); }
   /** One finished question. `run` and `dry` are how long somebody has been right or wrong in a row. */
@@ -29,6 +29,7 @@ export class Diary {
     if (q.length >= 3 && t) { if (r.right.has(first)) add({ kind: 'fast-right', cat: 'first-right', w: 4, who: [first], n: t }); else if (t <= 6000) add({ kind: 'fast-wrong', cat: 'fast-wrong', w: 7, who: [first], n: t }); }
     if (q.length >= 3 && rights.length === 1) add({ kind: 'only', cat: 'only-right', w: 6, who: rights });
     for (const id of q) {
+      const ms = r.took?.get(id); if (ms && !r.right.has(id) && ms < (this.hasty?.ms ?? 6000)) this.hasty = { id, ms };
       const ok = r.right.has(id), a = run.get(id) ?? 0, b = dry.get(id) ?? 0; if (ok && a >= 3) add({ kind: 'streak', cat: 'hot-streak', w: 4 + Math.min(a, 6) * .6, who: [id], n: a }); if (!ok && b >= 3) add({ kind: 'cold', cat: 'cold-streak', w: 4 + Math.min(b, 6) * .4, who: [id], n: b });
       /* what a mirror sent back has its own moment */ const on = hits.filter(x => x.power !== 'thief' && !x.reflected && x.target === id), by = [...new Set(on.map(x => x.by))]; if (!on.length) continue;
       if (by.length > 1) add({ kind: ok ? 'survived' : 'buried', cat: ok ? 'pile-survived' : 'sabotaged', w: ok ? 9 : 6 + by.length * .5, who: [id], power: on[0].power, n: by.length }); else add({ kind: ok ? 'beaten' : 'hit', cat: ok ? 'beaten' : 'sabotaged', w: ok ? 5 : 4, who: [id], on: by[0], power: on[0].power });
@@ -56,11 +57,11 @@ export interface Prize { id: string; who: string; title: string; detail: string;
 export function prizes(ps: Who[], d: Diary, before: Map<string, Standing>, after: Map<string, number>): Prize[] {
   const out: Prize[] = [], n = ps.length, now = ranks(after), here = new Set(ps.map(p => p.id)); const count = (l: string[]) => { const m = new Map<string, number>(); for (const x of l) if (here.has(x)) m.set(x, (m.get(x) ?? 0) + 1); return m; }; const top = (m: Map<string, number>, min: number) => { const l = [...m].filter(([id]) => here.has(id)).sort((a, b) => b[1] - a[1]); return l.length && l[0][1] >= min && l[0][1] !== l[1]?.[1] ? l[0] : null; };
   const add = (id: string, title: string, x: [string, number] | null, detail: (n: number) => string, cat: string, w: number, only?: number[]) => { if (x) out.push({ id, who: x[0], title, detail: detail(x[1]), cat, w, only }); };
-  const sent = count(d.attacks.map(a => a.by)), got = count(d.attacks.map(a => a.target)); add('trigger', 'Trigger Happy', top(sent, 2), k => `${k} attacks in one act`, 'award-trigger', 3); add('enemy', 'Public Enemy', top(got, 3), k => `Attacked ${times(k)}`, 'strike-many', 3.4);
-  const saints = ps.filter(p => !sent.has(p.id)); if (n >= 3 && d.attacks.length >= 3 && saints.length === 1) add('innocent', 'Suspiciously Innocent', [saints[0].id, 0], () => 'The only one who attacked nobody', 'award-innocent', 4);
-  add('manipulator', 'Master Manipulator', top(d.fooled, 2), k => `Fooled ${k} of you`, 'great-lie', 3.6); add('brain', 'Big Brain', top(d.right, 2), k => `${k} right answers, more than anybody`, 'first-right', 2.4, [0, 1, 2]);
-  const last = [...now].filter(([, r]) => r === n).map(([id]) => id), low = Math.min(...after.values()); if (n >= 4 && last.length === 1 && Math.max(...after.values()) > 0) add('last', 'Dead Last', [last[0], low], k => `${points(k)}, and all the room to grow`, 'board-last', 2);
-  if (n >= 4 && [...before.values()].some(b => b.score > 0)) { const up = new Map(ps.map(p => [p.id, before.get(p.id)!.rank - now.get(p.id)!])), x = top(up, 2); add('comeback', 'The Comeback Devil', x, k => `Up ${k} places in one act`, 'comeback', 3 + (x?.[1] ?? 0) * .6); }
+  const sent = count(d.attacks.map(a => a.by)), got = count(d.attacks.map(a => a.target)); add('trigger-happy', 'Trigger Happy', d.hasty && here.has(d.hasty.id) ? [d.hasty.id, d.hasty.ms] : null, k => `The fastest wrong answer: ${secs(k)}`, 'award-trigger', 3); add('public-enemy', 'Public Enemy', top(got, 3), k => `Attacked ${times(k)}`, 'strike-many', 3.4);
+  const saints = ps.filter(p => !sent.has(p.id)); if (n >= 3 && d.attacks.length >= 3 && saints.length === 1 && d.armed.has(saints[0].id)) add('suspiciously-innocent', 'Suspiciously Innocent', [saints[0].id, 0], () => 'The only one who attacked nobody', 'award-innocent', 4);
+  add('master-manipulator', 'Master Manipulator', top(d.fooled, 2), k => `Fooled ${k} of you`, 'great-lie', 3.6); add('big-brain', 'Big Brain', top(d.right, 2), k => `${k} right answers, more than anybody`, 'first-right', 2.4, [0, 1, 2]);
+  const last = [...now].filter(([, r]) => r === n).map(([id]) => id), low = Math.min(...after.values()); if (n >= 4 && last.length === 1 && Math.max(...after.values()) > 0) add('dead-last', 'Dead Last', [last[0], low], k => `${points(k)}, and all the room to grow`, 'board-last', 2);
+  if (n >= 4 && [...before.values()].some(b => b.score > 0)) { const up = new Map(ps.map(p => [p.id, before.get(p.id)!.rank - now.get(p.id)!])), x = top(up, 2); add('comeback-devil', 'The Comeback Devil', x, k => `Up ${k} places in one act`, 'comeback', 3 + (x?.[1] ?? 0) * .6); }
   return out;
 }
 /** What changed on the board, in one headline. */

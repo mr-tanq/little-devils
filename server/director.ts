@@ -7,7 +7,7 @@ import { EXACT } from '../shared/beats.js'; import { landing, ranks } from './sc
 type Who = { id: string; name: string; avatar: { creature: number; secret?: string }; connected: boolean; score: number };
 type Rng = () => number;
 /** One answered question, as the server settled it. */
-export interface Round { mechanic: Mechanic; final: boolean; reveal: Reveal; /** Accepted answers, first to last. */ queue: string[]; right: ReadonlySet<string>; after: Map<string, number>; casts: Cast[]; attacks?: Attack[]; /** Milliseconds from the opening of the answers to each accepted one. */ took?: Map<string, number>; /** The span of a number question. */ range?: [number, number]; unit?: string; /** What a secret vote was about. */ prompt?: string }
+export interface Round { mechanic: Mechanic; final: boolean; reveal: Reveal; /** Accepted answers, first to last. */ queue: string[]; right: ReadonlySet<string>; after: Map<string, number>; casts: Cast[]; attacks?: Attack[]; /** Milliseconds from the opening of the answers to each accepted one. */ took?: Map<string, number>; /** The span of a number question. */ range?: [number, number]; unit?: string; /** What a secret vote was about. */ prompt?: string; /** How many questions the game has. */ total?: number }
 interface Clip { file: string; ms: number; text: string }
 interface Idea { cat: string; who?: string; /** 1 always wins, 4 is small talk. */ tier: 1 | 2 | 3 | 4; /** Said between the name and the remark: how long the streak is, which place, which power. */ parts?: [string, number][]; /** For a sentence with two people in it. */ on?: string }
 export interface Standing { score: number; rank: number }
@@ -127,9 +127,10 @@ export class Director {
     this.chatter++; this.said.set(best.cat, this.round); if (best.who) this.teased.set(best.who, this.round); return best;
   }
   /** A few characters bring words of their own. Rare, never twice, and only for something that really happened. */
-  private own(ps: Who[], l: Idea[]): { p: Who; clip: Clip } | null {
-    if (this.round < 3 || this.extras >= 2 || this.round - this.extraAt < 5) return null; const mine = this.extra(); if (!mine.length) return null;
-    const hits = l.flatMap(i => { const p = ps.find(x => x.id === i.who), when = i.cat === 'good-bluff' ? 'great-lie' : i.cat; const e = p?.avatar.secret ? mine.find(x => x.id === p.avatar.secret && x.when === when && !this.used.has(`@${x.id}/${x.file}`)) : undefined; return p && e ? [{ p, e, old: this.told.has(e.file) }] : []; }).sort((a, b) => Number(a.old) - Number(b.old)); if (!hits.length || this.rng() < .5) return null;
+  private own(ps: Who[], l: Idea[], r: Round): { p: Who; clip: Clip } | null {
+    if (this.round < 3 || this.extras >= 2 || this.round - this.extraAt < 7) return null; const mine = this.extra(); if (!mine.length) return null;
+    /* the first one must be heard: a rare moment brings it at once, from the middle of the game any right answer will do, and near the end any answer at all */ const gone = this.round / (r.total ?? 99), solid = CLEAR.includes(r.mechanic) || r.mechanic === 'order'; if (!this.extras && solid && gone >= .5) l = [...l, ...r.queue.map((who): Idea => ({ cat: r.right.has(who) ? 'right' : 'wrong', who, tier: 4 })).filter(i => i.cat === 'right' || gone >= .7)];
+    const hits = l.flatMap(i => { const p = ps.find(x => x.id === i.who), when = i.cat === 'good-bluff' ? 'great-lie' : i.cat; const e = p?.avatar.secret ? mine.find(x => x.id === p.avatar.secret && x.when === when && !this.used.has(`@${x.id}/${x.file}`)) : undefined; return p && e ? [{ p, e, old: this.told.has(e.file) }] : []; }).sort((a, b) => Number(a.old) - Number(b.old)); if (!hits.length || this.extras && this.rng() < .5) return null; /* a real occasion beats a plain answer */ hits.sort((a, b) => Number(/^x-(right|wrong)$/.test(a.e.file)) - Number(/^x-(right|wrong)$/.test(b.e.file)));
     const { p, e } = hits[0], clip = { file: `@${e.id}/${e.file}`, ms: e.ms, text: e.text }; this.extras++; this.extraAt = this.round; this.told.add(e.file); this.heard(clip); this.teased.set(p.id, this.round); return { p, clip };
   }
   /** What to say about the whole room when nobody stood out. Null when there is nothing true to say. */
@@ -142,7 +143,7 @@ export class Director {
   }
   /** `share` is when the points come, as a part of the phase. The phase grows until the host has finished and people have laughed. */
   reveal(ps: Who[], r: Round, base: number, share: number, general: string): Plan {
-    this.round++; const all = this.ideas(ps, r); this.diary.note(ps.map(p => p.id), r, this.good, this.bad, r.prompt); const mine = this.own(ps, all), idea = mine ? null : this.choose(all, 3), p = mine?.p ?? (idea?.who ? ps.find(x => x.id === idea.who) : undefined); const on = idea?.on ? ps.find(x => x.id === idea.on) : undefined;
+    this.round++; const all = this.ideas(ps, r); this.diary.note(ps.map(p => p.id), r, this.good, this.bad, r.prompt); const mine = this.own(ps, all, r), idea = mine ? null : this.choose(all, 3), p = mine?.p ?? (idea?.who ? ps.find(x => x.id === idea.who) : undefined); const on = idea?.on ? ps.find(x => x.id === idea.on) : undefined;
     /* the whole room, now and then. Everybody right, nobody right and the last question always get a word. */ const g = mine || idea ? null : this.general(r, general), word = g && this.free(g) && (r.final || g === 'all' || g === 'none' || g === 'who' || this.rng() < .45) ? g : null;
     const make = (at: number) => { if (mine) return this.chain(at, `${mine.p.name}. ${mine.clip.text}`, [this.call(mine.p), mine.clip], 260); if (idea?.cat === 'theft' && on && this.free('robbed')) { const l = this.fixed('robbed', 0); return this.chain(at, `${p!.name} has just robbed ${on.name}.`, [this.call(p!), l, this.call(on)]); } return idea ? this.remark(at, idea.cat, p, (idea.parts ?? []).map(([c, i]) => this.clip(c, i))) : word ? this.remark(at, word) : { say: [], end: at }; };
     const c = make(0), late = 700 + (r.reveal.exact?.length ? EXACT.total : 0), ms = Math.max(base, (late + c.end + 1900) / (1 - share)); const at = Math.round(ms * share) + late; return { ms: Math.round(ms), say: c.say.map(s => ({ ...s, at: s.at + at })), star: p?.id };
@@ -160,7 +161,7 @@ export class Director {
     const recap: Recap = { act: o.act, votes: o.votes || undefined, items: [] };
     const call = headline(ps, before, after), main = call.call.tone && call.call.tone !== 'tie' ? call.call.who?.[0] : undefined;
     // everybody gets a turn: somebody who has been in the light, and a kind of moment that has been shown, both wait
-    const facts = d.best().filter(f => [...f.who, ...(f.on ? [f.on] : [])].every(who)), rate = new Map(facts.map(f => [f, f.w + this.rng() * 2.5 - 3 * f.who.reduce((s, x) => s + (this.lit.get(x) ?? 0), 0) / f.who.length - (f.on ? this.lit.get(f.on) ?? 0 : 0) - 2.5 * (this.shown.get(f.kind) ?? 0) - /* the table will be about this one already */ (f.who.includes(main ?? '') ? 1.5 : 0) - (this.free(f.cat) ? 0 : 3)])); const order = [...facts].sort((a, b) => rate.get(b)! - rate.get(a)!);
+    const facts = d.best().filter(f => [...f.who, ...(f.on ? [f.on] : [])].every(who)), rate = new Map(facts.map(f => [f, f.w + this.rng() * 2.5 - 4 * f.who.reduce((s, x) => s + (this.lit.get(x) ?? 0), 0) / f.who.length - (f.on ? this.lit.get(f.on) ?? 0 : 0) - 2.5 * (this.shown.get(f.kind) ?? 0) - /* the table will be about this one already */ (f.who.includes(main ?? '') ? 1.5 : 0) - (this.free(f.cat) ? 0 : 3)])); const order = [...facts].sort((a, b) => rate.get(b)! - rate.get(a)!);
     const one = order[0]; const two = order.find(f => f !== one && (o.votes || f.kind !== one.kind && ![...f.who, f.on].some(x => x && [...one.who, one.on].includes(x))));
     const gifts = o.votes || this.rested === false ? [] : prizes(ps, d, before, after).filter(p => !this.prized.has(p.id) && this.free(p.cat) && !one?.who.includes(p.who) && p.who !== main).map(p => ({ p, k: p.w + this.rng() * 2 - 1.5 * (this.lit.get(p.who) ?? 0) })).sort((a, b) => b.k - a.k); const gift = gifts.length && (!two || this.rng() < .7) ? gifts[0].p : undefined; this.rested = !gift;
     const picks = [one, gift ? undefined : two].filter((f): f is Fact => !!f); const light = (id: string, n = 1) => { if (who(id)) this.lit.set(id, (this.lit.get(id) ?? 0) + n); };
@@ -169,10 +170,12 @@ export class Director {
     put('before'); if (!o.votes) { put('move', t + 900); put('shift', t + 2100); put('call', t + 3150); recap.call = call.call; const from = t + 3300; let end = from;
       if (!o.last) { /* he speaks only if the sentence fits: the whole recap stays within twenty seconds or so, and with a prize still to come he only stops for a person */ const room = 20800 - from - 700 - (gift ? 5400 : 0), fits = (c: string, p?: Who) => LINES[c].map((_, k) => k).filter(k => this.clip(c, k).ms + (p ? this.call(p).ms + 260 : 0) <= room);
         const l = call.cats.find(([c, id]) => this.free(c) && (id || !gift) && fits(c, id ? who(id) : undefined).length); if (main) light(main, .5); end = l ? talk(from, l[0], l[1] ? who(l[1]) : undefined, fits(l[0], l[1] ? who(l[1]) : undefined)) : gift || !fits('board').length ? from : talk(from, 'board', undefined, fits('board')); } t = Math.max(t + 5300, end + 700); }
-    if (gift) { this.prized.add(gift.id); light(gift.who); recap.award = { who: gift.who, title: gift.title, detail: gift.detail }; put('award'); t = Math.max(t + 3900, talk(t + 600, gift.cat, who(gift.who), gift.only) + 850); }
-    if (o.last) { const { near, ...s } = stake(ps); recap.stake = s; if (o.votes) t += 700; put('stake'); t = Math.max(t + 4600, (ps.some(p => p.score > 0) ? talk(t + 900, near ? 'last-close' : 'last-far') : 0) + 1000); }
+    if (gift) { this.prized.add(gift.id); light(gift.who); recap.award = { id: gift.id, who: gift.who, title: gift.title, detail: gift.detail }; put('award'); t = Math.max(t + 3900, talk(t + 600, gift.cat, who(gift.who), gift.only) + 850); }
+    if (o.last) { const { near, ...s } = stake(ps); recap.stake = s; if (o.votes) t += 700; put('stake'); t = Math.max(t + 4600, (ps.some(p => p.score > 0) ? talk(t + 900, near ? 'last-close' : 'last-far', undefined, LINES[near ? 'last-close' : 'last-far'].map((_, k) => k).filter(k => this.clip(near ? 'last-close' : 'last-far', k).ms <= 21300 - t - 1900)) : 0) + 1000); }
     d.clear(); return { ms: Math.round(t), beats, say, recap };
   }
+  /** Who was dealt a card to attack with. */
+  armed(ids: string[]) { this.diary.armed = new Set(ids); }
   /** Whether the break has left anything to look back at. */
   recalls() { return this.diary.facts.length > 0; }
   /** One breath between the last answer and the truth. */

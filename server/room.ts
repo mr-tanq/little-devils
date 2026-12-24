@@ -1,6 +1,6 @@
 import { spoils } from '../content/apart.js';
 import type { Ack, Attack, Avatar, Award, Cast, Effect, Length, Option, Phase, Plan, Power, Question, Reveal, Settings, View, Portrait, Extra } from '../shared/types.js';
-import { BREAK, LAST, WORKS } from '../shared/info.js';
+import { BREAK, LAST, POWER, WORKS } from '../shared/info.js';
 import { bankFor, buildDeck, plansFor, type BlockPlan, shuffle, type Card, type Rng } from './deck.js';
 import * as S from './scoring.js';
 import { Director } from './director.js'; import { pointsAt } from '../shared/beats.js'; import { verdict } from '../shared/voice.js';
@@ -127,7 +127,7 @@ export class Room {
       case 'DEAL': return this.director.deal(this.hand); case 'POWER_SELECT': return this.director.game(this.q!.mechanic, true); case 'READ': return this.director.game(this.q!.mechanic, false); case 'LOCKED': return this.isFinal() ? this.director.lastLock() : null;
       case 'INTERMISSION': return this.director.recap(ps, this.before(), { act: this.actOf(this.index), votes: this.actOf(this.index) === BREAK, last: this.actOf(this.index + 1) === LAST });
       case 'OPENING': return this.director.opening(ps); case 'ATTACK': return this.director.attack(ps, this.attacks, this.casts); case 'FINAL_WAGER': return this.director.wager(); case 'PODIUM': return ps.length ? this.director.podium(ps) : null;
-      case 'REVEAL': case 'FINAL_REVEAL': { const q = this.q, r = this.reveal; if (!q || !r) return null; const right = new Set(Object.entries(r.answers ?? {}).filter(([, a]) => a.correct).map(([id]) => id)), after = new Map(ps.map(p => [p.id, p.score])); const final = phase === 'FINAL_REVEAL'; return this.director.reveal(ps, { mechanic: q.mechanic, final, reveal: r, queue: this.queue, right, after, casts: this.casts, attacks: this.attacks.filter(a => this.players.has(a.by) && this.players.has(a.target)), took: this.took, range: q.mechanic === 'almost' ? q.range : undefined, unit: q.mechanic === 'almost' ? q.unit : undefined, prompt: q.mechanic === 'who' ? q.prompt : undefined }, (seconds ?? 10) * 1000, pointsAt(final ? 'final' : q.mechanic), verdict({ phase, reveal: r, question: { mechanic: q.mechanic }, players: ps } as unknown as View)); }
+      case 'REVEAL': case 'FINAL_REVEAL': { const q = this.q, r = this.reveal; if (!q || !r) return null; const right = new Set(Object.entries(r.answers ?? {}).filter(([, a]) => a.correct).map(([id]) => id)), after = new Map(ps.map(p => [p.id, p.score])); const final = phase === 'FINAL_REVEAL'; return this.director.reveal(ps, { mechanic: q.mechanic, final, reveal: r, queue: this.queue, right, after, casts: this.casts, attacks: this.attacks.filter(a => this.players.has(a.by) && this.players.has(a.target)), took: this.took, range: q.mechanic === 'almost' ? q.range : undefined, unit: q.mechanic === 'almost' ? q.unit : undefined, prompt: q.mechanic === 'who' ? q.prompt : undefined, total: this.deck.length }, (seconds ?? 10) * 1000, pointsAt(final ? 'final' : q.mechanic), verdict({ phase, reveal: r, question: { mechanic: q.mechanic }, players: ps } as unknown as View)); }
       default: return null;
     }
   }
@@ -173,7 +173,7 @@ export class Room {
   /** The Devil's Draw: up to three fresh cards each, never more than this act has questions for. */
   private deal() {
     const rounds = this.deck.slice(this.index).filter((d, i) => d.block === this.deck[this.index].block && this.index + i < this.deck.length - 1).map(d => WORKS[d.q.mechanic]).filter(w => w.length);
-    if (!this.settings.powers || this.isFinal() || !rounds.length) return false; this.hand = 0; for (const [id, hand] of S.draw([...this.players.keys()], rounds, a => shuffle(a, this.rng))) { this.players.get(id)!.inventory = hand; this.hand = Math.max(this.hand, hand.length); } return true;
+    if (!this.settings.powers || this.isFinal() || !rounds.length) return false; this.hand = 0; for (const [id, hand] of S.draw([...this.players.keys()], rounds, a => shuffle(a, this.rng))) { this.players.get(id)!.inventory = hand; this.hand = Math.max(this.hand, hand.length); } this.director.armed([...this.players.values()].filter(p => p.inventory.some(x => POWER[x].attack)).map(p => p.id)); return true;
   }
   private open(slow: number) { return this.q!.mechanic === 'blink' ? this.enter('OBSERVE', T.OBSERVE) : this.enter('QUESTION', T.ANSWER[this.q!.mechanic] + (slow > 1 ? 4 : 0)); /* nobody sees the question early, so a party gets time to read it */ }
   private advance() {

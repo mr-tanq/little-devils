@@ -534,6 +534,62 @@
    "file": "mc/bow.webp",
    "final": true
   },
+  "mc/evil-laugh": {
+   "file": "mc/evil-laugh.webp",
+   "final": true
+  },
+  "mc/facepalm": {
+   "file": "mc/facepalm.webp",
+   "final": true
+  },
+  "mc/slow-clap": {
+   "file": "mc/slow-clap.webp",
+   "final": true
+  },
+  "mc/suspicious": {
+   "file": "mc/suspicious.webp",
+   "final": true
+  },
+  "mc/impressed": {
+   "file": "mc/impressed.webp",
+   "final": true
+  },
+  "mc/grand-finale": {
+   "file": "mc/grand-finale.webp",
+   "final": true
+  },
+  "award/trigger-happy": {
+   "file": "awards/trigger-happy.webp",
+   "final": true
+  },
+  "award/public-enemy": {
+   "file": "awards/public-enemy.webp",
+   "final": true
+  },
+  "award/suspiciously-innocent": {
+   "file": "awards/suspiciously-innocent.webp",
+   "final": true
+  },
+  "award/master-manipulator": {
+   "file": "awards/master-manipulator.webp",
+   "final": true
+  },
+  "award/big-brain": {
+   "file": "awards/big-brain.webp",
+   "final": true
+  },
+  "award/dead-last": {
+   "file": "awards/dead-last.webp",
+   "final": true
+  },
+  "award/comeback-devil": {
+   "file": "awards/comeback-devil.webp",
+   "final": true
+  },
+  "bg/recap": {
+   "file": "backgrounds/recap.webp",
+   "final": true
+  },
   "bg/lobby": {
    "file": "backgrounds/lobby.webp",
    "final": true
@@ -648,6 +704,22 @@
   },
   "fx/crown": {
    "file": "fx/crown.webp",
+   "final": true
+  },
+  "fx/gloom-cloud": {
+   "file": "fx/gloom-cloud.webp",
+   "final": true
+  },
+  "fx/streak-flames": {
+   "file": "fx/streak-flames.webp",
+   "final": true
+  },
+  "fx/bat-flurry": {
+   "file": "fx/bat-flurry.webp",
+   "final": true
+  },
+  "fx/exact-burst": {
+   "file": "fx/exact-burst.webp",
    "final": true
   },
   "fx/confetti": {

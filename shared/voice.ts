@@ -72,7 +72,7 @@ export const LINES: Record<string, string[]> = {
   /* ---- the Devil's Recap ---- */
   recap: ["Let us review the damage.", "Before we move on... the evidence.", "Now, let's see what you've all done.", "Pause for a moment. I kept notes."],
   'recap-votes': ["The votes are in. I kept the best ones.", "Let's remember what you really think of each other."],
-  'award-trigger': ["Never met a button that didn't need pressing.", "Throws first. Thinks later."],
+  'award-trigger': ["Never met a button that didn't need pressing."],
   'award-innocent': ["Not one attack. What are you hiding?", "So well behaved. I don't trust it."],
   'last-close': ["One question left, and hardly anything between you.", "So close to the end. So close to each other. Delicious."],
   'last-far': ["There is a gap. One question can do terrible things to a gap.", "A lead is only a lead until the last question."],
