@@ -1,5 +1,5 @@
 import type { Instrument } from './orchestra';
-import type { MiniView } from './mini.js';
+import type { MiniView } from './mini.js'; import type { Topic } from './info.js';
 export type Category = 'GP' | 'NL' | 'WORLD' | 'GEN' | 'POP' | 'FOOD' | 'WTF' | 'BRAIN' | 'SOCIAL';
 export type Mechanic = 'pick' | 'almost' | 'fake' | 'blink' | 'real' | 'mystery' | 'order' | 'read' | 'who' | 'odd';
 export type Difficulty = 'easy' | 'medium' | 'hard';
@@ -16,7 +16,7 @@ export type Question = Common & (
   | { mechanic: 'read'; options: Option[] }
   | { mechanic: 'who' });
 export type Power = 'ice' | 'wobble' | 'smoke' | 'thief' | 'mirror' | 'double' | 'luck' | 'voodoo';
-export type Phase = 'LOBBY' | 'OPENING' | 'INTRO' | 'DEAL' | 'POWER_SELECT' | 'ATTACK' | 'READ' | 'OBSERVE' | 'QUESTION' | 'BLUFF_WRITE' | 'BLUFF_VOTE' | 'LOCKED' | 'REVEAL' | 'INTERMISSION' | 'FINAL_WAGER' | 'FINAL_QUESTION' | 'FINAL_REVEAL' | 'PODIUM' | /** A mini-game has the room. Which step of it is in `mini`. */ 'MINI';
+export type Phase = 'LOBBY' | 'OPENING' | 'INTRO' | 'DEAL' | 'POWER_SELECT' | 'ATTACK' | 'READ' | 'OBSERVE' | 'QUESTION' | 'BLUFF_WRITE' | 'BLUFF_VOTE' | 'LOCKED' | 'REVEAL' | 'INTERMISSION' | 'FINAL_WAGER' | 'FINAL_QUESTION' | 'FINAL_REVEAL' | 'PODIUM' | /** The room votes for a subject, and then the television tells which one it is. */ 'CHOICE' | 'CHOSEN' | /** A mini-game has the room. Which step of it is in `mini`. */ 'MINI';
 export type Length = 'quick' | 'classic' | 'full';
 export interface Settings { length: Length; difficulty: 'mixed' | 'easy' | 'hard'; powers: boolean; pictures: boolean; pace: 'brisk' | 'party' }
 /** `secret` names a character of the private roster; the creature underneath is what a screen shows if it may not see the drawing. */
@@ -41,6 +41,8 @@ export interface Plan { ms: number; beats?: { name: string; at: number }[]; say:
 export interface Moment { kind: string; who: string[]; on?: string; power?: Power; title: string; text: string; /** The lie, or what the room voted about. */ quote?: string }
 /** The Devil's Recap, played after every act. The beats in the plan say when each part comes. */
 export interface Recap { /** The act that has just ended. */ act: string; /** After the break: votes instead of points. */ votes?: boolean; items: Moment[]; /** What the board says once everybody has moved. */ call?: { title: string; who?: string[]; tone?: 'lead' | 'tie' | 'climb' }; /** For fun only: no points. */ award?: { /** Its medal. */ id: string; who: string; title: string; detail: string }; /** Before the last act: how close it is, and who can still win. */ stake?: { title: string; sub: string; who: string[] } }
+/** How the vote for a subject ended. `tied` is everything fate had to choose from, or empty. */
+export interface Verdict { votes: Partial<Record<Topic, number>>; tied: Topic[]; winner: Topic; /** Nobody voted. */ mute: boolean }
 export interface Award { playerId: string; title: string; detail: string }
 /** Only sent once answers have closed. */
 export interface Reveal {
@@ -65,7 +67,8 @@ export interface View {
   /** On the podium: who wants another round, and how many are still here. */ again?: { ids: string[]; of: number };
   /** Only in a room where somebody found the secret characters. */ roster?: Portrait[];
   settings: Settings; players: PublicPlayer[]; minPlayers: number; maxPlayers: number; minutes: Record<Length, number>;
-  block?: { name: string; blurb: string; index: number; count: number; art: number };
+  block?: { name: string; blurb: string; /** The number of the act, mini-games included. The interval has none, and says 0. */ index: number; count: number; art: number; /** The subject the room voted for, once its questions have begun. */ topic?: Topic };
+  /** The Devil's Choice: what is on the table. How it ended is only for the TV and the host, until the questions begin. */ choice?: { topics: Topic[]; result?: Verdict };
   number: number; total: number;
   question?: { mechanic: Mechanic; category: Category; prompt: string; options?: Option[]; unit?: string; range?: [number, number]; ends?: [string, string]; imageUrl?: string; stage?: number; variant?: string; powers: boolean };
   /** How many cards everybody gets in this draw. */ deal?: number;

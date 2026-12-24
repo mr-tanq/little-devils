@@ -50,15 +50,15 @@ const photos = new Map<string, { v: number; url: Promise<string | null> }>(); co
 const drop = (k: string) => { photos.delete(k); const u = urls.get(k); if (u) { URL.revokeObjectURL(u); urls.delete(k); } };
 /** Forget the picture of anyone who left or removed it. */
 const prune = (v: View) => { for (const k of [...photos.keys()]) { const [c, id] = k.split('/'); if (c === v.code && !v.players.some(p => p.id === id && p.photo)) drop(k); } };
-export const dropPhotos = () => { for (const k of [...photos.keys()]) drop(k); for (const [k, p] of portraits) { portraits.delete(k); void p.then(x => x && Object.values(x).forEach(u => URL.revokeObjectURL(u))); } };
+export const dropPhotos = () => { for (const k of [...photos.keys()]) drop(k); for (const [k, p] of portraits) { portraits.delete(k); hung.delete(k); void p.then(x => x && Object.values(x).forEach(u => URL.revokeObjectURL(u))); } };
 /** The private characters come the same way: with the token, never from a public address. All five pictures arrive before any is shown, so a mood never blinks. */
-const PARTS = ['body', 'idle', 'smug', 'sulk', 'shock'] as const; export type PortraitArt = Record<typeof PARTS[number], string>; const portraits = new Map<string, Promise<PortraitArt | null>>();
+const PARTS = ['body', 'idle', 'smug', 'sulk', 'shock'] as const; export type PortraitArt = Record<typeof PARTS[number], string>; const portraits = new Map<string, Promise<PortraitArt | null>>(); /** What has already arrived, so that a character in a new scene is there from the first frame. */ const hung = new Map<string, PortraitArt>();
 const fetchPart = async (at: string, token: string) => { for (let n = 0; ; n++) { try { const r = await fetch(at, { headers: { 'x-token': token }, cache: 'no-store' }); if (r.ok) { const u = URL.createObjectURL(await r.blob()); const i = new Image(); i.src = u; try { await i.decode(); } catch { /* older browsers draw it anyway */ } return u; } if (r.status < 500) return null; } catch { /* the Wi-Fi blinked */ } if (n === 5) return null; await new Promise(f => setTimeout(f, 700 * (n + 1))); } };
 /** undefined while it is on its way, null when this screen may not have it. */
 export function usePortrait(code: string, token: string | null, id: string | undefined) {
   const [got, set] = useState<{ k: string; art: PortraitArt | null } | null>(null); const k = id && token ? `${code}/${id}` : '';
-  useEffect(() => { if (!k || !token) return; let live = true; let p = portraits.get(k); if (!p) { p = Promise.all(PARTS.map(x => fetchPart(`/api/roster/${k}/${x}`, token))).then(us => { if (us.every(Boolean)) return Object.fromEntries(PARTS.map((x, i) => [x, us[i]])) as PortraitArt; portraits.delete(k); return null; }); portraits.set(k, p); } void p.then(art => { if (live) set({ k, art }); }); return () => { live = false; }; }, [k, token]);
-  return !k ? null : got?.k === k ? got.art : undefined;
+  useEffect(() => { if (!k || !token) return; let live = true; let p = portraits.get(k); if (!p) { p = Promise.all(PARTS.map(x => fetchPart(`/api/roster/${k}/${x}`, token))).then(us => { if (us.every(Boolean)) { const art = Object.fromEntries(PARTS.map((x, i) => [x, us[i]])) as PortraitArt; if (portraits.has(k)) hung.set(k, art); return art; } portraits.delete(k); return null; }); portraits.set(k, p); } void p.then(art => { if (live) set({ k, art }); }); return () => { live = false; }; }, [k, token]);
+  return !k ? null : got?.k === k ? got.art : hung.get(k);
 }
 /** The same character with an instrument. null means there is none, and the old picture stays. */
 const bands = new Map<string, Promise<string | null>>();
@@ -70,7 +70,7 @@ export function useBand(code: string, token: string | null, id: string | undefin
   return !k ? null : got?.k === k ? got.url : undefined;
 }
 export function usePhoto(code: string, id: string, v: number, token: string | null) {
-  const [url, setUrl] = useState<string | null>(null); const k = `${code}/${id}`;
+  const k = `${code}/${id}`; const [url, setUrl] = useState<string | null>(() => v && photos.get(k)?.v === v ? urls.get(k) ?? null : null);
   useEffect(() => {
     let live = true; if (!v || !token) { drop(k); setUrl(null); return; } let e = photos.get(k);
     if (!e || e.v !== v) { drop(k); e = { v, url: fetch(`/api/photo/${code}/${id}`, { headers: { 'x-token': token }, cache: 'no-store' }).then(async r => { if (!r.ok) return null; const u = URL.createObjectURL(await r.blob()); if (photos.get(k)?.v !== v) { URL.revokeObjectURL(u); return null; } urls.set(k, u); return u; }).catch(() => { photos.delete(k); return null; }) }; photos.set(k, e); }

@@ -3,7 +3,7 @@
 All five are here: **The Devil Among Us**, **[The Devil's Alibi](#the-devils-alibi)**, **[The Haunted Room](#the-haunted-room)**, **[Drawing From Hell](#drawing-from-hell)** and **[The Infernal Orchestra](#the-infernal-orchestra)**. Each is an act of the show, between two others, and can be tried from the lobby (**Mini-games**). They need 3 players and are written for 5 or 6. The quiz questions, powers and their scoring are untouched.
 
 ## In the show
-- `SPOTS` in `server/room.ts` holds the places: Quick has one, after its third act, Classic two and Full three. Each mini-game makes a show about three and a half minutes longer.
+- `SPOTS` in `server/room.ts` holds the places: Quick has one, after its third act, Classic three (acts 3, 6 and 9) and Full three. None comes twice in a show, those the last show did not have go first, and nobody gets more than ten points for one. They are numbered like the other acts. Each mini-game makes a show about three and a half minutes longer.
 - Their points count in the evening's total, and each gets a Devil's Recap like any other act. No powers are dealt for them.
 - A show never plays the same one twice, and picks the ones the room has seen least. No word or charge comes back in the same room until all are used.
 - A rehearsal plays every mini-game there is, so it has one more place for each that a real show leaves out.
@@ -153,7 +153,7 @@ A room to remember, a moment of darkness, and a few things that are no longer th
 | Search | 25 s | The changed room on the TV and on every phone. Tap, tap again to undo, pinch, drag, lock. Closes early once everybody has locked |
 | Reveal | about 18 s | Every change at once, then and now in turn, and then the scores. The phones show what each person found, missed and guessed |
 
-**Points.** 2 for each change found, 1 less for each wrong mark. A move is one change, and either end finds it once. Whoever has the most wins, ties share it, and nobody wins with nothing. The numbers are in `HAUNTED` at the top of `server/mini/haunted.ts`.
+**Points.** 10 for finding everything, and the same share of that for a part of the changes, at every difficulty: 2 each in a normal room, about 3 in an easy one and 1.4 in a hard one, rounded at the end. 1 less for each wrong mark. A move is one change, and either end finds it once. Whoever has the most wins, ties share it, and nobody wins with nothing. The numbers are in `HAUNTED` at the top of `server/mini/haunted.ts`.
 
 | Hard as | Changes | Things in the room |
 |---|---|---|

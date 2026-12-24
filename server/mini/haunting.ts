@@ -24,6 +24,6 @@ function attempt(place: HauntedPlace, level: HauntedLevel, rng: Rng): Haunting |
     slots.forEach(x => busy.add(x)); changes.push({ id, kind, slots }); }
   return { place, before, after, changes: shuffle(changes, rng).map((c, i) => ({ ...c, id: `c${i + 1}` })) };
 }
-/** Two points for every change found, one less for every other pick. Both ends of a move are the same change. */
-export function judge(changes: HauntedChange[], picks: string[], points: { right: number; wrong: number }) { const found = new Set<string>(); let wrong = 0; for (const p of new Set(picks)) { const c = changes.find(x => x.slots.includes(p)); if (c) found.add(c.id); else wrong++; } return { found: [...found].sort(), wrong, points: found.size * points.right - wrong * points.wrong }; }
+/** Everything found is worth the same at every difficulty, so an easy room and a hard one pay alike. One less for every other pick. Both ends of a move are the same change. */
+export function judge(changes: HauntedChange[], picks: string[], points: { most: number; wrong: number }) { const found = new Set<string>(); let wrong = 0; for (const p of new Set(picks)) { const c = changes.find(x => x.slots.includes(p)); if (c) found.add(c.id); else wrong++; } return { found: [...found].sort(), wrong, points: Math.round(points.most * found.size / changes.length) - wrong * points.wrong }; }
 export const placeOf = (id: string) => PLACES.find(p => p.id === id)!;

@@ -4,7 +4,7 @@ import { clipMs } from '../../shared/clips.js'; import { LINES } from '../../sha
 /** The numbers of the game. See docs/MINIGAMES.md. How many things change is in LEVELS. */
 export const HAUNTED = {
   min: 3, seconds: { title: 5, tutorial: 35, /** The name of the room, while the pictures arrive. */ door: 4, look: 7, dark: 3, search: 25, reveal: 15, rest: 8, wait: 120 },
-  /** For each change found. */ right: 2, /** Taken away for each other pick. */ wrong: 1, level: 'normal' as HauntedLevel,
+  /** For finding everything. A part of the changes brings that part of it. */ most: 10, /** Taken away for each other pick. */ wrong: 1, level: 'normal' as HauntedLevel,
 };
 const ORDER: HauntedLevel[] = ['easy', 'normal', 'hard'];
 

@@ -15,7 +15,7 @@ const Spot = ({ on }: { on: boolean }) => <div className={`mg-spot ${on ? 'on' :
 function Impostor({ v, act, beat, line, calm, mc }: P) {
   const m = v.mini as ImpostorView, s = m.step, by = (id: string) => v.players.find(p => p.id === id); const nerves = useNerves(!calm && ['talk', 'role', 'clue'].includes(s)); const crew = m.who.map(by).filter((p): p is PublicPlayer => !!p);
   const say = line && <p className="mg-subtitle" role="status">{line.text}</p>; const n = crew.filter(p => p.answered).length;
-  if (s === 'title') return <div className="mg mg-imp mg-intro" key={v.phaseId}><Spot on={false} /><h1 className="title slam">The Devil<br />Among Us</h1><p className="lead">{m.show ? MINI.impostor.tag : 'Practice round'}</p>{mc('evil-laugh')}{say}<Bench v={v} act={act} /></div>;
+  if (s === 'title') return <div className="mg mg-imp mg-intro" key={v.phaseId}><Spot on={false} /><h1 className="title slam">The Devil<br />Among Us</h1><p className="lead">{m.show ? <><b>Act {v.block!.index} of {v.block!.count}</b> · {MINI.impostor.tag}</> : 'Practice round'}</p>{mc('evil-laugh')}{say}<Bench v={v} act={act} /></div>;
   if (s === 'tutorial') return <div className="mg mg-imp" key={v.phaseId}><Lesson beat={beat} />{mc('point')}{say}<Bench v={v} act={act} /></div>;
   if (s === 'void') return <div className="mg mg-imp" key={v.phaseId}><div className="mid centre"><h1 className="title huge">{m.silent ? 'Nobody voted' : 'Round cancelled'}</h1><p className="lead">No points this time.</p></div>{mc('shrug')}{say}<Bench v={v} act={act} /></div>;
   if (s === 'ready' || s === 'role' || s === 'clue') { const short = s === 'ready' && crew.length < m.need;

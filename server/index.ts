@@ -11,7 +11,7 @@ import { z } from 'zod';
 import { BANK } from '../content/index.js';
 import type { Ack } from '../shared/types.js'; import { ART } from '../shared/drawing.js';
 import { seeded } from './deck.js';
-import { addBots, DEMO, demoDeck } from './demo.js';
+import { addBots, DEMO, demoDeck, demoOffer } from './demo.js';
 import { realClock, Room } from './room.js'; import { findRoster, type Roster } from './roster.js';
 
 const root = (() => { let d = dirname(fileURLToPath(import.meta.url)); while (!existsSync(resolve(d, 'package.json'))) d = dirname(d); return d; })();
@@ -84,7 +84,7 @@ export async function startServer(o: Options = {}) {
       const demo = !!(d as { demo?: unknown } | null)?.demo;
       if (!mayCreate(ip)) return { ok: false, error: 'Too many new rooms from here. Wait a few minutes.', code: 'rate' }; if (rooms.size >= MAX_ROOMS) sweep(); if (rooms.size >= MAX_ROOMS) return { ok: false, error: 'The house is full. Try again later.' };
       let code: string; do code = Array.from({ length: 6 }, () => ABC[randomInt(ABC.length)]).join(''); while (rooms.has(code));
-      const room = new Room(code, uid(32), demo ? DEMO : o.bank ?? BANK, realClock, o.seed === undefined ? seeded(randomInt(2 ** 31)) : seeded(o.seed), uid, () => push(room), o.speed ?? 1, demo ? { deck: demoDeck } : undefined); rooms.set(code, room); if (demo) { room.settings.length = 'full'; const play = addBots(room, o.speed ?? 1, roster); room.onChange = () => { push(room); play(); }; } return { ok: true, code, token: room.hostToken };
+      const room = new Room(code, uid(32), demo ? DEMO : o.bank ?? BANK, realClock, o.seed === undefined ? seeded(randomInt(2 ** 31)) : seeded(o.seed), uid, () => push(room), o.speed ?? 1, demo ? { deck: demoDeck, offer: demoOffer } : undefined); rooms.set(code, room); if (demo) { room.settings.length = 'classic'; const play = addBots(room, o.speed ?? 1, roster); room.onChange = () => { push(room); play(); }; } return { ok: true, code, token: room.hostToken };
     });
     /* what time it is here, for devices that have to agree on it */ on('clock', () => ({ ok: true, now: realClock.now() }));
     on('attach', d => {
