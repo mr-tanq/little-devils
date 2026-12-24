@@ -1,3 +1,4 @@
+import type { Instrument } from './orchestra';
 import type { MiniView } from './mini.js';
 export type Category = 'GP' | 'NL' | 'WORLD' | 'GEN' | 'POP' | 'FOOD' | 'WTF' | 'BRAIN' | 'SOCIAL';
 export type Mechanic = 'pick' | 'almost' | 'fake' | 'blink' | 'real' | 'mystery' | 'order' | 'read' | 'who' | 'odd';
@@ -21,7 +22,7 @@ export interface Settings { length: Length; difficulty: 'mixed' | 'easy' | 'hard
 /** `secret` names a character of the private roster; the creature underneath is what a screen shows if it may not see the drawing. */
 export interface Avatar { creature: number; color: number; secret?: string }
 /** A finished portrait: one body, and a square (left, top, side) where the face of the moment goes. Fractions of the drawing. */
-export interface Portrait { id: string; name: string; face: [number, number, number]; fx: [number, number]; /** Length of the recorded name in milliseconds, when there is one. */ say?: number }
+export interface Portrait { id: string; name: string; face: [number, number, number]; fx: [number, number]; /** Length of the recorded name in milliseconds, when there is one. */ say?: number; /** The instrument of this character. */ plays?: Instrument }
 /** A few private words the host has for one character. They live in the sealed file. */
 export interface Extra { id: string; when: string; file: string; text: string; ms: number }
 export interface PublicPlayer { id: string; name: string; avatar: Avatar; photo: number; score: number; rank: number; ready: boolean; connected: boolean; answered: boolean; streak: number }

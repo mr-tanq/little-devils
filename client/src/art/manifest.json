@@ -622,6 +622,10 @@
    "file": "backgrounds/mini-drawing.webp",
    "final": true
   },
+  "bg/mini-orchestra": {
+   "file": "backgrounds/mini-orchestra.webp",
+   "final": true
+  },
   "mini/alibi-card": {
    "file": "minigames/alibi-card.webp",
    "final": true

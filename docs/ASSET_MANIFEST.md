@@ -2,7 +2,7 @@
 
 Version 1. Generated from `scripts/art-contract.ts` by `npm run art:contract`. Do not edit by hand.
 
-**80 files are needed for release.** Another 48 are optional. The game already runs with stand-ins for all of them, so art can arrive in any order.
+**80 files are needed for release.** Another 49 are optional. The game already runs with stand-ins for all of them, so art can arrive in any order.
 
 ## How to hand over art
 
@@ -170,6 +170,7 @@ Text sits on top of these. See `docs/templates/stage-safe-area.png`.
 | `backgrounds/mini-impostor-reveal.png` | The same chamber with one spotlight in the middle | 2560 × 1440 | Opaque | PNG-24 or WebP | 6 MB | TV, The Devil Among Us, from the moment the devil is named. The devil stands at x = 0.50, y = 0.93 | Optional |
 | `backgrounds/mini-alibi.png` | The infernal court, scales above an empty dark stage | 2560 × 1440 | Opaque | PNG-24 or WebP | 6 MB | TV, The Devil’s Alibi, the whole round. The scales end at y = 0.25 | Optional |
 | `backgrounds/mini-drawing.png` | The cursed atelier, easel and frames around an empty dark middle | 2560 × 1440 | Opaque | PNG-24 or WebP | 6 MB | TV, Drawing From Hell, the whole round. Free from x = 0.19 to 0.80 | Optional |
+| `backgrounds/mini-orchestra.png` | The infernal stage: curtains, a dark organ at the back, an empty floor | 1600 × 900 | Opaque | PNG-24 or WebP | 6 MB | TV, The Infernal Orchestra, the whole round. The band stands on y = 0.81 | Optional |
 | `backgrounds/phone.png` | Dark, very quiet backstage texture | 1080 × 1920 | Opaque | PNG-24 or WebP | 3 MB | Phone join and waiting screens only | Optional |
 
 ## Logo
