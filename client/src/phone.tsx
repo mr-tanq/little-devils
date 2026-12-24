@@ -1,7 +1,7 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Vote } from './choice'; import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { CATEGORY, COLORS, MECHANIC, POWER, WORKS } from '../../shared/info'; import { Back } from './chaos'; import type { Ack, Avatar, Effect, Option, Power, View } from '../../shared/types';
 import { CREATURES, Devil, readyArt, Figure, Mark, PowerIcon, RoomCtx, Sign, Wordmark } from './devil'; import { go, deletePhoto, dropPhotos, send, serverNow, store, uploadPhoto, useCalm, useBeat, useLeft, useRoom, type Act } from './net'; import { MiniPad, miniTimed } from './mini/phone'; import { Selfie } from './selfie'; import * as snd from './sound';
-type Me = NonNullable<View['me']>;
+export type Me = NonNullable<View['me']>;
 const plural = (n: number) => `${n.toLocaleString('en-GB')} ${n === 1 ? 'point' : 'points'}`;
 export function Play({ code }: { code: string }) {
   const [token, setToken] = useState(() => code ? store.get('player:' + code) : null); const [pending, setPending] = useState<Blob | null>(null); const calm = useCalm(); const { view, online, error, act, retry } = useRoom(code, 'player', token, !!token); const [note, setNote] = useState('');
@@ -55,6 +55,7 @@ function Body({ v, me, run, token, setNote, calm, mech }: { v: View; me: Me; run
     case 'MINI': return <MiniPad v={v} me={me} run={run} />;
     case 'OPENING': return <Look title="Curtain up!">Watch the TV. Keep this phone awake and close.</Look>;
     case 'INTRO': return <Look title={v.block!.name}>{v.block!.blurb}</Look>;
+    case 'CHOICE': case 'CHOSEN': return <Vote key={v.phaseId} v={v} me={me} run={run} />;
     case 'DEAL': return <Dealt me={me} seen={['one', 'two', 'three'].filter(beat.is).length} />;
     case 'POWER_SELECT': return <Powers v={v} me={me} run={run} />;
     case 'ATTACK': return <Look title="Watch the TV!">Your answers come right after.</Look>;

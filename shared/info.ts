@@ -1,7 +1,10 @@
 import type { Category, Mechanic, Power } from './types.js';
 export const CATEGORY: Record<Category, string> = { GP: 'Greece vs Poland', NL: 'How Dutch Are You?', WORLD: 'Around the World', GEN: 'Generation Clash', POP: 'Pop Culture', FOOD: 'Food & Drinks', WTF: 'WTF Facts', BRAIN: 'Brain Games', SOCIAL: 'The Usual Suspects' };
 /** The breather before the last act: secret votes only, no points and no powers. */
-export const BREAK = 'The Devil’s Break', LAST = 'The Last Bargain';
+export const BREAK = 'Intermission in Hell', LAST = 'The Last Bargain', CHOICE = 'The Devil’s Choice';
+/** What the room can vote for in The Devil's Choice. Six of them are on the table each time. */
+export const TOPIC = { music: 'Music', screen: 'Movies & TV', sport: 'Football & Sports', retro: '90s & 00s', gaming: 'Gaming', dark: 'Dark & Strange', travel: 'Travel & Culture', science: 'Science & Nature' };
+export type Topic = keyof typeof TOPIC;
 export const MECHANIC: Record<Mechanic, { name: string; how: string }> = {
   pick: { name: 'Pick It', how: 'Four options. The first right answer gets 10, the next 8, then 6…' },
   almost: { name: 'Almost Right', how: 'Guess the number. The closest gets 10 points, an exact hit 15.' },

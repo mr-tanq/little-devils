@@ -12,6 +12,8 @@ export const EXACT = { bonus: 1500, total: 3000 };
 export const pointsAt = (m: Mechanic | 'final') => SHARE[m][1];
 /** The votes in the order they are read out. Made from the count alone, so it says nothing about who voted. The favourite gets the last one. */
 export const ballots = (counts: Record<string, number> = {}) => { const l = Object.entries(counts).filter(([, n]) => n > 0).sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1)); return Array.from({ length: Math.max(0, ...l.map(x => x[1])) }, (_, r) => l.filter(x => x[1] > r).map(x => x[0])).flat(); };
+/** How often the light jumps when fate settles a tie, and where it is on jump number i: always on the winner at the end. */
+export const LAPS = 17; export const lap = <T>(tied: T[], winner: T, i: number) => tied[(((tied.indexOf(winner) - (LAPS - 1 - i)) % tied.length) + tied.length) % tied.length];
 export function beats(v: Seen): Beat[] {
   if (v.plan?.beats) return v.plan.beats; const total = v.deadline ? v.deadline - v.startedAt : 0; const at = (name: string, share: number): Beat => ({ name, at: Math.round(total * share) });
   switch (v.phase) {
@@ -44,6 +46,7 @@ export function cues(v: Seen): { at: number; cue: CueName }[] {
   if (v.phase === 'OPENING') return b.flatMap((x): { at: number; cue: CueName }[] => x.name === 'curtain' ? [{ at: x.at, cue: 'intro' }] : /^p\d/.test(x.name) ? [{ at: x.at, cue: 'deal' }] : x.name === 'logo' ? [{ at: x.at, cue: 'final' }] : []);
   if (v.phase === 'ATTACK' && v.plan?.steps) return v.plan.steps.flatMap((s, i) => [{ at: t(`s${i}`), cue: 'deal' as const }, { at: t(`h${i}`), cue: s.reflected ? 'mirror' as const : s.power }, ...(s.reflected ? [{ at: t(`r${i}`), cue: s.power }] : [])]);
   switch (v.phase) {
+    case 'CHOICE': return [{ at: 0, cue: 'question' }]; case 'CHOSEN': return b.flatMap((x): { at: number; cue: CueName }[] => x.name === 'hush' ? [{ at: 0, cue: 'lock' }] : /^b\d/.test(x.name) ? [{ at: x.at, cue: 'count' }] : x.name === 'tie' ? [{ at: x.at, cue: 'mild' }] : x.name === 'winner' ? [{ at: x.at, cue: 'truth' }] : [{ at: x.at, cue: 'tick' }]);
     case 'INTRO': return v.plan?.beats ? [{ at: 0, cue: 'lock' }, { at: t('name'), cue: 'final' }] : [{ at: 0, cue: 'intro' }]; case 'LOCKED': return [{ at: 0, cue: 'lock' }]; case 'FINAL_WAGER': return [{ at: 0, cue: 'final' }];
     case 'QUESTION': case 'BLUFF_WRITE': case 'BLUFF_VOTE': case 'FINAL_QUESTION': return [{ at: 0, cue: 'question' }];
     case 'DEAL': return [{ at: 0, cue: 'shuffle' }, { at: t('deal'), cue: 'deal' }, ...b.slice(2).map(x => ({ at: x.at, cue: 'deal' as const })), { at: b[b.length - 1].at + 250, cue: 'earned' }];

@@ -1,9 +1,9 @@
 // The host's memory and his cue sheet. It works only from what the server has already decided: who answered when, who was right, what flew where.
 // Every phase that has a script gets it once, when the phase begins, so a refresh or a second screen reads the same words at the same moment.
-import type { Attack, Cast, Extra, Mechanic, Plan, Portrait, Power, Recap, Reveal, Say, Step } from '../shared/types.js';
+import type { Attack, Cast, Extra, Mechanic, Plan, Portrait, Power, Recap, Reveal, Say, Step, Verdict } from '../shared/types.js';
 import { clipMs } from '../shared/clips.js';
 import { CALLS, LINES, slug, strike } from '../shared/voice.js';
-import { EXACT } from '../shared/beats.js'; import { landing, ranks } from './scoring.js'; import { Diary, headline, prizes, stake, write, type Fact } from './recap.js';
+import { ballots, EXACT, LAPS } from '../shared/beats.js'; import { landing, ranks } from './scoring.js'; import { Diary, headline, prizes, stake, write, type Fact } from './recap.js';
 type Who = { id: string; name: string; avatar: { creature: number; secret?: string }; connected: boolean; score: number };
 type Rng = () => number;
 /** One answered question, as the server settled it. */
@@ -152,8 +152,8 @@ export class Director {
     const c = make(0), late = 700 + (r.reveal.exact?.length ? EXACT.total : 0), ms = Math.max(base, (late + c.end + 1900) / (1 - share)); const at = Math.round(ms * share) + late; return { ms: Math.round(ms), say: c.say.map(s => ({ ...s, at: s.at + at })), star: p?.id };
   }
   // ---- between the questions ----
-  /** The words before an act. `local` is false while the room has not found out who the game was made for. */
-  act(name: string, local: boolean): Plan { const cat = `act-${name}`, plain = !local && /Dutch/.test(name); const l = this.line(cat, true, '', plain ? [1] : undefined)!; return { ms: 900 + l.ms + 900, say: this.chain(900, l.text, [l]).say }; }
+  /** The words before an act. */
+  act(name: string): Plan { const l = this.line(`act-${name}`, true)!; return { ms: 900 + l.ms + 900, say: this.chain(900, l.text, [l]).say }; }
   deal(size: number): Plan { return this.solo(150, this.line(size === 3 ? 'deal' : 'deal-few')); }
   /** A kind of round is explained the first time. Later he only sometimes has something to add. */
   game(m: Mechanic, power: boolean): Plan { if (power && m === 'fake') return this.solo(200, this.rng() < .6 ? this.line('power') : null); const first = !this.met.has(m); this.met.add(m); return this.solo(250, first || this.rng() < .1 ? this.line(`game-${m}`) : power && this.rng() < .1 ? this.line('power') : null); }
@@ -170,7 +170,7 @@ export class Director {
     const picks = [one, gift && !this.all ? undefined : two].filter((f): f is Fact => !!f); const light = (id: string, n = 1) => { if (who(id)) this.lit.set(id, (this.lit.get(id) ?? 0) + n); };
     put('title'); /* a full recap opens without words, so it stays within twenty seconds or so */ const hello = picks.length + (gift ? 1 : 0) < 2 ? talk(500, o.votes ? 'recap-votes' : 'recap') : 0; t = Math.max(1900, hello + 350);
     picks.forEach((f, i) => { recap.items.push(write(f, name, this.rng)); f.who.forEach(x => light(x, 1 / f.who.length)); if (f.on) light(f.on, .5); this.shown.set(f.kind, (this.shown.get(f.kind) ?? 0) + 1); put(`m${i}`); const end = talk(t + 550, f.cat, f.who.length === 1 && !['rivalry', 'exact-many'].includes(f.cat) ? who(f.who[0]) : undefined); t = Math.max(t + 3900 + (f.quote ? 500 : 0), end + 850); });
-    put('before'); if (!o.votes) { put('move', t + 900); put('shift', t + 2100); put('call', t + 3150); recap.call = call.call; const from = t + 3300; let end = from;
+    /* a vote leaves no points to show */ if (!o.votes || o.last) put('before'); if (!o.votes) { put('move', t + 900); put('shift', t + 2100); put('call', t + 3150); recap.call = call.call; const from = t + 3300; let end = from;
       if (!o.last) { /* he speaks only if the sentence fits: the whole recap stays within twenty seconds or so, and with a prize still to come he only stops for a person */ const room = 20800 - from - 700 - (gift ? 5800 : 0), fits = (c: string, p?: Who) => LINES[c].map((_, k) => k).filter(k => this.clip(c, k).ms + (p ? this.call(p).ms + 260 : 0) <= room);
         const l = call.cats.find(([c, id]) => this.free(c) && (id || !gift) && fits(c, id ? who(id) : undefined).length); if (main) light(main, .5); end = l ? talk(from, l[0], l[1] ? who(l[1]) : undefined, fits(l[0], l[1] ? who(l[1]) : undefined)) : gift || !fits('board').length ? from : talk(from, 'board', undefined, fits('board')); } t = Math.max(t + 5300, end + 700); }
     if (gift) { this.prized.add(gift.id); light(gift.who); recap.award = { id: gift.id, who: gift.who, title: gift.title, detail: gift.detail }; put('award'); t = Math.max(t + 3900, talk(t + 600, gift.cat, who(gift.who), gift.only) + 850); }
@@ -183,10 +183,17 @@ export class Director {
   recalls() { return this.diary.facts.length > 0; }
   /** One breath between the last answer and the truth. */
   lastLock(): Plan { const l = this.line('final-lock', true)!; return { ms: 700 + l.ms + 900, say: this.chain(700, l.text, [l]).say }; }
-  /** The break is over: the lights go down, one dry remark in the dark, and then the last act by name. */
-  lastCall(): Plan {
-    const a = this.line('break-over', true)!, b = this.line('act-The Last Bargain', true)!, c = this.chain(900, a.text, [a]), name = Math.round(c.end + 800), d = this.chain(name + 1300, b.text, [b]), end = d.end + 1300, at = (k: string, x: number) => ({ name: k, at: Math.round(name + (end - name) * x) });
+  /** The lights go down, after the break with one dry remark in the dark, and then the last act by name. */
+  lastCall(rested: boolean): Plan {
+    const a = rested ? this.line('break-over', true) : null, b = this.line('act-The Last Bargain', true)!, c = a ? this.chain(900, a.text, [a]) : { say: [], end: 1500 }, name = Math.round(c.end + 800), d = this.chain(name + 1300, b.text, [b]), end = d.end + 1300, at = (k: string, x: number) => ({ name: k, at: Math.round(name + (end - name) * x) });
     return { ms: Math.round(end), beats: [{ name: 'dark', at: 0 }, { name: 'name', at: name }, at('cast', .2), at('doubt', .36), at('tease', .6), at('leave', .84)], say: [...c.say, ...d.say] };
+  }
+  vote(): Plan { return this.solo(300, this.line('choice-vote', true)); }
+  /** The vote for a subject: one vote after the other, then the winner. A tie is settled by a light that runs from subject to subject and slows down on the one that was drawn. */
+  chosen(r: Verdict): Plan {
+    const beats: { name: string; at: number }[] = [{ name: 'hush', at: 0 }], say: Say[] = [], put = (name: string, at: number) => beats.push({ name, at: Math.round(at) }), tell = (at: number, cat: string) => { const l = this.line(cat, true)!, c = this.chain(at, l.text, [l]); say.push(...c.say); return c.end; };
+    let t = 700; if (r.mute) t = tell(500, 'choice-none') + 300; else { const n = ballots(r.votes).length, end = tell(400, 'choice-count'); t = 1500; for (let i = 0; i < n; i++) { put(`b${i + 1}`, t); t += Math.min(620, 4200 / n); } t = Math.max(t, end) + 500; if (r.tied.length) { put('tie', t); t = tell(t + 250, 'choice-tie') + 200; } }
+    if (r.tied.length) for (let i = 0; i < LAPS; i++) { put(`s${i + 1}`, t); t += 110 + 480 * (i / LAPS) ** 3; } t += 350; put('winner', t); const end = tell(t + 500, `choice-${r.winner}`); return { ms: Math.round(Math.max(t + 3600, end + 1100)), beats, say };
   }
   wager(): Plan { return { ms: 0, ...this.remark(700, 'wager') }; }
   /** The winner waits for the host to finish his sentence. */

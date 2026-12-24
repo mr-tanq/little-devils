@@ -7,10 +7,15 @@ import { usePhoto, usePortrait, type PortraitArt } from './net';
 
 const files = manifest.assets as Record<string, { file: string; final: boolean }>;
 export const art = (id: string): string | null => files[id] ? '/art/' + files[id].file : null;
+/** Pictures that must never be missing for a moment. They are kept in memory, and `there` says whether one can be shown at once. */
+interface Kept { img: HTMLImageElement; ok: boolean; wait: (() => void)[] } const kept = new Map<string, Kept>();
+const keep = (src: string) => { let k = kept.get(src); if (!k) { const n: Kept = k = { img: new Image(), ok: false, wait: [] }; const done = () => { n.ok = true; n.wait.splice(0).forEach(f => f()); }; n.img.onload = done; n.img.onerror = () => { done(); kept.delete(src); }; n.img.src = src; kept.set(src, n); } return k; };
+/** A picture that changes only when the next one has arrived: until then the old one stays. */
+function Steady({ src }: { src: string }) { const [shown, show] = useState(src); useEffect(() => { if (src === shown) return; const k = keep(src); if (k.ok) { show(src); return; } let live = true; k.wait.push(() => { if (live) show(src); }); return () => { live = false; }; }, [src, shown]); return <img src={src === shown || kept.get(src)?.ok ? src : shown} alt="" draggable={false} />; }
 /** Backgrounds without finished art borrow the finished stage instead of clashing with it. */
 export const backdrop = (id: string) => files[id]?.final ? art(id) : files['bg/stage']?.final ? art('bg/stage') : art(id);
 /** Fetch the cards and powers early, so none of them pops in halfway through a scene. */
-export const readyArt = () => { for (const [k, a] of Object.entries(files)) if (/^(power|card|mc|award)\/|^fx\/(gloom|streak|bat|exact)/.test(k)) new Image().src = '/art/' + a.file; };
+export const readyArt = () => { for (const [k, a] of Object.entries(files)) if (/^(power|card|mc|award)\/|^fx\/(gloom|streak|bat|exact|dots|stars|sweat|crown)/.test(k)) new Image().src = '/art/' + a.file; };
 /** The scenery of the big scenes, for the TV only. */
 export const readyStage = () => { for (const f of ['curtain-left', 'curtain-right', 'frame', 'final', 'stage', 'podium', 'recap']) new Image().src = `/art/backgrounds/${f}.webp`; };
 /** The first of these that is painted. */
@@ -35,12 +40,13 @@ export function Figure({ avatar, mood = 'idle', photo, face, power, still, crown
   const room = useContext(RoomCtx), fit = avatar.secret ? room.roster?.find(x => x.id === avatar.secret) : undefined, pics = usePortrait(room.code, room.token, fit?.id);
   const grow = 1.03; const hole: CSSProperties = { left: pc(a.cx - a.rx * grow), top: pc(a.cy - a.ry * grow), width: pc(a.rx * 2 * grow), height: pc(a.ry * 2 * grow), transform: `rotate(${a.rot}deg)` };
   const inner: CSSProperties = { width: pc(side / (a.rx * 2 * grow)), height: pc(side / (a.ry * 2 * grow)), left: pc(.5 - side / (a.rx * 4 * grow)), top: pc(.5 - side / (a.ry * 4 * grow)), transform: `rotate(${-a.rot}deg)` };
+  useEffect(() => { for (const f of ['shell', 'face-idle', 'face-smug', 'face-sulk', 'face-shock']) { const x = art(`${c.id}/${f}`); if (x) keep(x); } }, [c.id]);
   const back = extra(c.id, 'back'), fx = FX[mood], spot = fit && pics !== null ? fit.fx : c.fx;
   return <div className={`devil m-${mood}${still ? ' still' : ''}`} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
     <div className="disc" style={{ background: COLORS[avatar.color]?.hex }} />
     <div className="rig">
       {fit && pics !== null ? pics && <Likeness fit={fit} pics={pics} mood={FACE[mood]} one={still} /> : <>{back && <img className="lay back" src={back} alt="" style={{ transformOrigin: `${pc(c.tail[0])} ${pc(c.tail[1])}` }} />}
-      <div className="hole" style={hole}><div className="in" style={inner}>{face ?? <img src={photo ?? art(`${c.id}/face-${blink ? 'blink' : FACE[mood]}`)!} alt="" draggable={false} />}</div></div>
+      <div className="hole" style={hole}><div className="in" style={inner}>{face ?? <Steady src={photo ?? art(`${c.id}/face-${blink ? 'blink' : FACE[mood]}`)!} />}</div></div>
       <img className="lay" src={art(`${c.id}/shell`)!} alt="" draggable={false} /></>}
       {power && <img className={`lay pow p-${power}`} src={art(`power/${power}/overlay`)!} alt="" />}
       {fx && <img className="fx" src={art(fx)!} alt="" style={{ left: pc(spot[0]), top: pc(spot[1]) }} />}

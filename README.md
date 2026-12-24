@@ -31,6 +31,26 @@ Keep the computer awake and the terminal open. Closing it ends the game.
 | No sound | Press **Turn sound on** on the TV. Browsers need one press first. |
 
 ## The game
+**Start the game** plays the official Classic game, and nothing has to be set up first: ten acts, 31 rounds and three mini-games, mixed difficulty, party pace, powers and pictures on.
+
+| Act | | Rounds |
+|---|---|---|
+| 1 | Warm-Up Act | 4 |
+| 2 | The Grand Tour | 4 |
+| 3 | Mini-game I | |
+| 4 | Everyday Oddities | 5 |
+| 5 | Party Lab | 5 |
+| 6 | Mini-game II | |
+| 7 | Smoke & Mirrors | 6 |
+| | Intermission in Hell: two votes about the room, no points | 2 |
+| 8 | The Devil's Choice | 4 |
+| 9 | Mini-game III | |
+| 10 | Grand Finale: The Last Bargain | 1 |
+
+The three mini-games are drawn from five, never the same one twice, and first those the last game did not have. With fewer than three players there are none, and the acts are numbered without them. Quick (13 rounds, one mini-game) and Full (36 rounds, three) are still in the settings.
+
+**The Devil's Choice:** six of eight subjects are on the table. Everybody votes once, in secret, on their phone. The TV reads the votes out, and a light that slows down settles a tie, or picks one if nobody has voted. Everybody then gets four questions about the winner. The lists are in `content/choice.ts`; `offer` in `server/deck.ts` draws them first, so no other act can ask the same.
+
 Ten kinds of round, eight powers and a secret last bet. Every act opens with the Devil's Draw: up to three private cards each (never more than the act has questions for them), one card per round at most, and whatever is left burns when the act ends. Right answers pay 10, 8, 6, 4, 2 and then 1 point, in the order they came in; a number guessed to the digit pays 15 to everybody who has it; which powers fit which round is in `WORKS` in `shared/info.ts`. Quick has 13 rounds, Classic 23 and Full 36. The lobby shows the longest each can take. Difficulty, powers, picture rounds and pace are under **Change**.
 
 ## Photos
@@ -67,7 +87,7 @@ Raise `EDITION` in `client/src/sound.ts` after replacing any recording. Nothing 
 The Devil Among Us, The Devil's Alibi, The Haunted Room, Drawing From Hell and The Infernal Orchestra are acts between the others. In the first everybody knows the secret word except one. In the second everybody invents an excuse for an absurd charge and the room votes. In the third a room changes while the lights are out. In the fourth everybody draws the same ridiculous thing. In the fifth every phone is an instrument. **Mini-games** in the TV lobby opens them for practice, without points. How it works and what is still open is in [docs/MINIGAMES.md](docs/MINIGAMES.md).
 
 ## Rehearsal
-**Watch a rehearsal** on the first page plays the longest show, about half an hour, with invented questions and pictures and pretend players who follow a script: every kind of round, every power, all the acts and every prize. It opens the secret characters by itself when the show starts and holds back none of the private lines, so it is for the host alone. It never uses a real question. A real phone can join too.
+**Watch a rehearsal** on the first page plays a Classic game with all five mini-games, a good half hour, with invented questions and pictures and pretend players who follow a script: every kind of round, every power, all the acts and every prize. It opens the secret characters by itself when the show starts and holds back none of the private lines, so it is for the host alone. It never uses a real question. A real phone can join too.
 
 The scenes of each reveal follow the server's clock (`shared/beats.ts`), so a pause, a refresh or a late screen always lands on the right one.
 
@@ -78,7 +98,7 @@ npx tsx tests/e2e/rehearsal.ts
 ## Secret characters
 In the lobby, five quick taps on your own character (or on the logo below it) open an extra set for the whole room. No password and no settings on the host.
 
-- A room that has not found them plays an ordinary party game: `plansFor` in `server/deck.ts` swaps one act for a trip around the world. Finding them changes the next game in that room.
+- A room that has not found them plays an ordinary party game: `plansFor` in `server/deck.ts` swaps two acts for ordinary ones, and `bankFor` keeps their questions out of everything else that is drawn, the vote and the last question included. Finding them changes the next game in that room, never the one that is running.
 - The drawings and names are in one sealed file, `private/roster.bin`. Its key is in `server/roster.ts`, so this only keeps them out of sight: anyone who reads the code can open it, and so can anyone who hosts a room and knows the taps.
 - `scripts/roster-faces.py` lines up the supplied heads with the bodies; `scripts/roster-pack.ts` seals the result. git ignores everything else in `private/`.
 
@@ -104,7 +124,9 @@ Or choose **New > Web Service**, paste the repository address and enter: build `
 | `npx tsx tests/e2e/roster.ts` | Secret characters from five taps to the podium. `FAKE_ROSTER=1` uses invented ones |
 | `npx tsx tests/e2e/pictures.ts` | Every picture question once on a TV page; prints ids and counts only, saves nothing |
 | `npx tsx tests/e2e/recap.ts` | The Devil's Recap with invented questions: `act` for a whole act really played, `gallery` for every kind of moment, `break` for the verdicts and the stakes before the last act |
-| `npx tsx tests/e2e/break.ts` | The ice, the smoke, the dizziness, the moving answers of the Voodoo Curse and the Devil's Break. `ice`, `smoke`, `curse` or `rest` for one of them |
+| `npx tsx tests/e2e/break.ts` | The ice, the smoke, the dizziness, the moving answers of the Voodoo Curse and the Intermission. `ice`, `smoke`, `curse` or `rest` for one of them |
+| `npx tsx tests/e2e/choice.ts` | The Devil's Choice with three real phones: the vote, a tie, nobody voting, a pause, a lost connection. The number of players goes at the end |
+| `npx tsx tests/e2e/faces.ts` | No character is ever without a face, even when the pictures are slow |
 | `npx tsx tests/e2e/exact.ts` | A number guessed to the digit, a short hand of cards, and the acts before the secret characters are found |
 | `npx tsx tests/e2e/impostor.ts 6` | A whole round of The Devil Among Us with 5, 6 or 10 phones |
 | `npx tsx tests/e2e/alibi.ts 6` | A whole round of The Devil's Alibi with 3 to 10 phones |

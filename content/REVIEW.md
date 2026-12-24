@@ -24,3 +24,6 @@ They replace the first 30 picture questions in every game. Files, sizes, stages,
 Replaces 50 existing questions by id; the bank stays at 405. All 50 were read through for a wrong key or a second right answer. Seven of the less obvious facts were checked with a web search and agreed; the linked pages were not opened.
 
 The dates behind `xp-dec26-order-003` were all confirmed by web search. Questions that give each other away are listed in `apart.ts` and never share a game.
+
+## The Devil's Choice (57 questions, `choice.ts`)
+Written for the eight subjects of the vote, mostly sport, gaming and the darker facts. They were read through and pass the automatic check. **They were not looked up anywhere.**

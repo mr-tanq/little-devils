@@ -1,4 +1,5 @@
 // A bank for whole test games, made only from the invented rehearsal questions. Pictures and reports of a test never show a real one.
-import { DEMO } from '../../server/demo.js'; import { CATEGORY } from '../../shared/info.js'; import type { Category, Question } from '../../shared/types.js';
+import { TOPICS } from '../../content/choice.js'; import { DEMO } from '../../server/demo.js'; import { CATEGORY } from '../../shared/info.js'; import type { Category, Question } from '../../shared/types.js';
 const cats = Object.keys(CATEGORY) as Category[];
-export const INVENTED: Question[] = DEMO.flatMap(q => (q.mechanic === 'who' || q.mechanic === 'read' ? [q.category, q.category, q.category] : cats).map((category, i) => ({ ...q, id: `${q.id}-${i}`, category, prompt: `${q.prompt} (${i + 1})` }) as Question));
+export const INVENTED: Question[] = DEMO.flatMap(q => (q.mechanic === 'who' || q.mechanic === 'read' ? [q.category, q.category, q.category] : cats).map((category, i) => ({ ...q, id: `${q.id}-${i}`, category, prompt: `${q.prompt} (${i + 1})` }) as Question))
+  /* and four or five for every subject that can be voted for */ .concat(Object.entries(TOPICS).flatMap(([t, ids]) => ids.slice(0, 5).map((id, i) => { const l = DEMO.filter(q => ['pick', 'real', 'odd', 'almost', 'order'].includes(q.mechanic)), q = l[(i * 2 + t.length) % l.length]; return { ...q, id, prompt: `${q.prompt} (${t} ${i + 1})` } as Question; })));

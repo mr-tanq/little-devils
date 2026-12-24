@@ -11,7 +11,7 @@ const KIT: Kit = { cls: 'mg-alb', lone: 'The only excuse in the room', many: n =
 
 export function AlibiTv({ v, act, beat, line, calm, mc }: P) {
   const m = v.mini as AlibiView, s = m.step; const crew = m.who.map(id => v.players.find(p => p.id === id)).filter((p): p is PublicPlayer => !!p), n = crew.filter(p => p.answered).length; const say = line && <p className="mg-subtitle" role="status">{line.text}</p>, end = <>{say}<Bench v={v} act={act} /></>;
-  if (s === 'title') return <div className="mg mg-alb mg-intro" key={v.phaseId}><h1 className="title slam">The Devil’s<br />Alibi</h1><p className="lead">{m.show ? MINI.alibi.tag : 'Practice round'}</p>{mc('evil-laugh')}{end}</div>;
+  if (s === 'title') return <div className="mg mg-alb mg-intro" key={v.phaseId}><h1 className="title slam">The Devil’s<br />Alibi</h1><p className="lead">{m.show ? <><b>Act {v.block!.index} of {v.block!.count}</b> · {MINI.alibi.tag}</> : 'Practice round'}</p>{mc('evil-laugh')}{end}</div>;
   if (s === 'tutorial') return <div className="mg mg-alb" key={v.phaseId}><Lesson beat={beat} />{mc('point')}{end}</div>;
   if (s === 'ready') return <div className="mg mg-alb" key={v.phaseId}><Ready m={m} crew={crew} />{mc('suspicious')}{end}</div>;
   if (s === 'void') return <div className="mg mg-alb" key={v.phaseId}><div className="mg-verdict"><h1 className="title">{m.silent ? 'Not one excuse' : 'Round cancelled'}</h1><p className="lead">{m.silent ? 'Everybody is guilty. No points.' : 'No points this time.'}</p></div>{mc('shrug')}{end}</div>;

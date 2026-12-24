@@ -1,6 +1,6 @@
 // Rehearsal: invented questions and pretend players, so the host can watch the whole show, with everything a real evening can bring, without seeing a real question.
 import type { Extra, Mechanic, Option, Portrait, Power, Question } from '../shared/types.js';
-import { type Card } from './deck.js'; import { BLUFFS, REHEARSAL } from '../content/mini/words.js'; import type { Haunting } from './mini/haunting.js'; import { doodle } from '../content/mini/doodles.js'; import { NIGHT, notes, packTap, type Lane } from '../shared/orchestra.js'; import { DRILLS } from '../content/mini/charges.js'; import type { ContestView, OrchestraView } from '../shared/mini.js';
+import { shuffle, TABLE, type Card, type Offer, type Rng } from './deck.js'; import { TOPIC, type Topic } from '../shared/info.js'; import { BLUFFS, REHEARSAL } from '../content/mini/words.js'; import type { Haunting } from './mini/haunting.js'; import { doodle } from '../content/mini/doodles.js'; import { NIGHT, notes, packTap, type Lane } from '../shared/orchestra.js'; import { DRILLS } from '../content/mini/charges.js'; import type { ContestView, OrchestraView } from '../shared/mini.js';
 import type { Room } from './room.js';
 const o = (...t: string[]): Option[] => t.map((text, i) => ({ id: 'abcd'[i], text }));
 const base = (id: string, prompt: string, explanation: string) => ({ id: `demo-${id}`, category: 'WTF' as const, difficulty: 'medium' as const, prompt, explanation, sources: [], tags: ['demo'] });
@@ -25,9 +25,11 @@ export const DEMO: Question[] = [
   pick('fog2', 'What is a vampire’s favourite weather?', ['Suspicious fog', 'Loud sunshine', 'Polite rain', 'Indoor wind'], 'Invented for the rehearsal. Fog never asks questions.'), pick('park', 'Where do witches park?', ['On the chimney', 'In the soup', 'Two streets away', 'Behind the moon'], 'Invented for the rehearsal. The chimney is free after six.'),
   { ...base('soup', 'Ghosts must knock before walking through a wall.', 'Invented for the rehearsal. Only on Sundays, and only politely.'), mechanic: 'real', options: o('Real', 'Ridiculous'), correctId: 'a' },
   { ...base('candles', 'How many candles does the imaginary castle burn in one night?', 'Invented for the rehearsal. Somebody counts them, and nobody thanks him.'), mechanic: 'almost', answer: 120, unit: 'candles', range: [1, 400] },
+  pick('bats', 'What do bats read in bed?', ['The ceiling', 'Weather reports', 'Vampire novels', 'Other people’s post'], 'Invented for the rehearsal. They have read it many times.'),
+  { ...base('moon', 'The moon is switched off on Mondays to save electricity.', 'Invented for the rehearsal. Nobody ever notices on a cloudy Monday.'), mechanic: 'real', options: o('Real', 'Ridiculous'), correctId: 'a' },
   { ...base('who2', 'Who would adopt a dragon and call it a cat?', ''), mechanic: 'who' },
 ];
-/** The show: every kind of round, in all the acts of the longest game, and what the six pretend players do in each. They are numbered 0 to 5, and number 2 wears the character the host has private words for. `go` is who answers, quickest first: + right, - wrong, >n believes the lie of n or votes for n. */
+/** The show: every kind of round, in all the acts of a Classic game, and what the six pretend players do in each. They are numbered 0 to 5, and number 2 wears the character the host has private words for. `go` is who answers, quickest first: + right, - wrong, >n believes the lie of n or votes for n. */
 interface Scene { id: string; block: number; go: string; play?: [number, Power, number?][] }
 const SHOW: Scene[] = [
   { id: 'toast', block: 0, go: '2+ 0- 3+ 1- 4+ 5+', play: [[0, 'ice', 5], [1, 'smoke', 5], [3, 'voodoo', 5], [4, 'wobble', 0]] },
@@ -35,20 +37,24 @@ const SHOW: Scene[] = [
   { id: 'odd', block: 0, go: '2+ 3+ 1+ 4+ 0- 5-', play: [[3, 'thief', 1], [4, 'luck'], [5, 'wobble', 0]] },
   { id: 'stairs', block: 1, go: '3+ 1+ 2- 0- 4- 5-', play: [[2, 'smoke', 0], [0, 'smoke', 2], [4, 'ice', 1]] },
   { id: 'fog2', block: 1, go: '0+ 2+ 1- 3- 5- 4-', play: [[0, 'double'], [1, 'ice', 2], [5, 'voodoo', 3]] },
-  { id: 'fake', block: 2, go: '0>2 4+ 1>2 3>2 2+ 5>0', play: [[1, 'voodoo', 4], [5, 'ice', 3], [3, 'wobble', 0]] },
-  { id: 'read', block: 2, go: '0- 1- 2- 3- 4- 5-' },
-  { id: 'order', block: 3, go: '1- 4+ 0- 2- 3- 5-', play: [[1, 'mirror'], [3, 'ice', 1], [5, 'wobble', 4]] },
-  { id: 'soup', block: 3, go: '5- 0- 3- 1- 4- 2-', play: [[2, 'thief', 4], [0, 'wobble', 5]] },
+  { id: 'order', block: 2, go: '1- 4+ 0- 2- 3- 5-', play: [[1, 'mirror'], [3, 'ice', 1], [5, 'wobble', 4]] },
+  { id: 'soup', block: 2, go: '5- 0- 3- 1- 4- 2-', play: [[2, 'thief', 4], [0, 'wobble', 5]] },
+  { id: 'fake', block: 3, go: '0>2 4+ 1>2 3>2 2+ 5>0', play: [[1, 'voodoo', 4], [5, 'ice', 3], [3, 'wobble', 0]] },
+  { id: 'read', block: 3, go: '0- 1- 2- 3- 4- 5-' },
   { id: 'look', block: 4, go: '4+ 0+ 2+ 1- 5- 3-', play: [[5, 'double'], [0, 'voodoo', 3], [1, 'smoke', 3]] },
   { id: 'fog', block: 4, go: '0- 2+ 1- 4- 5- 3-', play: [[2, 'mirror'], [3, 'voodoo', 2], [4, 'thief', 0]] },
   { id: 'dots', block: 4, go: '1+ 0+ 3+ 2- 4- 5-', play: [[3, 'luck'], [5, 'ice', 0], [1, 'thief', 4]] },
   { id: 'near', block: 4, go: '2+ 5+ 3+ 0- 1- 4-', play: [[1, 'luck'], [4, 'smoke', 5], [0, 'wobble', 1]] },
-  { id: 'candles', block: 5, go: '5+ 0- 2- 3- 4- 1-', play: [[0, 'mirror'], [4, 'wobble', 0]] },
-  { id: 'park', block: 5, go: '5+ 2+ 3+ 0+ 4+ 1+', play: [[5, 'double'], [2, 'ice', 0], [4, 'thief', 0], [1, 'wobble', 0]] },
-  { id: 'who', block: 6, go: '0>1 2>1 3>1 1>1 4>1 5>1' }, { id: 'who2', block: 6, go: '0>3 3>0 1>3 2>0 4>3 5>0' },
+  { id: 'who', block: 5, go: '0>1 2>1 3>1 1>1 4>1 5>1' }, { id: 'who2', block: 5, go: '0>3 3>0 1>3 2>0 4>3 5>0' },
+  { id: 'bats', block: 6, go: '3+ 0- 5+ 2- 4+ 1-', play: [[3, 'ice', 2], [1, 'double']] },
+  { id: 'moon', block: 6, go: '1+ 4+ 0- 3- 2+ 5-', play: [[1, 'thief', 3], [4, 'mirror']] },
+  { id: 'candles', block: 6, go: '5+ 0- 2- 3- 4- 1-', play: [[0, 'mirror'], [4, 'wobble', 0]] },
+  { id: 'park', block: 6, go: '5+ 2+ 3+ 0+ 4+ 1+', play: [[5, 'double'], [2, 'ice', 0], [4, 'thief', 0], [1, 'wobble', 0]] },
   { id: 'final', block: 7, go: '5+ 2+ 0- 1- 3+ 4-' },
 ];
 export const demoDeck = (): Card[] => SHOW.map(({ id, block }) => ({ q: DEMO.find(q => q.id === `demo-${id}`)!, block }));
+/** Whatever the room votes for, the rehearsal asks the same four. */
+export const demoOffer = (rng: Rng): Offer => new Map(shuffle(Object.keys(TOPIC) as Topic[], rng).slice(0, TABLE).map(t => [t, SHOW.filter(s => s.block === 6).map(s => DEMO.find(q => q.id === `demo-${s.id}`)!)]));
 /** What this act needs number n to hold. Number 2 is armed in the first act and never uses it. */
 const cards = (n: number, block: number): Power[] => [...new Set([...SHOW.filter(s => s.block === block).flatMap(s => (s.play ?? []).filter(p => p[0] === n).map(p => p[1])), ...(!block && n === 2 ? ['ice', 'double'] as Power[] : [])])];
 const LIES = ['smelling of cheese', 'whispering gossip', 'eating small hats', 'fainting in the wind', 'dancing on roofs', 'stealing spoons'];
@@ -72,6 +78,7 @@ export function addBots(room: Room, speed = 1, secret?: { list: Portrait[]; extr
       if (m.id === 'orchestra') { if (step === 'tune') act('tuned'); if ((step === 'drill' || step === 'play') && m.parts?.[b]) /* one good, one late, one who hits anything, and halfway through they all fall apart together */ band(b, i, id); } if (step === 'ready') act('ready'); if (m.id === 'alibi' || m.id === 'drawing') { if (step === 'write' && m.mine) if (m.id === 'drawing') act('draw', { value: doodle(Math.random) }); else act('excuse', { value: DRILLS.find(d => d.text.en === m.charge)?.excuses[i] ?? 'I plead the fifth cocktail.' }); if (step === 'vote' && m.mine) { const l = m.cards!.filter(c => c.id !== m.mine!.own); const poor = climber(m.who), pity = poor && poor !== b ? (room.view('player', poor).mini as ContestView).mine?.own : undefined; if (l.length) act('vote', { target: pity ? pity : any(l).id }); } return; } if (m.id === 'haunted') { /* they notice some of it */ if (step === 'search' && m.mine) { const { changes, place } = (room as unknown as { mini: { h: Haunting } }).mini.h, luck = climber(m.who) === b, picks = changes.filter(() => luck || Math.random() < [.4, .3, .5, .2, .35, .4][i]).map(c => any(c.slots)); if (i % 2 && !luck) picks.push(any(place.slots).id); act('lock', { value: [...new Set(picks)] }); } return; } if (m.id !== 'impostor') return; if (step === 'clue' && m.mine) act('clue', { value: m.mine.word ? REHEARSAL.find(w => w.text.en === m.mine!.word)!.hints[i] : BLUFFS[i] });
       if (step === 'vote' && m.mine) { const others = m.who.filter(x => x !== b), odd = m.clues!.find(c => c.id !== b && c.text && BLUFFS.includes(c.text)); act('vote', { target: odd && Math.random() < .55 ? odd.id : any(others) }); } };
       later(go, ({ ready: 2600, clue: 4000, write: 5000, search: 7000, vote: 2500 }[step as string] ?? 1000) / speed + i * 900 / speed + Math.random() * 1200 / speed); }); return; }
+    if (room.phase === 'CHOICE') { /* two subjects are level, so the host sees fate decide, unless a real vote settles it */ const t = room.view('tv').choice!.topics; bots.forEach((b, i) => { const go = () => { if (room.phaseId !== id || !room.players.has(b)) return; if (room.paused) { later(go, 700); return; } room.act(b, 'choose', { phaseId: id, value: t[[0, 1, 0, 1, 2, 3][i]] }); }; later(go, (2200 + i * 900 + Math.random() * 900) / speed); }); return; }
     if (!['POWER_SELECT', 'QUESTION', 'BLUFF_WRITE', 'BLUFF_VOTE', 'FINAL_WAGER', 'FINAL_QUESTION'].includes(room.phase)) return; const scene = SHOW.find(s => room.card === `demo-${s.id}`), order = scene?.go.split(' ') ?? [];
     bots.forEach((b, i) => { const turn = order.findIndex(x => +x[0] === i), mine = order[turn]; const go = () => {
       if (room.phaseId !== id || !room.players.has(b)) return; if (room.paused) { later(go, 700); return; }
