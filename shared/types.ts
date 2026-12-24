@@ -1,3 +1,4 @@
+import type { MiniView } from './mini.js';
 export type Category = 'GP' | 'NL' | 'WORLD' | 'GEN' | 'POP' | 'FOOD' | 'WTF' | 'BRAIN' | 'SOCIAL';
 export type Mechanic = 'pick' | 'almost' | 'fake' | 'blink' | 'real' | 'mystery' | 'order' | 'read' | 'who' | 'odd';
 export type Difficulty = 'easy' | 'medium' | 'hard';
@@ -14,7 +15,7 @@ export type Question = Common & (
   | { mechanic: 'read'; options: Option[] }
   | { mechanic: 'who' });
 export type Power = 'ice' | 'wobble' | 'smoke' | 'thief' | 'mirror' | 'double' | 'luck' | 'voodoo';
-export type Phase = 'LOBBY' | 'OPENING' | 'INTRO' | 'DEAL' | 'POWER_SELECT' | 'ATTACK' | 'READ' | 'OBSERVE' | 'QUESTION' | 'BLUFF_WRITE' | 'BLUFF_VOTE' | 'LOCKED' | 'REVEAL' | 'INTERMISSION' | 'FINAL_WAGER' | 'FINAL_QUESTION' | 'FINAL_REVEAL' | 'PODIUM';
+export type Phase = 'LOBBY' | 'OPENING' | 'INTRO' | 'DEAL' | 'POWER_SELECT' | 'ATTACK' | 'READ' | 'OBSERVE' | 'QUESTION' | 'BLUFF_WRITE' | 'BLUFF_VOTE' | 'LOCKED' | 'REVEAL' | 'INTERMISSION' | 'FINAL_WAGER' | 'FINAL_QUESTION' | 'FINAL_REVEAL' | 'PODIUM' | /** A mini-game has the room. Which step of it is in `mini`. */ 'MINI';
 export type Length = 'quick' | 'classic' | 'full';
 export interface Settings { length: Length; difficulty: 'mixed' | 'easy' | 'hard'; powers: boolean; pictures: boolean; pace: 'brisk' | 'party' }
 /** `secret` names a character of the private roster; the creature underneath is what a screen shows if it may not see the drawing. */
@@ -71,6 +72,7 @@ export interface View {
   me?: { id: string; name: string; avatar: Avatar; photo: number; score: number; ready: boolean; inventory: Power[]; streak: number; locked: boolean; submission?: unknown; draftHint?: string; ownOptionId?: string; power?: { power: Power; target?: string } | 'skip'; targets?: { id: string; ok: boolean; why?: string }[]; effects?: Effect[]; /** Answers the Devil's Luck burned away. */ gone?: string[]; /** Answer ids in the order a curse left them. */ order?: string[]; maxWager?: number };
   /** Only for the TV and the host. */ plan?: Plan;
   /** Only for the TV and the host: who is still frozen, and how many hits the ice can take. */ ice?: Record<string, { left: number; until: number }>;
+  mini?: MiniView;
   isHost?: boolean;
   /** Scores at the end of the act before, so the board can show who climbed. */
   before?: Record<string, { score: number; rank: number }>;

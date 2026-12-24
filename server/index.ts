@@ -72,7 +72,7 @@ export async function startServer(o: Options = {}) {
     settings: z.object({ length: z.enum(['quick', 'classic', 'full']), difficulty: z.enum(['mixed', 'easy', 'hard']), powers: z.boolean(), pictures: z.boolean(), pace: z.enum(['brisk', 'party']) }).partial().strict().optional() }).strict();
   const Attach = z.object({ code: z.string().max(12), role: z.enum(['tv', 'player', 'host']), token: z.string().max(64).optional() }).strict();
   const Join = z.object({ code: z.string().max(12), name: z.string().max(80), avatar: Avatar }).strict();
-  const HOST = new Set(['settings', 'start', 'pause', 'resume', 'skip', 'end', 'replay', 'lobby', 'kick', 'close']);
+  const HOST = new Set(['settings', 'start', 'pause', 'resume', 'skip', 'end', 'replay', 'lobby', 'kick', 'close', 'mini']);
 
   io.on('connection', s => {
     const ip = ipOf(s.handshake.headers, s.handshake.address); const mayTalk = limiter(60, 5000); const done = new Map<string, Ack>();

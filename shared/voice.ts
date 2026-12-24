@@ -1,6 +1,22 @@
 import type { View } from './types';
 /** Everything the host says. Each line is a recording in client/public/voice, made by scripts/voice.py. No question, answer or player name is ever spoken. */
 export const LINES: Record<string, string[]> = {
+  // ---- The Devil Among Us ----
+  'imp-title': ["The devil is among us. How delicious."],
+  'imp-word': ["Everybody gets the same secret word. Except one of you, who gets nothing but trouble."],
+  'imp-clue': ["You each send one short clue, all at once. Not the word itself, darlings."],
+  'imp-talk': ["Then you argue. Out loud, like savages. Who sounds a little too vague?"],
+  'imp-vote': ["Point a claw at the liar. In secret, of course."],
+  'imp-end': ["Catch the devil, and everyone who voted right is rewarded. Miss, and the devil wins."],
+  'imp-ready': ["Any questions? No? Splendid. Tap ready."],
+  'imp-role': ["Eyes on your own phone. Only your own."],
+  'imp-open': ["The clues are in. One of these is pure nonsense. Discuss."],
+  'imp-point': ["Enough talking. Point a claw."],
+  'imp-count': ["The votes are in."],
+  'imp-caught': ["Caught! So close to a perfect crime."],
+  'imp-free': ["Wrong devil, darlings! The real one is smiling."],
+  'imp-tie': ["A tie! You cannot agree, so the devil walks free."],
+  'imp-void': ["This round is cancelled. We shall never speak of it again."],
   hello: ["Well, well, well... look who showed up. Phones out, darlings. Let's ruin some friendships.", "Oh, you're all here. Wonderful. I was hoping for witnesses."],
   'act-Warm-Up Act': ["Right then! Let's start gently. A few easy ones, just so you feel clever. Enjoy that feeling... it's leaving soon.", "Let's begin with something simple. If this goes badly, I'd worry about the rest of the evening."],
   'act-Two Flags, One Feud': ["Oh, I've been waiting for this. Greece! Poland! And the country you all moved to, and never stopped complaining about.", "Greece on one side. Poland on the other. And the Netherlands, quietly judging you both."],
