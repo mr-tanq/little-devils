@@ -41,7 +41,7 @@ export const LINES: Record<string, string[]> = {
   'drw-lone': ["Only one drawing. The bravest, or the slowest to escape."],
   'drw-empty': ["Not one drawing? How modern."],
   'hau-title': ["The Haunted Room. Look closely. It's looking back."],
-  'hau-t-look': ["Remember everything in this room. You have twenty seconds."],
+  'hau-t-look': ["Remember everything in this room. You have seven seconds."],
   'hau-t-dark': ["Then the lights go out. And something... changes."],
   'hau-t-tap': ["On your phone, tap whatever is different. Even if it isn't there anymore."],
   'hau-t-undo': ["Changed your mind? Tap it again. Pinch, if you need a closer look."],

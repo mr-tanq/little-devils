@@ -148,7 +148,7 @@ A room to remember, a moment of darkness, and a few things that are no longer th
 |---|---|---|
 | Title, tutorial, ready | 5 s, about 35 s, everybody | The tutorial plays the fixed example of the art pack. On the Ready screen the host can change how hard it is |
 | Door | 4 s | The name of the room, and how many things will change |
-| Look | 20 s | The room, on the TV only |
+| Look | 7 s | The room, on the TV only |
 | Dark | 3 s | Black, with a pair of eyes. Nothing flashes |
 | Search | 25 s | The changed room on the TV and on every phone. Tap, tap again to undo, pinch, drag, lock. Closes early once everybody has locked |
 | Reveal | about 18 s | Every change at once, then and now in turn, and then the scores. The phones show what each person found, missed and guessed |

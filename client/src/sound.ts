@@ -24,7 +24,7 @@ export const play = (c: Cue) => { if (!ready() || muted || !ctx || !out) return;
 export const lobby = (on: boolean) => { clearInterval(loop); loop = 0; if (!on) return; const bass = [38, 45, 43, 38, 46, 43, 45, 45], top = [[62, 65], [61, 64], [58, 62], [57, 62], [62, 65], [58, 62], [61, 64], [61, 67]], tune = [74, 0, 73, 0, 69, 70, 73, 0]; let bar = 0; const go = () => { if (!ready() || muted || document.hidden) return; const b = bar++ % 8; pluck(bass[b], 0, .13); for (const k of [.42, .84]) for (const n of top[b]) pluck(n, k, .035); if (tune[b]) bell(tune[b], .42, .035); }; go(); loop = window.setInterval(go, 1260); };
 
 /** Goes up whenever recordings are replaced, so a TV never keeps old ones. */
-const EDITION = 'v6';
+const EDITION = 'v7';
 /** The music leans back or steps forward with the scene. Never a cut: a breath down, a slower swell up. */
 let strength = 1; export const swell = (to: number) => { const up = to > strength; strength = to; if (ctx && stage) stage.gain.setTargetAtTime(to, ctx.currentTime, up ? .35 : .16); };
 /** Two low thuds, for the final bet. */
