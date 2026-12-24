@@ -2,6 +2,23 @@ import type { View } from './types';
 /** Everything the host says. Each line is a recording in client/public/voice, made by scripts/voice.py. No question, answer or player name is ever spoken. */
 export const LINES: Record<string, string[]> = {
   // ---- The Devil Among Us ----
+  'hau-title': ["The Haunted Room. Look closely. It's looking back."],
+  'hau-t-look': ["Remember everything in this room. You have twenty seconds."],
+  'hau-t-dark': ["Then the lights go out. And something... changes."],
+  'hau-t-tap': ["On your phone, tap whatever is different. Even if it isn't there anymore."],
+  'hau-t-undo': ["Changed your mind? Tap it again. Pinch, if you need a closer look."],
+  'hau-t-prize': ["Two points for every change you find. And one less for every wild guess."],
+  'hau-ready': ["Sharpen your eyes, darlings. Tap ready."],
+  'hau-door': ["Do come in. Touch nothing.", "After you. No, really. After you.", "Mind the ghosts. They bite."],
+  'hau-hurry': ["A few more seconds. What was on that shelf?", "Take one last look. I know I would."],
+  'hau-dark': ["Oops.", "Oh dear. The candles.", "Nobody move."],
+  'hau-search': ["Well, well. Something is different.", "There. Much better. Can you tell?"],
+  'hau-wait': ["Are you guessing, or do you remember?", "It was right in front of you, darling."],
+  'hau-truth': ["Let us see what you missed.", "The room confesses."],
+  'hau-win': ["What an eye! Remind me never to steal from you.", "Nothing gets past you. How irritating."],
+  'hau-perfect': ["Every single one! Are you sure you're not a ghost?"],
+  'hau-tie': ["A tie! Two pairs of eyes, one ridiculous result."],
+  'hau-none': ["Nobody? The furniture is laughing at you."],
   'alb-title': ["The Devil's Alibi. You stand accused!"],
   'alb-crime': ["Something dreadful has happened. And everybody is looking at you."],
   'alb-excuse': ["Invent an excuse on your phone. The truth is strictly forbidden."],

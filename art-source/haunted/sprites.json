@@ -1,0 +1,290 @@
+[
+  {
+    "id": "demon-portrait",
+    "file": "sprites/demon-portrait.webp",
+    "width": 235,
+    "height": 284
+  },
+  {
+    "id": "mantel-clock",
+    "file": "sprites/mantel-clock.webp",
+    "width": 286,
+    "height": 267
+  },
+  {
+    "id": "teal-book",
+    "file": "sprites/teal-book.webp",
+    "width": 197,
+    "height": 267
+  },
+  {
+    "id": "red-book",
+    "file": "sprites/red-book.webp",
+    "width": 197,
+    "height": 267
+  },
+  {
+    "id": "mirror",
+    "file": "sprites/mirror.webp",
+    "width": 192,
+    "height": 291
+  },
+  {
+    "id": "gargoyle",
+    "file": "sprites/gargoyle.webp",
+    "width": 230,
+    "height": 254
+  },
+  {
+    "id": "skull",
+    "file": "sprites/skull.webp",
+    "width": 198,
+    "height": 243
+  },
+  {
+    "id": "hourglass",
+    "file": "sprites/hourglass.webp",
+    "width": 184,
+    "height": 266
+  },
+  {
+    "id": "pumpkin",
+    "file": "sprites/pumpkin.webp",
+    "width": 227,
+    "height": 239
+  },
+  {
+    "id": "globe",
+    "file": "sprites/globe.webp",
+    "width": 223,
+    "height": 273
+  },
+  {
+    "id": "raven",
+    "file": "sprites/raven.webp",
+    "width": 232,
+    "height": 266
+  },
+  {
+    "id": "potion-purple",
+    "file": "sprites/potion-purple.webp",
+    "width": 192,
+    "height": 255
+  },
+  {
+    "id": "potion-green",
+    "file": "sprites/potion-green.webp",
+    "width": 192,
+    "height": 255
+  },
+  {
+    "id": "candle-unlit",
+    "file": "sprites/candle-unlit.webp",
+    "width": 160,
+    "height": 260
+  },
+  {
+    "id": "candle-lit",
+    "file": "sprites/candle-lit.webp",
+    "width": 155,
+    "height": 281
+  },
+  {
+    "id": "brass-key",
+    "file": "sprites/brass-key.webp",
+    "width": 197,
+    "height": 262
+  },
+  {
+    "id": "chest-open",
+    "file": "sprites/chest-open.webp",
+    "width": 261,
+    "height": 290
+  },
+  {
+    "id": "chest-closed",
+    "file": "sprites/chest-closed.webp",
+    "width": 272,
+    "height": 216
+  },
+  {
+    "id": "gramophone",
+    "file": "sprites/gramophone.webp",
+    "width": 270,
+    "height": 304
+  },
+  {
+    "id": "telephone",
+    "file": "sprites/telephone.webp",
+    "width": 273,
+    "height": 268
+  },
+  {
+    "id": "envelope",
+    "file": "sprites/envelope.webp",
+    "width": 255,
+    "height": 207
+  },
+  {
+    "id": "pocket-watch",
+    "file": "sprites/pocket-watch.webp",
+    "width": 248,
+    "height": 282
+  },
+  {
+    "id": "top-hat",
+    "file": "sprites/top-hat.webp",
+    "width": 264,
+    "height": 236
+  },
+  {
+    "id": "apple",
+    "file": "sprites/apple.webp",
+    "width": 236,
+    "height": 255
+  },
+  {
+    "id": "teapot",
+    "file": "sprites/teapot.webp",
+    "width": 290,
+    "height": 261
+  },
+  {
+    "id": "cake",
+    "file": "sprites/cake.webp",
+    "width": 292,
+    "height": 239
+  },
+  {
+    "id": "lantern",
+    "file": "sprites/lantern.webp",
+    "width": 192,
+    "height": 299
+  },
+  {
+    "id": "teacup",
+    "file": "sprites/teacup.webp",
+    "width": 268,
+    "height": 188
+  },
+  {
+    "id": "pear",
+    "file": "sprites/pear.webp",
+    "width": 197,
+    "height": 261
+  },
+  {
+    "id": "violin",
+    "file": "sprites/violin.webp",
+    "width": 192,
+    "height": 317
+  },
+  {
+    "id": "quill-inkpot",
+    "file": "sprites/quill-inkpot.webp",
+    "width": 238,
+    "height": 280
+  },
+  {
+    "id": "umbrella",
+    "file": "sprites/umbrella.webp",
+    "width": 172,
+    "height": 308
+  },
+  {
+    "id": "moon-portrait",
+    "file": "sprites/moon-portrait.webp",
+    "width": 256,
+    "height": 300
+  },
+  {
+    "id": "crystal-ball",
+    "file": "sprites/crystal-ball.webp",
+    "width": 232,
+    "height": 275
+  },
+  {
+    "id": "compass",
+    "file": "sprites/compass.webp",
+    "width": 250,
+    "height": 294
+  },
+  {
+    "id": "mortar",
+    "file": "sprites/mortar.webp",
+    "width": 234,
+    "height": 281
+  },
+  {
+    "id": "padlock",
+    "file": "sprites/padlock.webp",
+    "width": 199,
+    "height": 279
+  },
+  {
+    "id": "cushion",
+    "file": "sprites/cushion.webp",
+    "width": 275,
+    "height": 188
+  },
+  {
+    "id": "birdcage",
+    "file": "sprites/birdcage.webp",
+    "width": 198,
+    "height": 298
+  },
+  {
+    "id": "knight-wooden",
+    "file": "sprites/knight-wooden.webp",
+    "width": 165,
+    "height": 288
+  },
+  {
+    "id": "knight-ivory",
+    "file": "sprites/knight-ivory.webp",
+    "width": 164,
+    "height": 288
+  },
+  {
+    "id": "cat-black",
+    "file": "sprites/cat-black.webp",
+    "width": 168,
+    "height": 290
+  },
+  {
+    "id": "cat-ivory",
+    "file": "sprites/cat-ivory.webp",
+    "width": 171,
+    "height": 291
+  },
+  {
+    "id": "scroll",
+    "file": "sprites/scroll.webp",
+    "width": 278,
+    "height": 218
+  },
+  {
+    "id": "rose-cream",
+    "file": "sprites/rose-cream.webp",
+    "width": 207,
+    "height": 296
+  },
+  {
+    "id": "rose-red",
+    "file": "sprites/rose-red.webp",
+    "width": 204,
+    "height": 297
+  },
+  {
+    "id": "telescope",
+    "file": "sprites/telescope.webp",
+    "width": 283,
+    "height": 259
+  },
+  {
+    "id": "scales",
+    "file": "sprites/scales.webp",
+    "width": 281,
+    "height": 289
+  }
+]

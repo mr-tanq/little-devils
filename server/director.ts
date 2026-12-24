@@ -18,7 +18,7 @@ export const alike = (a: string, b: string) => { const x = words(a), y = words(b
 export const CLEAR: Mechanic[] = ['pick', 'real', 'odd', 'blink', 'mystery'];
 const GAP = 160;
 /** In a rehearsal the prizes with the fewest chances go first, so the host sees all of them. A comeback can happen in any act, a mini-game's too. */
-const REHEARSED: Record<string, number> = { 'public-enemy': 13, 'trigger-happy': 8, 'big-brain': 8, 'comeback-devil': 2 };
+const REHEARSED: Record<string, number> = { 'suspiciously-innocent': 20, 'comeback-devil': 14, 'public-enemy': 12, 'trigger-happy': 8, 'big-brain': 8 };
 export class Director {
   private round = 0; private said = new Map<string, number>(); private teased = new Map<string, number>(); 
   /* what has been said. `used` is this game; the rest is kept for as long as the room lives, so the next game sounds fresh */ private used = new Set<string>(); private when = new Map<string, number>(); private rendered: string[] = []; private tail: string[] = []; private count = 0; private games = 0;

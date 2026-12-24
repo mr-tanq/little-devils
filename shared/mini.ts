@@ -1,5 +1,6 @@
 // What a screen may know about a mini-game. Every mini-game adds one member to MiniView; everything else about the room stays in View.
-export type MiniId = 'impostor' | 'alibi';
+import type { Layout } from './haunted.js';
+export type MiniId = 'impostor' | 'alibi' | 'haunted';
 interface Base { /** Who plays this round. Somebody who was away when it began watches until the next one. */ who: string[]; /** Rounds of this game finished since the lobby. */ round: number; /** It is an act of the show, and its points count. Otherwise it is practice. */ show?: true }
 export type ImpostorStep = 'title' | 'tutorial' | 'ready' | 'role' | 'clue' | 'talk' | 'vote' | 'reveal' | 'over' | 'void';
 /** Sent once the votes have closed, never before. */
@@ -27,10 +28,22 @@ export interface AlibiView extends Base {
 export const EXCUSE = 140;
 /** Cuts a text into what people call letters, so an emoji is one. */
 export const letters = (s: string): string[] => { const S = (Intl as { Segmenter?: typeof Intl.Segmenter }).Segmenter; return S ? Array.from(new S(undefined, { granularity: 'grapheme' }).segment(s), x => x.segment) : [...s]; };
-export type MiniView = ImpostorView | AlibiView;
+export type HauntedStep = 'title' | 'tutorial' | 'ready' | 'door' | 'look' | 'dark' | 'search' | 'reveal' | 'over' | 'void'; export type HauntedLevel = 'easy' | 'normal' | 'hard';
+/** One thing that is different. A move has two places, where it stood and where it stands. */
+export interface HauntedChange { id: string; kind: 'variant' | 'remove' | 'add' | 'move' | 'replace'; slots: string[] }
+export interface HauntedResult { changes: (HauntedChange & { /** How many people found it. */ by: number })[]; /** The best first. `id` is empty when somebody has left. */ scores: { id: string; name: string; found: number; wrong: number; points: number }[]; winners: string[] }
+export interface HauntedView extends Base {
+  id: 'haunted'; step: HauntedStep; need: number; level: HauntedLevel; /** How many things change. */ count: number; place?: string;
+  /** The room to remember, on the television only and only while it is there. */ before?: Layout; after?: Layout; result?: HauntedResult;
+  /** Only ever on the phone it belongs to. */ mine?: { picks: string[]; locked: boolean };
+}
+/** The most a phone may mark. */
+export const PICKS = 20;
+export type MiniView = ImpostorView | AlibiView | HauntedView;
 export const MINI: Record<MiniId, { name: string; tag: string; how: string }> = {
   impostor: { name: 'The Devil Among Us', tag: 'One of you is lying', how: 'Everybody knows the word. One of you does not.' },
   alibi: { name: 'The Devil’s Alibi', tag: 'The funniest excuse wins', how: 'One absurd charge. Everybody invents an excuse.' },
+  haunted: { name: 'The Haunted Room', tag: 'Remember everything you see', how: 'Look well. The lights go out, and something changes.' },
 };
 /** The longest clue. */
 export const CLUE = 24;

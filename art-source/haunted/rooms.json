@@ -1,0 +1,1647 @@
+{
+  "coordinateSpace": {
+    "width": 1600,
+    "height": 900,
+    "origin": "top-left",
+    "anchor": "bottom-center",
+    "units": "normalized"
+  },
+  "variantFamilies": [
+    [
+      "red-book",
+      "teal-book"
+    ],
+    [
+      "candle-lit",
+      "candle-unlit"
+    ],
+    [
+      "potion-purple",
+      "potion-green"
+    ],
+    [
+      "chest-closed",
+      "chest-open"
+    ],
+    [
+      "cat-ivory",
+      "cat-black"
+    ],
+    [
+      "rose-red",
+      "rose-cream"
+    ],
+    [
+      "knight-wooden",
+      "knight-ivory"
+    ],
+    [
+      "demon-portrait",
+      "moon-portrait"
+    ]
+  ],
+  "rooms": [
+    {
+      "id": "haunted-library",
+      "title": "The Haunted Library",
+      "background": "rooms/haunted-library.webp",
+      "slots": [
+        {
+          "id": "s01",
+          "anchor": {
+            "x": 0.12,
+            "y": 0.331111
+          },
+          "maxWidth": 0.0775,
+          "maxHeight": 0.106667,
+          "defaultSprite": "red-book"
+        },
+        {
+          "id": "s02",
+          "anchor": {
+            "x": 0.21125,
+            "y": 0.331111
+          },
+          "maxWidth": 0.0775,
+          "maxHeight": 0.106667,
+          "defaultSprite": "skull"
+        },
+        {
+          "id": "s03",
+          "anchor": {
+            "x": 0.12,
+            "y": 0.477778
+          },
+          "maxWidth": 0.075,
+          "maxHeight": 0.122222,
+          "defaultSprite": "hourglass"
+        },
+        {
+          "id": "s04",
+          "anchor": {
+            "x": 0.21125,
+            "y": 0.477778
+          },
+          "maxWidth": 0.075,
+          "maxHeight": 0.122222,
+          "defaultSprite": "potion-green"
+        },
+        {
+          "id": "s05",
+          "anchor": {
+            "x": 0.12,
+            "y": 0.617778
+          },
+          "maxWidth": 0.075,
+          "maxHeight": 0.115556,
+          "defaultSprite": "quill-inkpot"
+        },
+        {
+          "id": "s06",
+          "anchor": {
+            "x": 0.21125,
+            "y": 0.617778
+          },
+          "maxWidth": 0.075,
+          "maxHeight": 0.115556,
+          "defaultSprite": "teal-book"
+        },
+        {
+          "id": "s07",
+          "anchor": {
+            "x": 0.12,
+            "y": 0.72
+          },
+          "maxWidth": 0.075,
+          "maxHeight": 0.082222,
+          "defaultSprite": "envelope"
+        },
+        {
+          "id": "s08",
+          "anchor": {
+            "x": 0.21125,
+            "y": 0.72
+          },
+          "maxWidth": 0.075,
+          "maxHeight": 0.082222,
+          "defaultSprite": null
+        },
+        {
+          "id": "s09",
+          "anchor": {
+            "x": 0.785,
+            "y": 0.331111
+          },
+          "maxWidth": 0.0775,
+          "maxHeight": 0.106667,
+          "defaultSprite": "globe"
+        },
+        {
+          "id": "s10",
+          "anchor": {
+            "x": 0.87875,
+            "y": 0.331111
+          },
+          "maxWidth": 0.0775,
+          "maxHeight": 0.106667,
+          "defaultSprite": "raven"
+        },
+        {
+          "id": "s11",
+          "anchor": {
+            "x": 0.785,
+            "y": 0.477778
+          },
+          "maxWidth": 0.075,
+          "maxHeight": 0.122222,
+          "defaultSprite": "mantel-clock"
+        },
+        {
+          "id": "s12",
+          "anchor": {
+            "x": 0.87875,
+            "y": 0.477778
+          },
+          "maxWidth": 0.075,
+          "maxHeight": 0.122222,
+          "defaultSprite": "candle-lit"
+        },
+        {
+          "id": "s13",
+          "anchor": {
+            "x": 0.785,
+            "y": 0.617778
+          },
+          "maxWidth": 0.075,
+          "maxHeight": 0.115556,
+          "defaultSprite": "knight-wooden"
+        },
+        {
+          "id": "s14",
+          "anchor": {
+            "x": 0.87875,
+            "y": 0.617778
+          },
+          "maxWidth": 0.075,
+          "maxHeight": 0.115556,
+          "defaultSprite": "compass"
+        },
+        {
+          "id": "s15",
+          "anchor": {
+            "x": 0.785,
+            "y": 0.72
+          },
+          "maxWidth": 0.075,
+          "maxHeight": 0.08,
+          "defaultSprite": "scroll"
+        },
+        {
+          "id": "s16",
+          "anchor": {
+            "x": 0.87875,
+            "y": 0.72
+          },
+          "maxWidth": 0.075,
+          "maxHeight": 0.08,
+          "defaultSprite": "pocket-watch"
+        },
+        {
+          "id": "s17",
+          "anchor": {
+            "x": 0.34625,
+            "y": 0.668889
+          },
+          "maxWidth": 0.08125,
+          "maxHeight": 0.135556,
+          "defaultSprite": "crystal-ball"
+        },
+        {
+          "id": "s18",
+          "anchor": {
+            "x": 0.44375,
+            "y": 0.668889
+          },
+          "maxWidth": 0.08125,
+          "maxHeight": 0.135556,
+          "defaultSprite": "chest-closed"
+        },
+        {
+          "id": "s19",
+          "anchor": {
+            "x": 0.54125,
+            "y": 0.668889
+          },
+          "maxWidth": 0.08125,
+          "maxHeight": 0.135556,
+          "defaultSprite": "skull"
+        },
+        {
+          "id": "s20",
+          "anchor": {
+            "x": 0.63875,
+            "y": 0.668889
+          },
+          "maxWidth": 0.08125,
+          "maxHeight": 0.135556,
+          "defaultSprite": null
+        }
+      ]
+    },
+    {
+      "id": "alchemist-laboratory",
+      "title": "The Alchemist’s Laboratory",
+      "background": "rooms/alchemist-laboratory.webp",
+      "slots": [
+        {
+          "id": "s01",
+          "anchor": {
+            "x": 0.095,
+            "y": 0.317778
+          },
+          "maxWidth": 0.06875,
+          "maxHeight": 0.113333,
+          "defaultSprite": "potion-purple"
+        },
+        {
+          "id": "s02",
+          "anchor": {
+            "x": 0.17,
+            "y": 0.317778
+          },
+          "maxWidth": 0.06875,
+          "maxHeight": 0.113333,
+          "defaultSprite": "skull"
+        },
+        {
+          "id": "s03",
+          "anchor": {
+            "x": 0.245,
+            "y": 0.317778
+          },
+          "maxWidth": 0.06875,
+          "maxHeight": 0.113333,
+          "defaultSprite": "potion-green"
+        },
+        {
+          "id": "s04",
+          "anchor": {
+            "x": 0.095,
+            "y": 0.442222
+          },
+          "maxWidth": 0.06875,
+          "maxHeight": 0.102222,
+          "defaultSprite": "mortar"
+        },
+        {
+          "id": "s05",
+          "anchor": {
+            "x": 0.17,
+            "y": 0.442222
+          },
+          "maxWidth": 0.06875,
+          "maxHeight": 0.102222,
+          "defaultSprite": "hourglass"
+        },
+        {
+          "id": "s06",
+          "anchor": {
+            "x": 0.245,
+            "y": 0.442222
+          },
+          "maxWidth": 0.06875,
+          "maxHeight": 0.102222,
+          "defaultSprite": null
+        },
+        {
+          "id": "s07",
+          "anchor": {
+            "x": 0.095,
+            "y": 0.564444
+          },
+          "maxWidth": 0.06875,
+          "maxHeight": 0.102222,
+          "defaultSprite": "crystal-ball"
+        },
+        {
+          "id": "s08",
+          "anchor": {
+            "x": 0.17,
+            "y": 0.564444
+          },
+          "maxWidth": 0.06875,
+          "maxHeight": 0.102222,
+          "defaultSprite": "red-book"
+        },
+        {
+          "id": "s09",
+          "anchor": {
+            "x": 0.245,
+            "y": 0.564444
+          },
+          "maxWidth": 0.06875,
+          "maxHeight": 0.102222,
+          "defaultSprite": "padlock"
+        },
+        {
+          "id": "s10",
+          "anchor": {
+            "x": 0.08625,
+            "y": 0.684444
+          },
+          "maxWidth": 0.06875,
+          "maxHeight": 0.095556,
+          "defaultSprite": "scroll"
+        },
+        {
+          "id": "s11",
+          "anchor": {
+            "x": 0.16125,
+            "y": 0.684444
+          },
+          "maxWidth": 0.06875,
+          "maxHeight": 0.095556,
+          "defaultSprite": "brass-key"
+        },
+        {
+          "id": "s12",
+          "anchor": {
+            "x": 0.23625,
+            "y": 0.684444
+          },
+          "maxWidth": 0.06875,
+          "maxHeight": 0.095556,
+          "defaultSprite": "candle-unlit"
+        },
+        {
+          "id": "s13",
+          "anchor": {
+            "x": 0.7575,
+            "y": 0.317778
+          },
+          "maxWidth": 0.06875,
+          "maxHeight": 0.113333,
+          "defaultSprite": "lantern"
+        },
+        {
+          "id": "s14",
+          "anchor": {
+            "x": 0.8325,
+            "y": 0.317778
+          },
+          "maxWidth": 0.06875,
+          "maxHeight": 0.113333,
+          "defaultSprite": "scales"
+        },
+        {
+          "id": "s15",
+          "anchor": {
+            "x": 0.9075,
+            "y": 0.317778
+          },
+          "maxWidth": 0.06875,
+          "maxHeight": 0.113333,
+          "defaultSprite": "raven"
+        },
+        {
+          "id": "s16",
+          "anchor": {
+            "x": 0.7575,
+            "y": 0.442222
+          },
+          "maxWidth": 0.06875,
+          "maxHeight": 0.102222,
+          "defaultSprite": "compass"
+        },
+        {
+          "id": "s17",
+          "anchor": {
+            "x": 0.8325,
+            "y": 0.442222
+          },
+          "maxWidth": 0.06875,
+          "maxHeight": 0.102222,
+          "defaultSprite": null
+        },
+        {
+          "id": "s18",
+          "anchor": {
+            "x": 0.9075,
+            "y": 0.442222
+          },
+          "maxWidth": 0.06875,
+          "maxHeight": 0.102222,
+          "defaultSprite": "candle-lit"
+        },
+        {
+          "id": "s19",
+          "anchor": {
+            "x": 0.7575,
+            "y": 0.564444
+          },
+          "maxWidth": 0.06875,
+          "maxHeight": 0.102222,
+          "defaultSprite": "teal-book"
+        },
+        {
+          "id": "s20",
+          "anchor": {
+            "x": 0.8325,
+            "y": 0.564444
+          },
+          "maxWidth": 0.06875,
+          "maxHeight": 0.102222,
+          "defaultSprite": "potion-green"
+        },
+        {
+          "id": "s21",
+          "anchor": {
+            "x": 0.9075,
+            "y": 0.564444
+          },
+          "maxWidth": 0.06875,
+          "maxHeight": 0.102222,
+          "defaultSprite": "gargoyle"
+        },
+        {
+          "id": "s22",
+          "anchor": {
+            "x": 0.77,
+            "y": 0.684444
+          },
+          "maxWidth": 0.06875,
+          "maxHeight": 0.095556,
+          "defaultSprite": "pocket-watch"
+        },
+        {
+          "id": "s23",
+          "anchor": {
+            "x": 0.845,
+            "y": 0.684444
+          },
+          "maxWidth": 0.06875,
+          "maxHeight": 0.095556,
+          "defaultSprite": "envelope"
+        },
+        {
+          "id": "s24",
+          "anchor": {
+            "x": 0.92,
+            "y": 0.684444
+          },
+          "maxWidth": 0.06875,
+          "maxHeight": 0.095556,
+          "defaultSprite": null
+        },
+        {
+          "id": "s25",
+          "anchor": {
+            "x": 0.3225,
+            "y": 0.653333
+          },
+          "maxWidth": 0.07,
+          "maxHeight": 0.128889,
+          "defaultSprite": "telescope"
+        },
+        {
+          "id": "s26",
+          "anchor": {
+            "x": 0.4075,
+            "y": 0.653333
+          },
+          "maxWidth": 0.07,
+          "maxHeight": 0.128889,
+          "defaultSprite": "mortar"
+        },
+        {
+          "id": "s27",
+          "anchor": {
+            "x": 0.5,
+            "y": 0.653333
+          },
+          "maxWidth": 0.07,
+          "maxHeight": 0.128889,
+          "defaultSprite": "chest-closed"
+        },
+        {
+          "id": "s28",
+          "anchor": {
+            "x": 0.5925,
+            "y": 0.653333
+          },
+          "maxWidth": 0.07,
+          "maxHeight": 0.128889,
+          "defaultSprite": "potion-purple"
+        },
+        {
+          "id": "s29",
+          "anchor": {
+            "x": 0.67375,
+            "y": 0.653333
+          },
+          "maxWidth": 0.07,
+          "maxHeight": 0.128889,
+          "defaultSprite": "skull"
+        }
+      ]
+    },
+    {
+      "id": "cabinet-of-curiosities",
+      "title": "Cabinet of Curiosities",
+      "background": "rooms/cabinet-of-curiosities.webp",
+      "slots": [
+        {
+          "id": "s01",
+          "anchor": {
+            "x": 0.145,
+            "y": 0.306667
+          },
+          "maxWidth": 0.06875,
+          "maxHeight": 0.097778,
+          "defaultSprite": "raven"
+        },
+        {
+          "id": "s02",
+          "anchor": {
+            "x": 0.2175,
+            "y": 0.306667
+          },
+          "maxWidth": 0.06875,
+          "maxHeight": 0.097778,
+          "defaultSprite": "skull"
+        },
+        {
+          "id": "s03",
+          "anchor": {
+            "x": 0.145,
+            "y": 0.393333
+          },
+          "maxWidth": 0.06875,
+          "maxHeight": 0.071111,
+          "defaultSprite": "pocket-watch"
+        },
+        {
+          "id": "s04",
+          "anchor": {
+            "x": 0.2175,
+            "y": 0.393333
+          },
+          "maxWidth": 0.06875,
+          "maxHeight": 0.071111,
+          "defaultSprite": "brass-key"
+        },
+        {
+          "id": "s05",
+          "anchor": {
+            "x": 0.145,
+            "y": 0.482222
+          },
+          "maxWidth": 0.06875,
+          "maxHeight": 0.073333,
+          "defaultSprite": "compass"
+        },
+        {
+          "id": "s06",
+          "anchor": {
+            "x": 0.2175,
+            "y": 0.482222
+          },
+          "maxWidth": 0.06875,
+          "maxHeight": 0.073333,
+          "defaultSprite": "padlock"
+        },
+        {
+          "id": "s07",
+          "anchor": {
+            "x": 0.145,
+            "y": 0.582222
+          },
+          "maxWidth": 0.06875,
+          "maxHeight": 0.082222,
+          "defaultSprite": "red-book"
+        },
+        {
+          "id": "s08",
+          "anchor": {
+            "x": 0.2175,
+            "y": 0.582222
+          },
+          "maxWidth": 0.06875,
+          "maxHeight": 0.082222,
+          "defaultSprite": null
+        },
+        {
+          "id": "s09",
+          "anchor": {
+            "x": 0.145,
+            "y": 0.677778
+          },
+          "maxWidth": 0.06875,
+          "maxHeight": 0.08,
+          "defaultSprite": "scroll"
+        },
+        {
+          "id": "s10",
+          "anchor": {
+            "x": 0.2175,
+            "y": 0.677778
+          },
+          "maxWidth": 0.06875,
+          "maxHeight": 0.08,
+          "defaultSprite": "envelope"
+        },
+        {
+          "id": "s11",
+          "anchor": {
+            "x": 0.45625,
+            "y": 0.293333
+          },
+          "maxWidth": 0.0775,
+          "maxHeight": 0.115556,
+          "defaultSprite": "gargoyle"
+        },
+        {
+          "id": "s12",
+          "anchor": {
+            "x": 0.54375,
+            "y": 0.293333
+          },
+          "maxWidth": 0.0775,
+          "maxHeight": 0.115556,
+          "defaultSprite": "globe"
+        },
+        {
+          "id": "s13",
+          "anchor": {
+            "x": 0.45625,
+            "y": 0.397778
+          },
+          "maxWidth": 0.0775,
+          "maxHeight": 0.084444,
+          "defaultSprite": "knight-wooden"
+        },
+        {
+          "id": "s14",
+          "anchor": {
+            "x": 0.54375,
+            "y": 0.397778
+          },
+          "maxWidth": 0.0775,
+          "maxHeight": 0.084444,
+          "defaultSprite": "knight-ivory"
+        },
+        {
+          "id": "s15",
+          "anchor": {
+            "x": 0.45625,
+            "y": 0.504444
+          },
+          "maxWidth": 0.0775,
+          "maxHeight": 0.086667,
+          "defaultSprite": "candle-lit"
+        },
+        {
+          "id": "s16",
+          "anchor": {
+            "x": 0.54375,
+            "y": 0.504444
+          },
+          "maxWidth": 0.0775,
+          "maxHeight": 0.086667,
+          "defaultSprite": "hourglass"
+        },
+        {
+          "id": "s17",
+          "anchor": {
+            "x": 0.33375,
+            "y": 0.562222
+          },
+          "maxWidth": 0.07,
+          "maxHeight": 0.1,
+          "defaultSprite": "crystal-ball"
+        },
+        {
+          "id": "s18",
+          "anchor": {
+            "x": 0.66625,
+            "y": 0.562222
+          },
+          "maxWidth": 0.07,
+          "maxHeight": 0.1,
+          "defaultSprite": "teal-book"
+        },
+        {
+          "id": "s19",
+          "anchor": {
+            "x": 0.4125,
+            "y": 0.7
+          },
+          "maxWidth": 0.0775,
+          "maxHeight": 0.095556,
+          "defaultSprite": "chest-closed"
+        },
+        {
+          "id": "s20",
+          "anchor": {
+            "x": 0.5,
+            "y": 0.7
+          },
+          "maxWidth": 0.0775,
+          "maxHeight": 0.095556,
+          "defaultSprite": "telescope"
+        },
+        {
+          "id": "s21",
+          "anchor": {
+            "x": 0.5875,
+            "y": 0.7
+          },
+          "maxWidth": 0.0775,
+          "maxHeight": 0.095556,
+          "defaultSprite": "gramophone"
+        },
+        {
+          "id": "s22",
+          "anchor": {
+            "x": 0.85875,
+            "y": 0.311111
+          },
+          "maxWidth": 0.07625,
+          "maxHeight": 0.097778,
+          "defaultSprite": "birdcage"
+        },
+        {
+          "id": "s23",
+          "anchor": {
+            "x": 0.7775,
+            "y": 0.442222
+          },
+          "maxWidth": 0.08,
+          "maxHeight": 0.102222,
+          "defaultSprite": "scales"
+        },
+        {
+          "id": "s24",
+          "anchor": {
+            "x": 0.875,
+            "y": 0.442222
+          },
+          "maxWidth": 0.08,
+          "maxHeight": 0.102222,
+          "defaultSprite": "mirror"
+        },
+        {
+          "id": "s25",
+          "anchor": {
+            "x": 0.7775,
+            "y": 0.546667
+          },
+          "maxWidth": 0.07,
+          "maxHeight": 0.082222,
+          "defaultSprite": "top-hat"
+        },
+        {
+          "id": "s26",
+          "anchor": {
+            "x": 0.875,
+            "y": 0.546667
+          },
+          "maxWidth": 0.07,
+          "maxHeight": 0.082222,
+          "defaultSprite": null
+        },
+        {
+          "id": "s27",
+          "anchor": {
+            "x": 0.7775,
+            "y": 0.68
+          },
+          "maxWidth": 0.08,
+          "maxHeight": 0.088889,
+          "defaultSprite": "cat-black"
+        },
+        {
+          "id": "s28",
+          "anchor": {
+            "x": 0.875,
+            "y": 0.68
+          },
+          "maxWidth": 0.08,
+          "maxHeight": 0.088889,
+          "defaultSprite": "moon-portrait"
+        }
+      ]
+    },
+    {
+      "id": "cursed-dining-room",
+      "title": "The Cursed Dining Room",
+      "background": "rooms/cursed-dining-room.webp",
+      "slots": [
+        {
+          "id": "s01",
+          "anchor": {
+            "x": 0.09875,
+            "y": 0.351111
+          },
+          "maxWidth": 0.07,
+          "maxHeight": 0.108889,
+          "defaultSprite": "teacup"
+        },
+        {
+          "id": "s02",
+          "anchor": {
+            "x": 0.1775,
+            "y": 0.351111
+          },
+          "maxWidth": 0.07,
+          "maxHeight": 0.108889,
+          "defaultSprite": "teapot"
+        },
+        {
+          "id": "s03",
+          "anchor": {
+            "x": 0.25625,
+            "y": 0.351111
+          },
+          "maxWidth": 0.07,
+          "maxHeight": 0.108889,
+          "defaultSprite": "rose-red"
+        },
+        {
+          "id": "s04",
+          "anchor": {
+            "x": 0.09875,
+            "y": 0.466667
+          },
+          "maxWidth": 0.07,
+          "maxHeight": 0.095556,
+          "defaultSprite": "pear"
+        },
+        {
+          "id": "s05",
+          "anchor": {
+            "x": 0.1775,
+            "y": 0.466667
+          },
+          "maxWidth": 0.07,
+          "maxHeight": 0.095556,
+          "defaultSprite": "apple"
+        },
+        {
+          "id": "s06",
+          "anchor": {
+            "x": 0.25625,
+            "y": 0.466667
+          },
+          "maxWidth": 0.07,
+          "maxHeight": 0.095556,
+          "defaultSprite": null
+        },
+        {
+          "id": "s07",
+          "anchor": {
+            "x": 0.09625,
+            "y": 0.613333
+          },
+          "maxWidth": 0.07875,
+          "maxHeight": 0.104444,
+          "defaultSprite": "mantel-clock"
+        },
+        {
+          "id": "s08",
+          "anchor": {
+            "x": 0.18,
+            "y": 0.613333
+          },
+          "maxWidth": 0.07875,
+          "maxHeight": 0.104444,
+          "defaultSprite": "candle-lit"
+        },
+        {
+          "id": "s09",
+          "anchor": {
+            "x": 0.26375,
+            "y": 0.613333
+          },
+          "maxWidth": 0.07875,
+          "maxHeight": 0.104444,
+          "defaultSprite": "cake"
+        },
+        {
+          "id": "s10",
+          "anchor": {
+            "x": 0.7775,
+            "y": 0.34
+          },
+          "maxWidth": 0.08375,
+          "maxHeight": 0.108889,
+          "defaultSprite": "candle-unlit"
+        },
+        {
+          "id": "s11",
+          "anchor": {
+            "x": 0.875,
+            "y": 0.34
+          },
+          "maxWidth": 0.08375,
+          "maxHeight": 0.108889,
+          "defaultSprite": "teacup"
+        },
+        {
+          "id": "s12",
+          "anchor": {
+            "x": 0.7775,
+            "y": 0.451111
+          },
+          "maxWidth": 0.08375,
+          "maxHeight": 0.093333,
+          "defaultSprite": "pocket-watch"
+        },
+        {
+          "id": "s13",
+          "anchor": {
+            "x": 0.875,
+            "y": 0.451111
+          },
+          "maxWidth": 0.08375,
+          "maxHeight": 0.093333,
+          "defaultSprite": "teapot"
+        },
+        {
+          "id": "s14",
+          "anchor": {
+            "x": 0.7775,
+            "y": 0.557778
+          },
+          "maxWidth": 0.08375,
+          "maxHeight": 0.088889,
+          "defaultSprite": "skull"
+        },
+        {
+          "id": "s15",
+          "anchor": {
+            "x": 0.875,
+            "y": 0.557778
+          },
+          "maxWidth": 0.08375,
+          "maxHeight": 0.088889,
+          "defaultSprite": "pumpkin"
+        },
+        {
+          "id": "s16",
+          "anchor": {
+            "x": 0.7775,
+            "y": 0.631111
+          },
+          "maxWidth": 0.08375,
+          "maxHeight": 0.06,
+          "defaultSprite": "envelope"
+        },
+        {
+          "id": "s17",
+          "anchor": {
+            "x": 0.875,
+            "y": 0.631111
+          },
+          "maxWidth": 0.08375,
+          "maxHeight": 0.06,
+          "defaultSprite": null
+        },
+        {
+          "id": "s18",
+          "anchor": {
+            "x": 0.3025,
+            "y": 0.757778
+          },
+          "maxWidth": 0.08,
+          "maxHeight": 0.14,
+          "defaultSprite": "rose-cream"
+        },
+        {
+          "id": "s19",
+          "anchor": {
+            "x": 0.4,
+            "y": 0.757778
+          },
+          "maxWidth": 0.08,
+          "maxHeight": 0.14,
+          "defaultSprite": "cake"
+        },
+        {
+          "id": "s20",
+          "anchor": {
+            "x": 0.5,
+            "y": 0.757778
+          },
+          "maxWidth": 0.08,
+          "maxHeight": 0.14,
+          "defaultSprite": "candle-lit"
+        },
+        {
+          "id": "s21",
+          "anchor": {
+            "x": 0.5975,
+            "y": 0.757778
+          },
+          "maxWidth": 0.08,
+          "maxHeight": 0.14,
+          "defaultSprite": "pear"
+        },
+        {
+          "id": "s22",
+          "anchor": {
+            "x": 0.6875,
+            "y": 0.757778
+          },
+          "maxWidth": 0.08,
+          "maxHeight": 0.14,
+          "defaultSprite": "teacup"
+        }
+      ]
+    },
+    {
+      "id": "forgotten-bedroom",
+      "title": "The Forgotten Bedroom",
+      "background": "rooms/forgotten-bedroom.webp",
+      "slots": [
+        {
+          "id": "s01",
+          "anchor": {
+            "x": 0.1175,
+            "y": 0.173333
+          },
+          "maxWidth": 0.0725,
+          "maxHeight": 0.093333,
+          "defaultSprite": "red-book"
+        },
+        {
+          "id": "s02",
+          "anchor": {
+            "x": 0.2,
+            "y": 0.173333
+          },
+          "maxWidth": 0.0725,
+          "maxHeight": 0.093333,
+          "defaultSprite": "pocket-watch"
+        },
+        {
+          "id": "s03",
+          "anchor": {
+            "x": 0.2825,
+            "y": 0.173333
+          },
+          "maxWidth": 0.0725,
+          "maxHeight": 0.093333,
+          "defaultSprite": "moon-portrait"
+        },
+        {
+          "id": "s04",
+          "anchor": {
+            "x": 0.3625,
+            "y": 0.173333
+          },
+          "maxWidth": 0.0725,
+          "maxHeight": 0.093333,
+          "defaultSprite": null
+        },
+        {
+          "id": "s05",
+          "anchor": {
+            "x": 0.1425,
+            "y": 0.286667
+          },
+          "maxWidth": 0.06875,
+          "maxHeight": 0.095556,
+          "defaultSprite": "teal-book"
+        },
+        {
+          "id": "s06",
+          "anchor": {
+            "x": 0.22375,
+            "y": 0.286667
+          },
+          "maxWidth": 0.06875,
+          "maxHeight": 0.095556,
+          "defaultSprite": "mirror"
+        },
+        {
+          "id": "s07",
+          "anchor": {
+            "x": 0.2975,
+            "y": 0.286667
+          },
+          "maxWidth": 0.06875,
+          "maxHeight": 0.095556,
+          "defaultSprite": "candle-unlit"
+        },
+        {
+          "id": "s08",
+          "anchor": {
+            "x": 0.18,
+            "y": 0.375556
+          },
+          "maxWidth": 0.0675,
+          "maxHeight": 0.071111,
+          "defaultSprite": "envelope"
+        },
+        {
+          "id": "s09",
+          "anchor": {
+            "x": 0.2525,
+            "y": 0.375556
+          },
+          "maxWidth": 0.0675,
+          "maxHeight": 0.071111,
+          "defaultSprite": "padlock"
+        },
+        {
+          "id": "s10",
+          "anchor": {
+            "x": 0.16875,
+            "y": 0.735556
+          },
+          "maxWidth": 0.09875,
+          "maxHeight": 0.095556,
+          "defaultSprite": "cushion"
+        },
+        {
+          "id": "s11",
+          "anchor": {
+            "x": 0.2675,
+            "y": 0.735556
+          },
+          "maxWidth": 0.09875,
+          "maxHeight": 0.095556,
+          "defaultSprite": "cat-ivory"
+        },
+        {
+          "id": "s12",
+          "anchor": {
+            "x": 0.375,
+            "y": 0.706667
+          },
+          "maxWidth": 0.065,
+          "maxHeight": 0.117778,
+          "defaultSprite": "lantern"
+        },
+        {
+          "id": "s13",
+          "anchor": {
+            "x": 0.45625,
+            "y": 0.662222
+          },
+          "maxWidth": 0.0625,
+          "maxHeight": 0.137778,
+          "defaultSprite": "telephone"
+        },
+        {
+          "id": "s14",
+          "anchor": {
+            "x": 0.53125,
+            "y": 0.662222
+          },
+          "maxWidth": 0.0625,
+          "maxHeight": 0.137778,
+          "defaultSprite": "rose-red"
+        },
+        {
+          "id": "s15",
+          "anchor": {
+            "x": 0.60625,
+            "y": 0.662222
+          },
+          "maxWidth": 0.0625,
+          "maxHeight": 0.137778,
+          "defaultSprite": "quill-inkpot"
+        },
+        {
+          "id": "s16",
+          "anchor": {
+            "x": 0.67125,
+            "y": 0.662222
+          },
+          "maxWidth": 0.0625,
+          "maxHeight": 0.137778,
+          "defaultSprite": null
+        },
+        {
+          "id": "s17",
+          "anchor": {
+            "x": 0.75125,
+            "y": 0.34
+          },
+          "maxWidth": 0.08375,
+          "maxHeight": 0.102222,
+          "defaultSprite": "top-hat"
+        },
+        {
+          "id": "s18",
+          "anchor": {
+            "x": 0.88125,
+            "y": 0.34
+          },
+          "maxWidth": 0.08375,
+          "maxHeight": 0.102222,
+          "defaultSprite": "mantel-clock"
+        },
+        {
+          "id": "s19",
+          "anchor": {
+            "x": 0.75125,
+            "y": 0.46
+          },
+          "maxWidth": 0.0825,
+          "maxHeight": 0.1,
+          "defaultSprite": "knight-wooden"
+        },
+        {
+          "id": "s20",
+          "anchor": {
+            "x": 0.88125,
+            "y": 0.46
+          },
+          "maxWidth": 0.0825,
+          "maxHeight": 0.1,
+          "defaultSprite": "demon-portrait"
+        },
+        {
+          "id": "s21",
+          "anchor": {
+            "x": 0.75125,
+            "y": 0.571111
+          },
+          "maxWidth": 0.0825,
+          "maxHeight": 0.093333,
+          "defaultSprite": "teapot"
+        },
+        {
+          "id": "s22",
+          "anchor": {
+            "x": 0.88125,
+            "y": 0.571111
+          },
+          "maxWidth": 0.0825,
+          "maxHeight": 0.093333,
+          "defaultSprite": "potion-purple"
+        },
+        {
+          "id": "s23",
+          "anchor": {
+            "x": 0.75125,
+            "y": 0.691111
+          },
+          "maxWidth": 0.0825,
+          "maxHeight": 0.1,
+          "defaultSprite": "chest-closed"
+        },
+        {
+          "id": "s24",
+          "anchor": {
+            "x": 0.88125,
+            "y": 0.691111
+          },
+          "maxWidth": 0.0825,
+          "maxHeight": 0.1,
+          "defaultSprite": "scroll"
+        }
+      ]
+    },
+    {
+      "id": "witch-attic",
+      "title": "The Witch’s Attic",
+      "background": "rooms/witch-attic.webp",
+      "slots": [
+        {
+          "id": "s01",
+          "anchor": {
+            "x": 0.225,
+            "y": 0.208889
+          },
+          "maxWidth": 0.0525,
+          "maxHeight": 0.086667,
+          "defaultSprite": "potion-purple"
+        },
+        {
+          "id": "s02",
+          "anchor": {
+            "x": 0.28125,
+            "y": 0.208889
+          },
+          "maxWidth": 0.0525,
+          "maxHeight": 0.086667,
+          "defaultSprite": "potion-green"
+        },
+        {
+          "id": "s03",
+          "anchor": {
+            "x": 0.1375,
+            "y": 0.295556
+          },
+          "maxWidth": 0.06625,
+          "maxHeight": 0.071111,
+          "defaultSprite": "red-book"
+        },
+        {
+          "id": "s04",
+          "anchor": {
+            "x": 0.21125,
+            "y": 0.295556
+          },
+          "maxWidth": 0.06625,
+          "maxHeight": 0.071111,
+          "defaultSprite": "skull"
+        },
+        {
+          "id": "s05",
+          "anchor": {
+            "x": 0.285,
+            "y": 0.295556
+          },
+          "maxWidth": 0.06625,
+          "maxHeight": 0.071111,
+          "defaultSprite": "hourglass"
+        },
+        {
+          "id": "s06",
+          "anchor": {
+            "x": 0.1075,
+            "y": 0.404444
+          },
+          "maxWidth": 0.0725,
+          "maxHeight": 0.093333,
+          "defaultSprite": "candle-lit"
+        },
+        {
+          "id": "s07",
+          "anchor": {
+            "x": 0.1875,
+            "y": 0.404444
+          },
+          "maxWidth": 0.0725,
+          "maxHeight": 0.093333,
+          "defaultSprite": "raven"
+        },
+        {
+          "id": "s08",
+          "anchor": {
+            "x": 0.27125,
+            "y": 0.404444
+          },
+          "maxWidth": 0.0725,
+          "maxHeight": 0.093333,
+          "defaultSprite": "mortar"
+        },
+        {
+          "id": "s09",
+          "anchor": {
+            "x": 0.7,
+            "y": 0.208889
+          },
+          "maxWidth": 0.0525,
+          "maxHeight": 0.086667,
+          "defaultSprite": "lantern"
+        },
+        {
+          "id": "s10",
+          "anchor": {
+            "x": 0.75625,
+            "y": 0.208889
+          },
+          "maxWidth": 0.0525,
+          "maxHeight": 0.086667,
+          "defaultSprite": "candle-unlit"
+        },
+        {
+          "id": "s11",
+          "anchor": {
+            "x": 0.70625,
+            "y": 0.295556
+          },
+          "maxWidth": 0.0675,
+          "maxHeight": 0.071111,
+          "defaultSprite": "compass"
+        },
+        {
+          "id": "s12",
+          "anchor": {
+            "x": 0.78125,
+            "y": 0.295556
+          },
+          "maxWidth": 0.0675,
+          "maxHeight": 0.071111,
+          "defaultSprite": "pocket-watch"
+        },
+        {
+          "id": "s13",
+          "anchor": {
+            "x": 0.85625,
+            "y": 0.295556
+          },
+          "maxWidth": 0.0675,
+          "maxHeight": 0.071111,
+          "defaultSprite": "padlock"
+        },
+        {
+          "id": "s14",
+          "anchor": {
+            "x": 0.70625,
+            "y": 0.404444
+          },
+          "maxWidth": 0.07375,
+          "maxHeight": 0.093333,
+          "defaultSprite": "teal-book"
+        },
+        {
+          "id": "s15",
+          "anchor": {
+            "x": 0.7825,
+            "y": 0.404444
+          },
+          "maxWidth": 0.07375,
+          "maxHeight": 0.093333,
+          "defaultSprite": "gargoyle"
+        },
+        {
+          "id": "s16",
+          "anchor": {
+            "x": 0.88,
+            "y": 0.404444
+          },
+          "maxWidth": 0.07375,
+          "maxHeight": 0.093333,
+          "defaultSprite": null
+        },
+        {
+          "id": "s17",
+          "anchor": {
+            "x": 0.3925,
+            "y": 0.526667
+          },
+          "maxWidth": 0.07625,
+          "maxHeight": 0.095556,
+          "defaultSprite": "crystal-ball"
+        },
+        {
+          "id": "s18",
+          "anchor": {
+            "x": 0.48375,
+            "y": 0.526667
+          },
+          "maxWidth": 0.07625,
+          "maxHeight": 0.095556,
+          "defaultSprite": "skull"
+        },
+        {
+          "id": "s19",
+          "anchor": {
+            "x": 0.575,
+            "y": 0.526667
+          },
+          "maxWidth": 0.07625,
+          "maxHeight": 0.095556,
+          "defaultSprite": "pumpkin"
+        },
+        {
+          "id": "s20",
+          "anchor": {
+            "x": 0.6625,
+            "y": 0.526667
+          },
+          "maxWidth": 0.07625,
+          "maxHeight": 0.095556,
+          "defaultSprite": "scroll"
+        },
+        {
+          "id": "s21",
+          "anchor": {
+            "x": 0.1025,
+            "y": 0.693333
+          },
+          "maxWidth": 0.075,
+          "maxHeight": 0.137778,
+          "defaultSprite": "umbrella"
+        },
+        {
+          "id": "s22",
+          "anchor": {
+            "x": 0.18125,
+            "y": 0.693333
+          },
+          "maxWidth": 0.075,
+          "maxHeight": 0.137778,
+          "defaultSprite": "violin"
+        },
+        {
+          "id": "s23",
+          "anchor": {
+            "x": 0.315,
+            "y": 0.693333
+          },
+          "maxWidth": 0.075,
+          "maxHeight": 0.137778,
+          "defaultSprite": "chest-closed"
+        },
+        {
+          "id": "s24",
+          "anchor": {
+            "x": 0.40875,
+            "y": 0.693333
+          },
+          "maxWidth": 0.075,
+          "maxHeight": 0.137778,
+          "defaultSprite": "cat-black"
+        },
+        {
+          "id": "s25",
+          "anchor": {
+            "x": 0.5025,
+            "y": 0.693333
+          },
+          "maxWidth": 0.075,
+          "maxHeight": 0.137778,
+          "defaultSprite": "scales"
+        },
+        {
+          "id": "s26",
+          "anchor": {
+            "x": 0.59625,
+            "y": 0.693333
+          },
+          "maxWidth": 0.075,
+          "maxHeight": 0.137778,
+          "defaultSprite": "telescope"
+        },
+        {
+          "id": "s27",
+          "anchor": {
+            "x": 0.69,
+            "y": 0.693333
+          },
+          "maxWidth": 0.075,
+          "maxHeight": 0.137778,
+          "defaultSprite": "top-hat"
+        },
+        {
+          "id": "s28",
+          "anchor": {
+            "x": 0.785,
+            "y": 0.615556
+          },
+          "maxWidth": 0.075,
+          "maxHeight": 0.077778,
+          "defaultSprite": "knight-ivory"
+        },
+        {
+          "id": "s29",
+          "anchor": {
+            "x": 0.8775,
+            "y": 0.615556
+          },
+          "maxWidth": 0.075,
+          "maxHeight": 0.077778,
+          "defaultSprite": "birdcage"
+        },
+        {
+          "id": "s30",
+          "anchor": {
+            "x": 0.785,
+            "y": 0.72
+          },
+          "maxWidth": 0.075,
+          "maxHeight": 0.086667,
+          "defaultSprite": "gramophone"
+        },
+        {
+          "id": "s31",
+          "anchor": {
+            "x": 0.8775,
+            "y": 0.72
+          },
+          "maxWidth": 0.075,
+          "maxHeight": 0.086667,
+          "defaultSprite": "brass-key"
+        },
+        {
+          "id": "s32",
+          "anchor": {
+            "x": 0.785,
+            "y": 0.844444
+          },
+          "maxWidth": 0.075,
+          "maxHeight": 0.1,
+          "defaultSprite": "rose-red"
+        },
+        {
+          "id": "s33",
+          "anchor": {
+            "x": 0.8775,
+            "y": 0.844444
+          },
+          "maxWidth": 0.075,
+          "maxHeight": 0.1,
+          "defaultSprite": null
+        }
+      ]
+    }
+  ]
+}
