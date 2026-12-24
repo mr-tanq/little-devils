@@ -1,6 +1,6 @@
 # Mini-games
 
-Three of five are here: **The Devil Among Us**, **[The Devil's Alibi](#the-devils-alibi)** and **[The Haunted Room](#the-haunted-room)**. Each is an act of the show, between two others, and can be tried from the lobby (**Mini-games**). They need 3 players and are written for 5 or 6. The quiz questions, powers and their scoring are untouched.
+Four of five are here: **The Devil Among Us**, **[The Devil's Alibi](#the-devils-alibi)**, **[The Haunted Room](#the-haunted-room)** and **[Drawing From Hell](#drawing-from-hell)**. Each is an act of the show, between two others, and can be tried from the lobby (**Mini-games**). They need 3 players and are written for 5 or 6. The quiz questions, powers and their scoring are untouched.
 
 ## In the show
 - `SPOTS` in `server/room.ts` holds the places: Quick has one, after its third act, Classic two and Full three. Each mini-game makes a show about three and a half minutes longer.
@@ -196,3 +196,54 @@ Nothing here has been checked on real hardware.
 3. Turn the phone while searching. The marks stay on their things.
 4. Lock the phone's screen during the search and open it again.
 5. Play Easy and Hard. Is Normal the right start for this group?
+
+# Drawing From Hell
+Everybody draws the same ridiculous thing with a finger. The drawings hang in a gallery without names, and the room votes for the funniest.
+
+| Step | Time | What happens |
+|---|---|---|
+| Title, tutorial, ready | 5 s, about 30 s, everybody | The lesson uses three invented drawings |
+| Subject | about 6 s | The same for everybody |
+| Draw | 45 s | The TV shows how many are finished and no drawing. Closes early once everybody has sent theirs |
+| Gallery | 30 s | Each drawing alone and large, then all together. The host can open the vote sooner |
+| Vote | 15 s | One vote, not for your own, no changes. Closes early |
+| Reveal | about 10 s | Votes, artists, the winner, points |
+
+**Points: a proposal, not decided.** The brief left them open. They are the points of The Devil's Alibi, so the room has one rule to remember: 2 for each vote, 2 more for the most votes, 10 at most. Everybody who shares the first place gets the extra 2. The limit of 10 keeps a big room from paying more than a small one. The numbers are in `DRAWING` at the top of `server/mini/drawing.ts`.
+
+| It happens | The game does |
+|---|---|
+| Drawn but not sent when the time runs out | What is on the paper counts, with the line that is still under the finger |
+| An empty paper, or only the eraser | No drawing, and they still vote |
+| A reload or a lost connection | The paper is there again: from the phone, or else from the server |
+| Nobody draws, one drawing, no votes, somebody leaves | As in The Devil's Alibi |
+
+**The drawing engine.** `shared/drawing.ts` and `client/src/mini/canvas.tsx` know nothing about the game, so another one can use them.
+- A drawing is a list of lines on a sheet of 1000 by 800 units, never pixels. It is sharp on every screen, and turning the phone moves nothing.
+- It travels as text: a letter for ink and brush, the first point, and small steps. Points that change nothing are left out. A usual drawing is 1 to 5 KB, and 12 KB is the limit.
+- No finger movement is sent. The phone sends the whole paper about a second after a line ends, so the server has it if the phone dies.
+- The server reads every drawing before it keeps it: letters, inks, brushes, limits, and every point on the paper. Screens draw lines from it, so there is nothing in it to run.
+- Drawings live in memory with the room and go nowhere else.
+
+**Secrets.** As in The Devil's Alibi: shuffled letters, no artist before the reveal, and who voted for what is never shown. A phone gets the others' drawings when the vote opens.
+
+**Subjects.** 60, ten in each of six themes, in `content/mini/prompts.ts`. The rehearsal has three of its own, and its pretend players really draw (`content/mini/doodles.ts`).
+
+**Art.** The cursed atelier of art pack v1. The frames are made in CSS. **Voice.** 31 new lines (`drw-*`), recorded with the same host. Nothing is outstanding.
+
+**Shared with The Devil's Alibi.** Both follow the same rules after the making, so these moved to `server/mini/contest.ts` and `client/src/mini/contest.tsx`. The Alibi plays exactly as before.
+
+| Test | Covers |
+|---|---|
+| `npx vitest run tests/unit/drawing.test.ts` | The engine, what the server refuses, every rule above, what each screen receives, the evening's points, the rehearsal |
+| `npx tsx tests/e2e/drawing.ts 6` | A whole round with a TV browser and 3 to 10 phones that really draw |
+| `npx tsx tests/e2e/drawing-endings.ts` | Ties, no votes, one drawing, none, longest names, and the rehearsal |
+
+### To try by hand
+Nothing here has been checked on real hardware.
+
+1. Samsung phones: draw fast, with a thumb, and with the side of the hand on the glass. Does the line keep up? Does the page stay still?
+2. Swipe from the edge of the screen while drawing. Android's back gesture is the one thing a page cannot stop.
+3. Turn the phone while drawing.
+4. Keep the finger on the glass when the time runs out.
+5. TV: are the drawings large enough together, from the sofa?

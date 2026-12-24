@@ -9,7 +9,7 @@ import sharp from 'sharp';
 import { Server, type Socket } from 'socket.io';
 import { z } from 'zod';
 import { BANK } from '../content/index.js';
-import type { Ack } from '../shared/types.js';
+import type { Ack } from '../shared/types.js'; import { ART } from '../shared/drawing.js';
 import { seeded } from './deck.js';
 import { addBots, DEMO, demoDeck } from './demo.js';
 import { realClock, Room } from './room.js'; import { findRoster, type Roster } from './roster.js';
@@ -60,7 +60,7 @@ export async function startServer(o: Options = {}) {
   if (o.dev) { const { createServer: vite } = await import('vite'); app.use((await vite({ root, server: { middlewareMode: true, hmr: { server: http } }, appType: 'spa' })).middlewares); }
   else { const dist = resolve(root, 'dist/client'); app.use(express.static(dist, { index: false, maxAge: '1h' })); app.get(/^\/(?!api|img|socket\.io).*/, (_q, r) => { r.set('Cache-Control', 'no-cache').sendFile(resolve(dist, 'index.html')); }); }
 
-  const io = new Server(http, { maxHttpBufferSize: 8192, allowRequest: (q, cb) => cb(null, sameOrigin(q.headers)), pingInterval: 5000, pingTimeout: 6000 });
+  const io = new Server(http, { /* a drawing is the longest thing a phone sends */ maxHttpBufferSize: 16384, allowRequest: (q, cb) => cb(null, sameOrigin(q.headers)), pingInterval: 5000, pingTimeout: 6000 });
   interface Seat { room: Room; role: 'tv' | 'player' | 'host'; pid?: string; host: boolean }
   const seats = new Map<Socket, Seat>(); const queued = new Set<Room>();
   const push = (room: Room) => { if (queued.has(room)) return; queued.add(room); setImmediate(() => { queued.delete(room); for (const [s, seat] of seats) if (seat.room === room) { if (seat.pid && (!room.players.has(seat.pid) || room.hasQuit(seat.pid))) { seats.delete(s); s.emit('gone', 'You have left this room.'); } else s.emit('view', { ...room.view(seat.role, seat.pid), isHost: seat.host || undefined }); } }); };
@@ -68,7 +68,7 @@ export async function startServer(o: Options = {}) {
   const sweep = () => { for (const r of rooms.values()) if (Date.now() - r.lastActivity > (o.ttl ?? TTL)) close(r, 'This room has expired.'); }; const sweeper = setInterval(sweep, Math.min(60e3, o.ttl ?? TTL)); sweeper.unref();
 
   const Avatar = z.object({ creature: z.number().int().min(0).max(9), color: z.number().int().min(0).max(9) }).strict(), Worn = Avatar.extend({ secret: z.string().max(40).optional() }).strict();
-  const Msg = z.object({ code: z.string().max(12), type: z.string().max(16), phaseId: z.string().max(12).optional(), actionId: z.string().min(4).max(40), value: z.union([z.string().max(1600), z.number(), z.boolean(), z.array(z.string().max(20)).max(20)]).optional(), power: z.enum(['ice', 'wobble', 'smoke', 'thief', 'mirror', 'double', 'luck', 'voodoo']).optional(), target: z.string().max(12).optional(), avatar: Worn.optional(), playerId: z.string().max(12).optional(),
+  const Msg = z.object({ code: z.string().max(12), type: z.string().max(16), phaseId: z.string().max(12).optional(), actionId: z.string().min(4).max(40), value: z.union([z.string().max(ART), z.number(), z.boolean(), z.array(z.string().max(20)).max(20)]).optional(), power: z.enum(['ice', 'wobble', 'smoke', 'thief', 'mirror', 'double', 'luck', 'voodoo']).optional(), target: z.string().max(12).optional(), avatar: Worn.optional(), playerId: z.string().max(12).optional(),
     settings: z.object({ length: z.enum(['quick', 'classic', 'full']), difficulty: z.enum(['mixed', 'easy', 'hard']), powers: z.boolean(), pictures: z.boolean(), pace: z.enum(['brisk', 'party']) }).partial().strict().optional() }).strict();
   const Attach = z.object({ code: z.string().max(12), role: z.enum(['tv', 'player', 'host']), token: z.string().max(64).optional() }).strict();
   const Join = z.object({ code: z.string().max(12), name: z.string().max(80), avatar: Avatar }).strict();

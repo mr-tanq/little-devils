@@ -3,9 +3,11 @@ import type { MiniId } from '../../shared/mini.js'; import type { MiniGame, Tabl
 import { Impostor } from './impostor.js'; import { REHEARSAL, WORDS } from '../../content/mini/words.js';
 import { Alibi } from './alibi.js'; import { CHARGES, DRILLS } from '../../content/mini/charges.js';
 import { Haunted } from './haunted.js';
+import { Drawing } from './drawing.js'; import { PRACTICE, PROMPTS } from '../../content/mini/prompts.js';
 /** `used` is what this room has already seen of a game's content tonight. */
 export const GAMES: Record<MiniId, (t: Table, used: Set<string>, rehearsal: boolean) => MiniGame> = {
   impostor: (t, used, r) => new Impostor(t, r ? REHEARSAL : WORDS, used),
+  drawing: (t, used, r) => new Drawing(t, r ? PRACTICE : PROMPTS, used),
   haunted: (t, used) => new Haunted(t, used),
   alibi: (t, used, r) => new Alibi(t, r ? DRILLS : CHARGES, used),
 };
