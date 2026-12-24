@@ -1,0 +1,23 @@
+import { useEffect, useRef, useState } from 'react'; import { createPortal } from 'react-dom'; import type { DrawingView } from '../../../shared/mini'; import type { View } from '../../../shared/types'; import { useLeft } from '../net'; import { Look, type Run } from '../phone'; import { Before } from './before'; import { Art, Easel, type Sheet } from './canvas'; import { Ended } from './contest';
+type P = { v: View; me: NonNullable<View['me']>; run: Run };
+export function DrawingPad({ v, me, run }: P) {
+  const m = v.mini as DrawingView, mine = m.mine, s = m.step;
+  if (['title', 'tutorial', 'ready'].includes(s)) return <Before v={v} me={me} run={run} title="Drawing From Hell" wait="The gallery opens when everybody is ready." />;
+  if (s === 'void') return <Look title={m.silent ? 'Not one drawing' : 'Round cancelled'}>No points this time. Look at the TV.</Look>; if (s === 'reveal') return <Look title="Look at the TV">The critics have spoken.</Look>;
+  if (s === 'over') return <Ended v={v} m={m} me={me} best="The worst artist won!" lone="Only one drawing" thing="drawing" />;
+  if (!mine) return <Look title="Enjoy the show">You were away when this round began. You are in the next one.</Look>;
+  if (s === 'charge') return m.charge ? <><p className="mg-hint">You will draw</p><p className="mg-charge">{m.charge}</p></> : null;
+  if (s === 'write') return mine.text ? <div className="mg-sent"><h2>Masterpiece delivered</h2><Art art={mine.text} label="Your drawing" /><p>Waiting for the other artists.</p></div> : <Draw key={v.phaseId} v={v} run={run} subject={m.charge!} start={mine.sketch ?? ''} />;
+  if (s === 'gallery') return <Look title="Look at the TV">{mine.text ? 'Keep a straight face when yours comes up.' : 'The gallery is open. None of them is yours.'}</Look>;
+  return mine.vote ? <div className="mg-sent"><h2>Vote delivered</h2><Art art={m.cards!.find(c => c.id === mine.vote)!.text} label={`Drawing ${mine.vote.toUpperCase()}`} /></div> : <Choose m={m} run={run} />;
+}
+/** The whole screen is the studio. The drawing is kept on this phone after every line and on the server soon after, so neither a reload nor the clock takes it away. */
+function Draw({ v, run, subject, start }: { v: View; run: Run; subject: string; start: string }) {
+  const key = `sketch-${v.code}-${v.phaseId}`, [first] = useState(() => { try { return sessionStorage.getItem(key) ?? start; } catch { return start; } }), [empty, setEmpty] = useState(!first), [busy, setBusy] = useState(false), { s } = useLeft(v), sheet = useRef<Sheet | null>(null), last = useRef(false), timer = useRef<ReturnType<typeof setTimeout>>(); useEffect(() => () => clearTimeout(timer.current), []);
+  const keep = () => void run('sketch', { value: sheet.current?.read() ?? '' }); const changed = (none: boolean) => { setEmpty(none); try { sessionStorage.setItem(key, sheet.current?.read() ?? ''); } catch { /* private mode */ } clearTimeout(timer.current); timer.current = setTimeout(keep, 900); };
+  /* in the last second what is on the paper goes in, with the line that is still under the finger */ useEffect(() => { if (v.paused) return; if (s > 1) last.current = false; else if (!last.current && v.deadline) { last.current = true; clearTimeout(timer.current); keep(); } }, [s, v.paused]);
+  const send = async () => { clearTimeout(timer.current); setBusy(true); await run('draw', { value: sheet.current?.read() ?? '' }); setBusy(false); };
+  return createPortal(<div className="mg-studio"><div className="mg-bar"><time className={s <= 5 ? 'hot' : ''} aria-label={`${s} seconds left`}>{s}</time><p>{subject}</p></div><Easel start={first} still={busy || !!v.paused} sheet={sheet} changed={changed} /><button className="btn main mg-hand" disabled={busy || empty || !!v.paused} onClick={() => void send()}>Send my masterpiece</button></div>, document.body);
+}
+function Choose({ m, run }: { m: DrawingView; run: Run }) { const [on, set] = useState<string | null>(null), [busy, setBusy] = useState(false);
+  return <><p className="prompt">Which one made you laugh?</p><div className="mg-thumbs">{m.cards!.map(c => { const own = c.id === m.mine!.own; return <button key={c.id} data-card={c.id} disabled={own} aria-pressed={on === c.id} aria-label={`Drawing ${c.id.toUpperCase()}${own ? ', yours' : ''}`} onClick={() => set(c.id)}><Art art={c.text} /><b>{c.id.toUpperCase()}</b>{own && <small>Yours</small>}</button>; })}</div><button className="btn main big mg-cast" disabled={!on || busy} onClick={async () => { setBusy(true); await run('vote', { target: on }); setBusy(false); }}>{on ? `Vote for ${on.toUpperCase()}` : 'Pick your favourite'}</button></>; }

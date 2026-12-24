@@ -1,7 +1,7 @@
-import { useState } from 'react'; import { CLUE, type ImpostorView } from '../../../shared/mini'; import type { View } from '../../../shared/types'; import { Devil } from '../devil'; import { Locked, Look, type Run } from '../phone'; import { AlibiPad } from './alibi-phone'; import { HauntedPad } from './haunted-phone'; import { Before } from './before';
+import { useState } from 'react'; import { CLUE, type ImpostorView } from '../../../shared/mini'; import type { View } from '../../../shared/types'; import { Devil } from '../devil'; import { Locked, Look, type Run } from '../phone'; import { AlibiPad } from './alibi-phone'; import { HauntedPad } from './haunted-phone'; import { DrawingPad } from './drawing-phone'; import { Before } from './before';
 type P = { v: View; me: NonNullable<View['me']>; run: Run };
 export const miniTimed = (v: View) => !!v.deadline && ['role', 'clue', 'talk', 'vote', 'write'].includes(v.mini?.step ?? '');
-export function MiniPad(p: P) { return p.v.mini!.id === 'haunted' ? <HauntedPad {...p} /> : p.v.mini!.id === 'alibi' ? <AlibiPad {...p} /> : <Impostor {...p} />; }
+export function MiniPad(p: P) { return p.v.mini!.id === 'drawing' ? <DrawingPad {...p} /> : p.v.mini!.id === 'haunted' ? <HauntedPad {...p} /> : p.v.mini!.id === 'alibi' ? <AlibiPad {...p} /> : <Impostor {...p} />; }
 
 /** The word is covered until somebody holds it, because the neighbour has eyes too. */
 function Secret({ v }: { v: View }) { const [on, set] = useState(false); const m = (v.mini as ImpostorView).mine!; const show = () => set(true), hide = () => set(false);

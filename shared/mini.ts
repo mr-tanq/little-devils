@@ -1,6 +1,6 @@
 // What a screen may know about a mini-game. Every mini-game adds one member to MiniView; everything else about the room stays in View.
 import type { Layout } from './haunted.js';
-export type MiniId = 'impostor' | 'alibi' | 'haunted';
+export type MiniId = 'impostor' | 'alibi' | 'haunted' | 'drawing';
 interface Base { /** Who plays this round. Somebody who was away when it began watches until the next one. */ who: string[]; /** Rounds of this game finished since the lobby. */ round: number; /** It is an act of the show, and its points count. Otherwise it is practice. */ show?: true }
 export type ImpostorStep = 'title' | 'tutorial' | 'ready' | 'role' | 'clue' | 'talk' | 'vote' | 'reveal' | 'over' | 'void';
 /** Sent once the votes have closed, never before. */
@@ -14,16 +14,19 @@ export interface ImpostorView extends Base {
   /** Only ever on the phone it belongs to. */
   mine?: { role: 'devil' | 'innocent'; /** Never there for the devil. */ word?: string; clue?: string; vote?: string };
 }
-export type AlibiStep = 'title' | 'tutorial' | 'ready' | 'charge' | 'write' | 'parade' | 'gallery' | 'vote' | 'reveal' | 'over' | 'void';
-/** One excuse with its author. Sent once the votes have closed, never before. `by` is empty when the author has left. */
-export interface AlibiEntry { id: string; by: string; name: string; votes: number; points: number }
-export interface AlibiResult { entries: AlibiEntry[]; /** The letters with the most votes, if there were any. */ winners: string[]; /** Nobody voted. */ mute?: true; /** There was only one excuse, so there was nothing to vote for. */ lone?: true }
-export interface AlibiView extends Base {
-  id: 'alibi'; step: AlibiStep; need: number; charge?: string;
-  /** The excuses, shuffled and lettered. Nothing here says whose they are. */ cards?: { id: string; text: string }[];
-  result?: AlibiResult; /** Nobody wrote anything. */ silent?: true;
-  /** Only ever on the phone it belongs to. */ mine?: { text?: string; /** The letter they cannot vote for. */ own?: string; vote?: string };
+/* The games with a gallery share one shape: everybody makes something about the same subject, and the room votes. */
+export type ContestStep = 'title' | 'tutorial' | 'ready' | 'charge' | 'write' | 'parade' | 'gallery' | 'vote' | 'reveal' | 'over' | 'void';
+/** One thing with its author. Sent once the votes have closed, never before. `by` is empty when the author has left. */
+export interface ContestEntry { id: string; by: string; name: string; votes: number; points: number }
+export interface ContestResult { entries: ContestEntry[]; /** The letters with the most votes, if there were any. */ winners: string[]; /** Nobody voted. */ mute?: true; /** There was only one, so there was nothing to vote for. */ lone?: true }
+export interface ContestView extends Base {
+  id: 'alibi' | 'drawing'; step: ContestStep; need: number; /** What it is about. */ charge?: string;
+  /** What people made, shuffled and lettered: an excuse, or a drawing as text (shared/drawing.ts). Nothing here says whose it is. */ cards?: { id: string; text: string }[];
+  result?: ContestResult; /** Nobody handed anything in. */ silent?: true;
+  /** Only ever on the phone it belongs to. */ mine?: { text?: string; /** The letter they cannot vote for. */ own?: string; vote?: string; /** What was on the paper when the phone went away. */ sketch?: string };
 }
+export interface AlibiView extends ContestView { id: 'alibi' }
+export interface DrawingView extends ContestView { id: 'drawing' }
 /** The longest excuse, in letters as people count them. */
 export const EXCUSE = 140;
 /** Cuts a text into what people call letters, so an emoji is one. */
@@ -39,10 +42,11 @@ export interface HauntedView extends Base {
 }
 /** The most a phone may mark. */
 export const PICKS = 20;
-export type MiniView = ImpostorView | AlibiView | HauntedView;
+export type MiniView = ImpostorView | AlibiView | HauntedView | DrawingView;
 export const MINI: Record<MiniId, { name: string; tag: string; how: string }> = {
   impostor: { name: 'The Devil Among Us', tag: 'One of you is lying', how: 'Everybody knows the word. One of you does not.' },
   alibi: { name: 'The Devil’s Alibi', tag: 'The funniest excuse wins', how: 'One absurd charge. Everybody invents an excuse.' },
+  drawing: { name: 'Drawing From Hell', tag: 'May the worst artist win', how: 'Everybody draws the same ridiculous thing. The room votes.' },
   haunted: { name: 'The Haunted Room', tag: 'Remember everything you see', how: 'Look well. The lights go out, and something changes.' },
 };
 /** The longest clue. */

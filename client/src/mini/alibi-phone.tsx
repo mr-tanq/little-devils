@@ -1,12 +1,11 @@
-import { useEffect, useRef, useState } from 'react'; import { EXCUSE, letters, type AlibiView } from '../../../shared/mini'; import type { View } from '../../../shared/types'; import { Devil } from '../devil'; import { useLeft } from '../net'; import { Locked, Look, type Run } from '../phone'; import { Before } from './before';
+import { useEffect, useRef, useState } from 'react'; import { EXCUSE, letters, type AlibiView } from '../../../shared/mini'; import type { View } from '../../../shared/types'; import { useLeft } from '../net'; import { Locked, Look, type Run } from '../phone'; import { Before } from './before'; import { Ended } from './contest';
 type P = { v: View; me: NonNullable<View['me']>; run: Run };
 export function AlibiPad({ v, me, run }: P) {
   const m = v.mini as AlibiView, mine = m.mine, s = m.step;
   if (['title', 'tutorial', 'ready'].includes(s)) return <Before v={v} me={me} run={run} title="The Devil’s Alibi" wait="The court opens when everybody is ready." />;
   if (s === 'void') return <Look title={m.silent ? 'Not one excuse' : 'Round cancelled'}>No points this time. Look at the TV.</Look>;
   if (s === 'reveal') return <Look title="Look at the TV">The jury has spoken.</Look>;
-  if (s === 'over') { const r = m.result!, e = r.entries.find(x => x.by === me.id), won = !!e && r.winners.includes(e.id), best = r.entries.filter(x => r.winners.includes(x.id)).map(x => x.name);
-    return <><div className="stage"><Devil p={v.players.find(p => p.id === me.id)!} mood={won ? 'win' : e?.votes ? 'right' : 'idle'} /></div><Look title={won ? r.winners.length > 1 ? 'You share the win!' : 'The best liar here!' : best.length ? `${best.length > 2 ? `${best.length} players` : best.join(' and ')} won` : r.lone ? 'Only one excuse' : 'Nobody voted'}>{e ? `${e.votes} ${e.votes === 1 ? 'vote' : 'votes'} for your alibi.` : 'You sent no alibi this time.'}</Look>{!!e?.points && <p className="delta mg-minidelta">+{e.points}{!m.show && <small> practice</small>}</p>}</>; }
+  if (s === 'over') return <Ended v={v} m={m} me={me} best="The best liar here!" lone="Only one excuse" thing="alibi" />;
   if (!mine) return <Look title="Enjoy the show">You were away when this round began. You are in the next one.</Look>;
   if (s === 'charge') return <><p className="mg-charge">{m.charge}</p><p className="mg-hint">Get your story straight…</p></>;
   if (s === 'write') return mine.text ? <Locked title="Alibi delivered">“{mine.text}”</Locked> : <Write key={v.phaseId} v={v} run={run} charge={m.charge!} />;
