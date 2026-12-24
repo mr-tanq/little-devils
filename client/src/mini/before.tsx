@@ -1,0 +1,4 @@
+import type { View } from '../../../shared/types'; import { Look, type Run } from '../phone';
+/** The phone before a round begins: watch the lesson, then say you are ready. The same for every mini-game. */
+export function Before({ v, me, run, title, wait }: { v: View; me: NonNullable<View['me']>; run: Run; title: string; wait: string }) { const m = v.mini!, on = me.locked, short = v.players.filter(p => p.connected).length < m.need;
+  return <><Look title={title}>{m.step === 'ready' ? short ? `This game needs ${m.need} players.` : on ? 'Waiting for the others.' : wait : 'Watch the TV. It explains everything.'}</Look><button className={`btn big ${on ? '' : 'main'}`} aria-pressed={on} onClick={() => run('ready', { value: !on })}>{on ? 'Ready! Tap to undo' : 'I am ready'}</button>{m.step === 'ready' && <button className="link" onClick={() => run('tutorial')}>Show the tutorial again</button>}</>; }

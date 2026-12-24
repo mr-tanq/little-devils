@@ -1,15 +1,14 @@
-import { useState } from 'react'; import { CLUE } from '../../../shared/mini'; import type { View } from '../../../shared/types'; import { Devil } from '../devil'; import { Locked, Look, type Run } from '../phone';
+import { useState } from 'react'; import { CLUE, type ImpostorView } from '../../../shared/mini'; import type { View } from '../../../shared/types'; import { Devil } from '../devil'; import { Locked, Look, type Run } from '../phone'; import { AlibiPad } from './alibi-phone'; import { Before } from './before';
 type P = { v: View; me: NonNullable<View['me']>; run: Run };
-export const miniTimed = (v: View) => !!v.deadline && ['role', 'clue', 'talk', 'vote'].includes(v.mini?.step ?? '');
-export function MiniPad(p: P) { return p.v.mini!.id === 'impostor' ? <Impostor {...p} /> : null; }
+export const miniTimed = (v: View) => !!v.deadline && ['role', 'clue', 'talk', 'vote', 'write'].includes(v.mini?.step ?? '');
+export function MiniPad(p: P) { return p.v.mini!.id === 'alibi' ? <AlibiPad {...p} /> : <Impostor {...p} />; }
 
 /** The word is covered until somebody holds it, because the neighbour has eyes too. */
-function Secret({ v }: { v: View }) { const [on, set] = useState(false); const m = v.mini!.mine!; const show = () => set(true), hide = () => set(false);
+function Secret({ v }: { v: View }) { const [on, set] = useState(false); const m = (v.mini as ImpostorView).mine!; const show = () => set(true), hide = () => set(false);
   return <button type="button" className={`mg-secret ${on ? 'on' : ''}`} aria-label={on ? undefined : 'Hold to see your secret'} onPointerDown={show} onPointerUp={hide} onPointerLeave={hide} onPointerCancel={hide} onContextMenu={e => e.preventDefault()} onKeyDown={e => { if (e.key === ' ' || e.key === 'Enter') show(); }} onKeyUp={hide} onBlur={hide}>{on ? m.role === 'devil' ? 'You are the Devil' : m.word : 'Hold to see your secret'}</button>; }
 function Impostor({ v, me, run }: P) {
-  const m = v.mini!, mine = m.mine, name = (id: string) => v.players.find(p => p.id === id)?.name ?? 'Somebody who left';
-  if (['title', 'tutorial', 'ready'].includes(m.step)) { const on = me.locked, short = v.players.filter(p => p.connected).length < m.need;
-    return <><Look title="The Devil Among Us">{m.step === 'ready' ? short ? `This game needs ${m.need} players.` : on ? 'Waiting for the others.' : 'Nobody gets a role until everybody is ready.' : 'Watch the TV. It explains everything.'}</Look><button className={`btn big ${on ? '' : 'main'}`} aria-pressed={on} onClick={() => run('ready', { value: !on })}>{on ? 'Ready! Tap to undo' : 'I am ready'}</button>{m.step === 'ready' && <button className="link" onClick={() => run('tutorial')}>Show the tutorial again</button>}</>; }
+  const m = v.mini as ImpostorView, mine = m.mine, name = (id: string) => v.players.find(p => p.id === id)?.name ?? 'Somebody who left';
+  if (['title', 'tutorial', 'ready'].includes(m.step)) return <Before v={v} me={me} run={run} title="The Devil Among Us" wait="Nobody gets a role until everybody is ready." />;
   if (m.step === 'void') return <Look title={m.silent ? 'Nobody voted' : 'Round cancelled'}>No points this time. Look at the TV.</Look>;
   if (m.step === 'reveal') return <Look title="Look at the TV">The truth is coming out.</Look>;
   if (m.step === 'over') { const r = m.result!, won = r.winners.includes(me.id), devil = r.impostor === me.id; const n = r.points[me.id] ?? 0;
@@ -22,5 +21,5 @@ function Impostor({ v, me, run }: P) {
 }
 function Clue({ run, devil, word }: { run: Run; devil: boolean; word?: string }) { const [t, set] = useState(''), [busy, setBusy] = useState(false);
   return <form className="lie mg-clue" onSubmit={async e => { e.preventDefault(); if (busy) return; setBusy(true); await run('clue', { value: t }); setBusy(false); }}><p className="prompt">{devil ? <>You are the <b>Devil</b>. Invent a clue that could fit anything.</> : <>Your word: <b>{word}</b></>}</p><label htmlFor="clue">One short clue</label><input id="clue" autoFocus autoComplete="off" autoCapitalize="sentences" enterKeyHint="send" maxLength={CLUE} value={t} onChange={e => set(e.target.value)} placeholder={devil ? 'Sound sure of yourself' : 'Not the word itself'} /><button className="btn main big" disabled={busy || !t.trim()}>Send my clue</button></form>; }
-function Vote({ v, me, run }: P) { const [on, set] = useState<string | null>(null), [busy, setBusy] = useState(false); const m = v.mini!;
+function Vote({ v, me, run }: P) { const [on, set] = useState<string | null>(null), [busy, setBusy] = useState(false); const m = v.mini as ImpostorView;
   return <><p className="prompt">Who is the devil?</p><div className="faces mg-suspects">{m.clues!.filter(c => c.id !== me.id).flatMap(c => { const p = v.players.find(x => x.id === c.id); return p ? [<button key={p.id} data-suspect={p.id} aria-pressed={on === p.id} onClick={() => set(p.id)}><span className="av"><Devil p={p} still /></span><b>{p.name}</b><small>{c.text ?? 'No clue'}</small></button>] : []; })}</div><button className="btn main big" disabled={!on || busy} onClick={async () => { setBusy(true); await run('vote', { target: on }); setBusy(false); }}>{on ? `Accuse ${v.players.find(p => p.id === on)?.name ?? ''}` : 'Pick a suspect'}</button></>; }
