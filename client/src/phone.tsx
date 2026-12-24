@@ -64,7 +64,7 @@ function Body({ v, me, run, token, setNote, calm, mech }: { v: View; me: Me; run
     case 'LOCKED': return <Look title="Time!">Look at the TV.</Look>;
     case 'FINAL_WAGER': return me.locked ? <Locked title={`You bet ${me.submission}`}>No way back now.</Locked> : <Wager v={v} me={me} run={run} />;
     case 'REVEAL': case 'FINAL_REVEAL': return <><Look title="Look at the TV" />{beat.is('points') && <Result v={v} me={me} />}</>;
-    case 'INTERMISSION': { const p = v.players.find(x => x.id === me.id)!; return <><Look title="Look at the TV">Next act soon.</Look>{beat.is('shift') && <div className="quietly" role="status"><p className="note">You are {ord(p.rank)} with {plural(me.score)}.</p>{v.settings.powers && <p className="note">{v.block!.index < v.block!.count - 2 ? 'Your old cards are ash. New ones are coming.' : 'Your cards are ash. No more powers tonight.'}</p>}</div>}</>; }
+    case 'INTERMISSION': return <div className="eyes"><div className="stage"><Devil p={v.players.find(x => x.id === me.id)!} mood="idle" /></div><Look title="Eyes on the TV">The devil has been taking notes.</Look></div>;
     case 'PODIUM': { if (!beat.is('first')) return <Look title="Look at the TV">Somebody is about to be unbearable.</Look>; const p = v.players.find(x => x.id === me.id)!; const a = v.awards?.filter(x => x.playerId === me.id) ?? []; return <><div className={`stage ${p.rank === 1 ? 'crowned' : ''}`}><Devil p={p} mood="win" crown={p.rank === 1} /></div><Look title={p.rank === 1 ? 'You won!' : `You finished ${ord(p.rank)}`}>{plural(me.score)}</Look><Encore v={v} me={me} run={run} />{a.map(x => <p className="award" key={x.title}><b>{x.title}</b> {x.detail}</p>)}</>; }
   }
 }

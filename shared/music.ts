@@ -23,7 +23,7 @@ export function score(v: View): Step[] {
   const bed: Song = last(v) ? 'final' : resting(v) ? 'intermission' : SLY.includes(v.question?.mechanic ?? '') ? 'bluff' : 'thinking'; const b = beats(v), t = (n: string) => b.find(x => x.name === n)?.at ?? 0; const on = (level: number, song: Song = bed, at = 0): Step => ({ at, song, level });
   switch (v.phase) {
     case 'LOBBY': return [on(1, 'lobby')]; case 'OPENING': return [on(1, 'lobby')];
-    case 'INTRO': if (v.plan?.beats) return [on(.55), on(1, bed, t('name'))]; return [on(.6), on(.85, bed, t('name'))]; case 'INTERMISSION': return [on(1, 'intermission')];
+    case 'INTRO': if (v.plan?.beats) return [on(.55), on(1, bed, t('name'))]; return [on(.6), on(.85, bed, t('name'))]; /* the recap: a step back while a story is told, up again for the table, and before the last act the final track creeps in */ case 'INTERMISSION': { const x = v.plan?.recap; if (!x) return [on(1, 'intermission')]; const s = t('stake'); return [on(.8, 'intermission'), on(1, 'intermission', t('before')), ...(x.award ? [on(.8, 'intermission', t('award'))] : []), ...(x.stake ? [on(.45, 'final', s), on(.7, 'final', s + 1600), on(.9, 'final', s + 3200)] : [])]; }
     case 'ATTACK': return [on(.6), on(.9, bed, v.plan?.steps ? t('h0') : t(v.attacks?.length ? 'hit' : 'after'))];
     case 'LOCKED': return [on(.75)];
     case 'REVEAL': case 'FINAL_REVEAL': { const verdict = t('verdict'), hush = Math.max(0, verdict - 650); return [on(.7), on(.2, bed, hush), on(.75, bed, verdict + 60), on(.95, bed, t('points') + 900)]; }

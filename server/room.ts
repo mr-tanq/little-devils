@@ -1,6 +1,6 @@
 import { spoils } from '../content/apart.js';
 import type { Ack, Attack, Avatar, Award, Cast, Effect, Length, Option, Phase, Plan, Power, Question, Reveal, Settings, View, Portrait, Extra } from '../shared/types.js';
-import { BREAK, WORKS } from '../shared/info.js';
+import { BREAK, LAST, WORKS } from '../shared/info.js';
 import { bankFor, buildDeck, plansFor, type BlockPlan, shuffle, type Card, type Rng } from './deck.js';
 import * as S from './scoring.js';
 import { Director } from './director.js'; import { pointsAt } from '../shared/beats.js'; import { verdict } from '../shared/voice.js';
@@ -89,7 +89,7 @@ export class Room {
       for (const i of this.intents) this.players.get(i.by)?.inventory.push(i.power);
       this.skipNext = true; this.pending = null;
       if (this.isFinal()) { const used = new Set([...this.seen, ...this.deck.map(d => d.q.id)]); const alt = bankFor(this.bank, this.found).filter(q => q.mechanic === 'pick' && q.difficulty !== 'easy' && !this.deck.some(d => d.q.id === q.id) && !spoils(q.id, new Set(this.deck.slice(0, this.index).map(d => d.q.id)))); const fresh = alt.filter(q => !used.has(q.id)); const pool = fresh.length ? fresh : alt; this.deck[this.index] = { ...this.deck[this.index], q: pool[Math.floor(this.rng() * pool.length)] }; this.load(); this.enter('FINAL_WAGER', T.FINAL_WAGER); }
-      else this.next();
+      else if (this.endOfAct()) this.wrap(); else this.next();
       return OK;
     }
     return fail('Unknown action.');
@@ -125,9 +125,9 @@ export class Room {
     switch (phase) {
       case 'INTRO': return this.isFinal() && this.index > 0 && this.actOf(this.index - 1) === BREAK ? this.director.lastCall() : this.director.act(this.actOf(this.index), this.found);
       case 'DEAL': return this.director.deal(this.hand); case 'POWER_SELECT': return this.director.game(this.q!.mechanic, true); case 'READ': return this.director.game(this.q!.mechanic, false); case 'LOCKED': return this.isFinal() ? this.director.lastLock() : null;
-      case 'INTERMISSION': return this.director.board(this.before(), new Map(ps.map(p => [p.id, p.score])), (seconds ?? 11) * 1000 * .24 + 500);
+      case 'INTERMISSION': return this.director.recap(ps, this.before(), { act: this.actOf(this.index), votes: this.actOf(this.index) === BREAK, last: this.actOf(this.index + 1) === LAST });
       case 'OPENING': return this.director.opening(ps); case 'ATTACK': return this.director.attack(ps, this.attacks, this.casts); case 'FINAL_WAGER': return this.director.wager(); case 'PODIUM': return ps.length ? this.director.podium(ps) : null;
-      case 'REVEAL': case 'FINAL_REVEAL': { const q = this.q, r = this.reveal; if (!q || !r) return null; const right = new Set(Object.entries(r.answers ?? {}).filter(([, a]) => a.correct).map(([id]) => id)), after = new Map(ps.map(p => [p.id, p.score])); const final = phase === 'FINAL_REVEAL'; return this.director.reveal(ps, { mechanic: q.mechanic, final, reveal: r, queue: this.queue, right, after, casts: this.casts, attacks: this.attacks.filter(a => this.players.has(a.by) && this.players.has(a.target)), took: this.took, range: q.mechanic === 'almost' ? q.range : undefined, unit: q.mechanic === 'almost' ? q.unit : undefined }, (seconds ?? 10) * 1000, pointsAt(final ? 'final' : q.mechanic), verdict({ phase, reveal: r, question: { mechanic: q.mechanic }, players: ps } as unknown as View)); }
+      case 'REVEAL': case 'FINAL_REVEAL': { const q = this.q, r = this.reveal; if (!q || !r) return null; const right = new Set(Object.entries(r.answers ?? {}).filter(([, a]) => a.correct).map(([id]) => id)), after = new Map(ps.map(p => [p.id, p.score])); const final = phase === 'FINAL_REVEAL'; return this.director.reveal(ps, { mechanic: q.mechanic, final, reveal: r, queue: this.queue, right, after, casts: this.casts, attacks: this.attacks.filter(a => this.players.has(a.by) && this.players.has(a.target)), took: this.took, range: q.mechanic === 'almost' ? q.range : undefined, unit: q.mechanic === 'almost' ? q.unit : undefined, prompt: q.mechanic === 'who' ? q.prompt : undefined }, (seconds ?? 10) * 1000, pointsAt(final ? 'final' : q.mechanic), verdict({ phase, reveal: r, question: { mechanic: q.mechanic }, players: ps } as unknown as View)); }
       default: return null;
     }
   }
@@ -189,15 +189,18 @@ export class Room {
       case 'BLUFF_WRITE': this.buildBluffs(); return this.tempted() ? this.enter('POWER_SELECT', this.powerTime()) : this.enter('BLUFF_VOTE', T.BLUFF_VOTE);
       case 'QUESTION': case 'BLUFF_VOTE': case 'FINAL_QUESTION': { this.score(); return this.enter('LOCKED', T.LOCKED); }
       case 'LOCKED': this.apply(); return this.enter(this.isFinal() ? 'FINAL_REVEAL' : 'REVEAL', (this.isFinal() ? 10 : T.REVEAL[this.q!.mechanic] + /* one more lie, a little more time */ Math.max(0, (this.reveal?.fakes?.length ?? 0) - 5) * 1.2) * slow);
-      case 'REVEAL': { const end = this.deck[this.index + 1]?.block !== this.deck[this.index].block; if (!end) return this.next(); this.reveal = null; for (const p of this.players.values()) p.inventory = []; if (this.actOf(this.index) === BREAK) return this.curtain(); /* nothing on the board has moved: straight into the last act */ return this.enter('INTERMISSION', 11 * slow); }
+      case 'REVEAL': { const end = this.endOfAct(); return end ? this.wrap() : this.next(); }
       case 'INTERMISSION': return this.curtain();
       case 'FINAL_WAGER': return this.enter('FINAL_QUESTION', T.FINAL_QUESTION);
       case 'FINAL_REVEAL': return this.enter('PODIUM', null);
     }
   }
+  private endOfAct() { return this.deck[this.index + 1]?.block !== this.deck[this.index].block; }
+  /** The act is over: the cards burn and the devil looks back. A break without votes has nothing to look back at. */
+  private wrap() { this.reveal = null; for (const p of this.players.values()) p.inventory = []; if (this.actOf(this.index) === BREAK && !this.director.recalls()) return this.curtain(); return this.enter('INTERMISSION', 0); }
   private curtain() { this.standing = new Map([...this.players.values()].map(p => [p.id, p.score])); this.next(); }
   /** The name of the act a question belongs to. */
-  private actOf(i: number) { return this.acts[this.deck[i].block]?.name ?? ''; }
+  private actOf(i: number) { return this.acts[this.deck[i]?.block]?.name ?? ''; }
   /** The table as it stood when this act began. */ private before() { const old = new Map([...this.players.values()].map(p => [p.id, this.standing.get(p.id) ?? 0])), rk = S.ranks(old); return new Map([...old].map(([id, score]) => [id, { score, rank: rk.get(id)! }])); }
   private active() { const now = this.clock.now(); return [...this.players.values()].filter(p => p.connected || now - p.lostAt < GRACE); }
   private maybeClose() {
@@ -298,7 +301,7 @@ export class Room {
   // ---- projection ----------------------------------------------------------
   private bump() { this.revision++; this.onChange(); }
   minutes(): Record<Length, number> {
-    const slow = this.settings.pace === 'party' ? 1.5 : 1, read = slow > 1 ? 9 : T.READ, deal = this.settings.powers ? T.DEAL : 0, pw = this.settings.powers ? this.powerTime() + 13 : 0; const est = (l: Length) => { let t = 38 + T.FINAL_WAGER + T.FINAL_QUESTION + 10 * slow; const acts = plansFor(l, !!this.roster); acts.forEach((b, i) => { t += T.INTRO; if (i === acts.length - 1) return; if (b.name !== BREAK) t += 11 * slow + deal; for (const [m] of b.slots) t += m.reduce((s, x) => s + read + (x === 'fake' ? 50 : T.ANSWER[x]) + (x === 'blink' ? 8 : 0) + (WORKS[x].length ? pw : 0) + T.REVEAL[x] * slow + T.LOCKED, 0) / m.length; }); return Math.ceil(t / 60); };
+    const slow = this.settings.pace === 'party' ? 1.5 : 1, read = slow > 1 ? 9 : T.READ, deal = this.settings.powers ? T.DEAL : 0, pw = this.settings.powers ? this.powerTime() + 13 : 0; const est = (l: Length) => { let t = 38 + T.FINAL_WAGER + T.FINAL_QUESTION + 10 * slow; const acts = plansFor(l, !!this.roster); acts.forEach((b, i) => { t += T.INTRO; if (i === acts.length - 1) return; t += 18 + (b.name === BREAK ? 0 : deal); for (const [m] of b.slots) t += m.reduce((s, x) => s + read + (x === 'fake' ? 50 : T.ANSWER[x]) + (x === 'blink' ? 8 : 0) + (WORKS[x].length ? pw : 0) + T.REVEAL[x] * slow + T.LOCKED, 0) / m.length; }); return Math.ceil(t / 60); };
     return { quick: est('quick'), classic: est('classic'), full: est('full') };
   }
   view(role: 'tv' | 'player' | 'host', pid?: string): View {

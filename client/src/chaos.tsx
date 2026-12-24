@@ -32,7 +32,7 @@ function places(v: View): { main: string | null; at: Map<string, Spot>; busy: Se
 const Wave = () => <svg viewBox="0 0 120 60" aria-hidden="true"><path d="M4 34q14-34 28 0t28 0 28 0 28-4" /><path d="M12 46q14-26 26 0t26 0 26 0 22-4" /></svg>;
 const Flame = ({ i }: { i: number }) => <svg className="flame" style={css({ left: `${-6 + i * 14}%`, '--h': `${[72, 96, 82, 110, 86, 100, 74][i % 7]}%`, animationDelay: `${-(i * .17)}s` })} viewBox="0 0 60 120" preserveAspectRatio="none" aria-hidden="true"><path d="M34 2q-4 22 10 38 14 18 14 44 0 34-28 34T2 86q0-20 12-32 4 10 10 12-6-34 10-64z" /><path className="mid2" d="M33 38q0 16 8 26 8 12 8 26 0 26-19 26T11 92q0-12 8-20 2 8 7 9-2-24 7-43z" /><path className="in" d="M31 74q10 14 10 26 0 14-11 14t-11-14q0-10 12-26z" /></svg>;
 /** What a power looks like once it has landed on somebody. */
-function Impact({ p, n }: { p: Power; n: number }) {
+export function Impact({ p, n }: { p: Power; n: number }) {
   const over = <img className="lay2" src={art(`power/${p}/overlay`)!} alt="" />;
   switch (p) {
     case 'ice': return <div className="im i-ice"><i className="frost" /><svg className="cracks" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 46L22 14M50 46L16 58M50 46l34-26M50 46l30 22M50 46l-6 40M33 27l-14 6M70 31l4-16M66 58l2 18" /></svg>{over}{times(8 + 2 * Math.min(n, 3)).map(i => <i key={i} className="shard" style={css({ '--a': `${i * 137}deg`, '--r': `${3.8 + (i % 3) * 1.3}em`, animationDelay: `${(i % 4) * .03}s` })} />)}</div>;

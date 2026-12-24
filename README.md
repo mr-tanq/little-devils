@@ -57,6 +57,7 @@ Only the TV makes sound, after one press. Voice, music and effects have their ow
 
 - **Host:** every line is written in `shared/voice.ts` and recorded once on a computer with `scripts/voice.py` and `scripts/voice-master.py`; then `npx tsx scripts/voice-lengths.ts` measures them, because the scenes are timed by what is really said. The actor is invented: `scripts/host.wav` was made from a written description with [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) (Apache 2.0). If the TV has no sound, most lines are written instead.
 - **What he says and when:** `server/director.ts`. It looks only at what the server has settled (who answered when, points, powers, bets), picks at most one remark for a reveal and often none, never repeats a line within a game, saves what the room heard last time for later, remembers streaks, grudges and the lead for one game, and decides once per scene, so a refreshed TV hears the same show. Names of secret characters are sealed in `private/roster.bin` with `scripts/roster-voice.ts`.
+- **The Devil's Recap:** after every act the TV shows one or two things that really happened, the table moving from the old scores to the new, and sometimes a prize worth nothing. After the break it shows the verdicts and how close it is before the last question. About 15 to 20 seconds, and only the host can skip it. `server/recap.ts` keeps the notes, `Director.recap` writes the scene and `client/src/recap.tsx` draws it.
 - **Music:** six recordings the owner made with Suno: The Cursed Swan (after Tchaikovsky's Swan Lake) in the lobby, The Devil Thinks, Beautiful Little Lies, The Last Bargain, Intermission in Hell and Devil of the Night. Where each one plays is in `shared/music.ts`. Check the Suno plan's terms before using them outside a private party.
 - **Effects:** built from scratch by `scripts/effects.py`, in the key of the theme. Simple live sounds stand in if a file is missing.
 
@@ -93,12 +94,13 @@ Or choose **New > Web Service**, paste the repository address and enter: build `
 ## Tests
 | Command | Covers |
 |---|---|
-| `npm test` | 154 tests: scoring, question decks, room rules, sockets, photo access |
+| `npm test` | 157 tests: scoring, question decks, room rules, sockets, photo access |
 | `npm run test:e2e` | A full Classic game with six phone browsers and a TV browser, including reloads and a dropped connection. Then 36 screens at six sizes with ten players and very long names |
 | `npx tsx tests/e2e/powers.ts` | The Devil's Draw and the attack scenes: five against one, mirror, points and places |
 | `npx tsx tests/e2e/layouts.ts 6` | The same screens with another number of players |
 | `npx tsx tests/e2e/roster.ts` | Secret characters from five taps to the podium. `FAKE_ROSTER=1` uses invented ones |
 | `npx tsx tests/e2e/pictures.ts` | Every picture question once on a TV page; prints ids and counts only, saves nothing |
+| `npx tsx tests/e2e/recap.ts` | The Devil's Recap with invented questions: `act` for a whole act really played, `gallery` for every kind of moment, `break` for the verdicts and the stakes before the last act |
 | `npx tsx tests/e2e/break.ts` | The ten-tap ice, the moving answers of the Voodoo Curse and the Devil's Break. `ice`, `curse` or `rest` for one of them |
 | `npx tsx tests/e2e/exact.ts` | A number guessed to the digit, a short hand of cards, and the acts before the secret characters are found |
 | `npx tsx tests/e2e/lobby.ts` | Every button of the phone's lobby, with normal and secret characters |

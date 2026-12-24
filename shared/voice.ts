@@ -69,6 +69,13 @@ export const LINES: Record<string, string[]> = {
   'vote-most': ["The people have spoken. And they were very rude about it.", "Not even close. Your friends really do know you.", "A clear favourite. Not in the good way.", "Well. That settles that little mystery."],
   'vote-close': ["By a single vote! Somebody here owes you an apology.", "One vote in it. I'd start asking questions.", "One more vote, and it was somebody else's problem.", "Narrowly guilty."],
   'vote-tie': ["A tie! Plenty of shame to go around.", "A draw. Honestly, you deserve each other.", "Shared guilt. The best kind.", "The room can't decide who's worse."],
+  /* ---- the Devil's Recap ---- */
+  recap: ["Let us review the damage.", "Before we move on... the evidence.", "Now, let's see what you've all done.", "Pause for a moment. I kept notes."],
+  'recap-votes': ["The votes are in. I kept the best ones.", "Let's remember what you really think of each other."],
+  'award-trigger': ["Never met a button that didn't need pressing.", "Throws first. Thinks later."],
+  'award-innocent': ["Not one attack. What are you hiding?", "So well behaved. I don't trust it."],
+  'last-close': ["One question left, and hardly anything between you.", "So close to the end. So close to each other. Delicious."],
+  'last-far': ["There is a gap. One question can do terrible things to a gap.", "A lead is only a lead until the last question."],
   'break-over': ["Right. Break's over, darlings. Now... let's finish this.", "Enough gossip. The devil has a bargain to settle.", "Put the gossip away. There's a crown on the table.", "Break's finished. And so, possibly, are some of you."],
   /* ---- announcer 3.0: one pool for every event, so a remark is never about something that did not happen ---- */
   'few-right': ["Hmm! That was a suspiciously good guess.", "So much confidence. So little reason.", "Interesting. Wrong... but interesting.", "Ooh, that silence was loud.", "Not many survivors in that one.", "That question had teeth.", "The wrong answers have it, I'm afraid."],

@@ -29,6 +29,8 @@ export function beats(v: Seen): Beat[] {
   }
 }
 export const beatAt = (b: Beat[], ms: number) => { let i = 0; while (i + 1 < b.length && b[i + 1].at <= ms) i++; return i; };
+/** The sound of a moment in the recap. A moment about a power uses the sound of that power. */
+const RECALL: Record<string, CueName> = { 'fast-right': 'right', 'fast-wrong': 'wrong', streak: 'earned', cold: 'wrong', only: 'right', order: 'right', exact: 'exact', bluff: 'lie', mirror: 'mirror', feud: 'voodoo' };
 /** Which sound belongs to which moment. */
 export function cues(v: Seen): { at: number; cue: CueName }[] {
   const b = beats(v), t = (n: string) => b.find(x => x.name === n)?.at ?? 0, r = v.reveal;
@@ -42,7 +44,7 @@ export function cues(v: Seen): { at: number; cue: CueName }[] {
     case 'ATTACK': { const kinds = (l: { power: Power }[]) => [...new Set(l.map(x => x.power))]; const hits = v.attacks ?? []; return [...kinds((v.casts ?? []).filter(c => c.power !== 'mirror')).map((cue, i) => ({ at: t('charge') + 250 + i * 160, cue })), ...kinds(hits.filter(a => !a.reflected)).map((cue, i) => ({ at: t('hit') + i * 130, cue })), ...(hits.some(a => a.reflected) ? [{ at: t('hit'), cue: 'mirror' as const }, ...kinds(hits.filter(a => a.reflected)).map((cue, i) => ({ at: t('return') + i * 130, cue }))] : [])]; }
     case 'REVEAL': case 'FINAL_REVEAL': { const m = v.question?.mechanic; const good = Object.values(r?.points ?? {}).some(d => d > 0);
       return [...(m === 'fake' ? b.filter(x => x.name.startsWith('lie')).map(x => ({ at: x.at, cue: 'lie' as const })) : m === 'who' ? b.filter(x => /^b\d/.test(x.name)).map(x => ({ at: x.at, cue: 'count' as const })) : [{ at: 0, cue: 'reveal' as const }]), { at: t('verdict'), cue: m === 'fake' || m === 'who' ? 'truth' : m === 'read' ? 'mild' : r?.exact?.length ? 'exact' : good ? 'right' : 'wrong' }, ...(good ? [{ at: t('points') + 60, cue: 'settle' as const }] : []), ...(r?.exact?.length ? [{ at: t('bonus'), cue: 'earned' as const }, { at: t('total'), cue: 'settle' as const }] : []), ...(r?.doubles?.length ? [{ at: t('points') + 100, cue: 'double' as const }] : []), ...(r?.thefts?.length ? [{ at: t('points') + 600, cue: 'thief' as const }] : [])]; }
-    case 'INTERMISSION': return [{ at: t('move'), cue: 'board' }];
+    case 'INTERMISSION': { const x = v.plan?.recap; if (!x) return [{ at: t('move'), cue: 'board' }]; return b.flatMap((y): { at: number; cue: CueName }[] => { const m = /^m\d/.test(y.name) ? x.items[+y.name[1]] : undefined; if (m) return [{ at: y.at, cue: 'deal' }, { at: y.at + 450, cue: RECALL[m.kind] ?? m.power ?? 'truth' }]; switch (y.name) { case 'title': return [{ at: 0, cue: 'reveal' }]; case 'move': return [{ at: y.at, cue: 'board' }]; case 'shift': return [{ at: y.at + 700, cue: 'settle' }]; case 'call': return x.call?.tone ? [{ at: y.at, cue: 'earned' }] : []; case 'award': return [{ at: y.at, cue: 'shuffle' }, { at: y.at + 500, cue: 'truth' }]; case 'stake': return [{ at: y.at, cue: 'lock' }]; default: return []; } }); }
     case 'PODIUM': return b.filter(x => ['third', 'second', 'first'].includes(x.name)).map(x => ({ at: x.at, cue: x.name === 'first' ? 'podium' : 'lock' }));
     default: return [];
   }

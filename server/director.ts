@@ -1,13 +1,13 @@
 // The host's memory and his cue sheet. It works only from what the server has already decided: who answered when, who was right, what flew where.
 // Every phase that has a script gets it once, when the phase begins, so a refresh or a second screen reads the same words at the same moment.
-import type { Attack, Cast, Extra, Mechanic, Plan, Portrait, Power, Reveal, Say, Step } from '../shared/types.js';
+import type { Attack, Cast, Extra, Mechanic, Plan, Portrait, Power, Recap, Reveal, Say, Step } from '../shared/types.js';
 import { clipMs } from '../shared/clips.js';
 import { CALLS, LINES, slug, strike } from '../shared/voice.js';
-import { EXACT } from '../shared/beats.js'; import { landing, ranks } from './scoring.js';
+import { EXACT } from '../shared/beats.js'; import { landing, ranks } from './scoring.js'; import { Diary, headline, prizes, stake, write, type Fact } from './recap.js';
 type Who = { id: string; name: string; avatar: { creature: number; secret?: string }; connected: boolean; score: number };
 type Rng = () => number;
 /** One answered question, as the server settled it. */
-export interface Round { mechanic: Mechanic; final: boolean; reveal: Reveal; /** Accepted answers, first to last. */ queue: string[]; right: ReadonlySet<string>; after: Map<string, number>; casts: Cast[]; attacks?: Attack[]; /** Milliseconds from the opening of the answers to each accepted one. */ took?: Map<string, number>; /** The span of a number question. */ range?: [number, number]; unit?: string }
+export interface Round { mechanic: Mechanic; final: boolean; reveal: Reveal; /** Accepted answers, first to last. */ queue: string[]; right: ReadonlySet<string>; after: Map<string, number>; casts: Cast[]; attacks?: Attack[]; /** Milliseconds from the opening of the answers to each accepted one. */ took?: Map<string, number>; /** The span of a number question. */ range?: [number, number]; unit?: string; /** What a secret vote was about. */ prompt?: string }
 interface Clip { file: string; ms: number; text: string }
 interface Idea { cat: string; who?: string; /** 1 always wins, 4 is small talk. */ tier: 1 | 2 | 3 | 4; /** Said between the name and the remark: how long the streak is, which place, which power. */ parts?: [string, number][]; /** For a sentence with two people in it. */ on?: string }
 export interface Standing { score: number; rank: number }
@@ -23,9 +23,10 @@ export class Director {
  
   private good = new Map<string, number>(); private bad = new Map<string, number>(); private low = new Map<string, number>(); private leader: string | null = null; private prev = new Map<string, Standing>(); private ran = false; private under = new Set<string>(); private met = new Set<Mechanic>(); private chatter = 0;
   private hurt = new Map<string, number>(); private feud = new Map<string, { n: number; last: number }>();
+  /* the recap: what this act has brought, who has already had the spotlight, and which prizes are gone */ private diary = new Diary(); private lit = new Map<string, number>(); private shown = new Map<string, number>(); private prized = new Set<string>(); private rested = true;
   private extras = 0; private extraAt = -9; private told = new Set<string>();
   constructor(private rng: Rng, private roster: () => Portrait[] | null, private extra: () => Extra[] = () => []) {}
-  reset() { for (const m of [this.said, this.teased, this.good, this.bad, this.low, this.hurt, this.feud, this.used, this.prev, this.under, this.met]) m.clear(); this.round = this.extras = this.chatter = 0; this.extraAt = -9; this.leader = null; this.ran = false; }
+  reset() { for (const m of [this.said, this.teased, this.good, this.bad, this.low, this.hurt, this.feud, this.used, this.prev, this.under, this.met, this.diary, this.lit, this.shown, this.prized]) m.clear(); this.rested = true; this.round = this.extras = this.chatter = 0; this.extraAt = -9; this.leader = null; this.ran = false; }
 
   // ---- clips ----
   private call(p: Who) { const s = p.avatar.secret && this.roster()?.find(c => c.id === p.avatar.secret); if (s && s.say) return { file: `@${s.id}`, ms: s.say }; const file = `call-${s ? CALLS.length : (p.avatar.creature % (CALLS.length - 1)) + 1}`; return { file, ms: clipMs(file) }; }
@@ -60,7 +61,7 @@ export class Director {
     if (!real.length && !casts.length) { const l = this.line('strike-none'), c = l ? this.chain(900, l.text, [l]) : { say: [], end: 0 }; return { ms: Math.max(3000, c.end + 700), beats: [{ name: 'charge', at: 0 }, { name: 'after', at: 700 }], say: c.say }; }
     // what the audience should notice, judged before this round is remembered
     const revenge = real.find(a => !a.reflected && this.round - (this.hurt.get(`${a.target}>${a.by}`) ?? -9) <= 3); const feud = real.find(a => { const f = this.feud.get(`${a.by}>${a.target}`); return f && f.n >= 2 && this.round - f.last <= 4; });
-    for (const a of real) { this.hurt.set(`${a.by}>${a.target}`, this.round); const k = `${a.by}>${a.target}`, f = this.feud.get(k) ?? { n: 0, last: 0 }; this.feud.set(k, { n: f.n + 1, last: this.round }); }
+    this.diary.strike(real); for (const a of real) { this.hurt.set(`${a.by}>${a.target}`, this.round); const k = `${a.by}>${a.target}`, f = this.feud.get(k) ?? { n: 0, last: 0 }; this.feud.set(k, { n: f.n + 1, last: this.round }); }
     const heat = new Map<string, number>(); for (const a of real) heat.set(a.target, (heat.get(a.target) ?? 0) + 1); const order = [...heat.keys()].sort((a, b) => heat.get(a)! - heat.get(b)!);
     /* quiet powers first, then the attacks, victim by victim, the most wanted one last. A mirror shows itself when something hits it. */
     const steps: Step[] = [...casts.filter(c => c.power !== 'mirror' || !heat.has(c.by)).map(c => ({ by: c.by, power: c.power as Power })), ...order.flatMap(id => real.filter(a => a.target === id).map(a => ({ by: a.by, target: a.target, power: a.power as Power, reflected: a.reflected || undefined })))];
@@ -141,7 +142,7 @@ export class Director {
   }
   /** `share` is when the points come, as a part of the phase. The phase grows until the host has finished and people have laughed. */
   reveal(ps: Who[], r: Round, base: number, share: number, general: string): Plan {
-    this.round++; const all = this.ideas(ps, r), mine = this.own(ps, all), idea = mine ? null : this.choose(all, 3), p = mine?.p ?? (idea?.who ? ps.find(x => x.id === idea.who) : undefined); const on = idea?.on ? ps.find(x => x.id === idea.on) : undefined;
+    this.round++; const all = this.ideas(ps, r); this.diary.note(ps.map(p => p.id), r, this.good, this.bad, r.prompt); const mine = this.own(ps, all), idea = mine ? null : this.choose(all, 3), p = mine?.p ?? (idea?.who ? ps.find(x => x.id === idea.who) : undefined); const on = idea?.on ? ps.find(x => x.id === idea.on) : undefined;
     /* the whole room, now and then. Everybody right, nobody right and the last question always get a word. */ const g = mine || idea ? null : this.general(r, general), word = g && this.free(g) && (r.final || g === 'all' || g === 'none' || g === 'who' || this.rng() < .45) ? g : null;
     const make = (at: number) => { if (mine) return this.chain(at, `${mine.p.name}. ${mine.clip.text}`, [this.call(mine.p), mine.clip], 260); if (idea?.cat === 'theft' && on && this.free('robbed')) { const l = this.fixed('robbed', 0); return this.chain(at, `${p!.name} has just robbed ${on.name}.`, [this.call(p!), l, this.call(on)]); } return idea ? this.remark(at, idea.cat, p, (idea.parts ?? []).map(([c, i]) => this.clip(c, i))) : word ? this.remark(at, word) : { say: [], end: at }; };
     const c = make(0), late = 700 + (r.reveal.exact?.length ? EXACT.total : 0), ms = Math.max(base, (late + c.end + 1900) / (1 - share)); const at = Math.round(ms * share) + late; return { ms: Math.round(ms), say: c.say.map(s => ({ ...s, at: s.at + at })), star: p?.id };
@@ -152,12 +153,28 @@ export class Director {
   deal(size: number): Plan { return this.solo(150, this.line(size === 3 ? 'deal' : 'deal-few')); }
   /** A kind of round is explained the first time. Later he only sometimes has something to add. */
   game(m: Mechanic, power: boolean): Plan { if (power && m === 'fake') return this.solo(200, this.rng() < .6 ? this.line('power') : null); const first = !this.met.has(m); this.met.add(m); return this.solo(250, first || this.rng() < .1 ? this.line(`game-${m}`) : power && this.rng() < .1 ? this.line('power') : null); }
-  /** The table after an act. */
-  board(before: Map<string, Standing>, after: Map<string, number>, at: number): Plan {
-    const now = ranks(after), l = [...after.values()].sort((a, b) => b - a), n = l.length, tops = [...now.values()].filter(x => x === 1).length; const first = ![...before.values()].some(b => b.score > 0); const cats: string[] = [];
-    if (l[0] > 0) { if (tops > 1 && tops < n) cats.push('board-tie'); if (tops === 1 && l[0] - l[1] >= 20) cats.push('board-gap'); if (tops === 1 && l[0] - l[1] <= 3) cats.push('board-close'); if (!first && [...now].some(([id, x]) => (before.get(id)?.rank ?? x) - x >= 2)) cats.push('board-climb'); if (n >= 4 && l[n - 1] < l[n - 2] - 5) cats.push('board-last'); }
-    const good = cats.filter(c => this.free(c)); return this.solo(at, this.line(good.length ? good[Math.floor(this.rng() * good.length)] : 'board'));
+  /** The Devil's Recap: the act by name, one or two things that really happened, the table as it was and as it is, sometimes a prize, and before the last act how close it all is. */
+  recap(ps: Who[], before: Map<string, Standing>, o: { act: string; votes: boolean; last: boolean }): Plan {
+    const beats: { name: string; at: number }[] = [], say: Say[] = [], after = new Map(ps.map(p => [p.id, p.score])), d = this.diary, who = (id: string) => ps.find(p => p.id === id), name = (id: string) => who(id)?.name ?? ''; let t = 0; const put = (name: string, at = t) => beats.push({ name, at: Math.round(at) });
+    const talk = (at: number, cat: string, p?: Who, only?: number[]) => { const l = this.line(cat, false, p?.id, only); if (!l) return at; const c = this.chain(at, p ? `${p.name}. ${l.text}` : l.text, p ? [this.call(p), l] : [l], 260); say.push(...c.say); return c.end; };
+    const recap: Recap = { act: o.act, votes: o.votes || undefined, items: [] };
+    const call = headline(ps, before, after), main = call.call.tone && call.call.tone !== 'tie' ? call.call.who?.[0] : undefined;
+    // everybody gets a turn: somebody who has been in the light, and a kind of moment that has been shown, both wait
+    const facts = d.best().filter(f => [...f.who, ...(f.on ? [f.on] : [])].every(who)), rate = new Map(facts.map(f => [f, f.w + this.rng() * 2.5 - 3 * f.who.reduce((s, x) => s + (this.lit.get(x) ?? 0), 0) / f.who.length - (f.on ? this.lit.get(f.on) ?? 0 : 0) - 2.5 * (this.shown.get(f.kind) ?? 0) - /* the table will be about this one already */ (f.who.includes(main ?? '') ? 1.5 : 0) - (this.free(f.cat) ? 0 : 3)])); const order = [...facts].sort((a, b) => rate.get(b)! - rate.get(a)!);
+    const one = order[0]; const two = order.find(f => f !== one && (o.votes || f.kind !== one.kind && ![...f.who, f.on].some(x => x && [...one.who, one.on].includes(x))));
+    const gifts = o.votes || this.rested === false ? [] : prizes(ps, d, before, after).filter(p => !this.prized.has(p.id) && this.free(p.cat) && !one?.who.includes(p.who) && p.who !== main).map(p => ({ p, k: p.w + this.rng() * 2 - 1.5 * (this.lit.get(p.who) ?? 0) })).sort((a, b) => b.k - a.k); const gift = gifts.length && (!two || this.rng() < .7) ? gifts[0].p : undefined; this.rested = !gift;
+    const picks = [one, gift ? undefined : two].filter((f): f is Fact => !!f); const light = (id: string, n = 1) => { if (who(id)) this.lit.set(id, (this.lit.get(id) ?? 0) + n); };
+    put('title'); /* a full recap opens without words, so it stays within twenty seconds or so */ const hello = picks.length + (gift ? 1 : 0) < 2 ? talk(500, o.votes ? 'recap-votes' : 'recap') : 0; t = Math.max(1900, hello + 350);
+    picks.forEach((f, i) => { recap.items.push(write(f, name, this.rng)); f.who.forEach(x => light(x, 1 / f.who.length)); if (f.on) light(f.on, .5); this.shown.set(f.kind, (this.shown.get(f.kind) ?? 0) + 1); put(`m${i}`); const end = talk(t + 550, f.cat, f.who.length === 1 && !['rivalry', 'exact-many'].includes(f.cat) ? who(f.who[0]) : undefined); t = Math.max(t + 3900 + (f.quote ? 500 : 0), end + 850); });
+    put('before'); if (!o.votes) { put('move', t + 900); put('shift', t + 2100); put('call', t + 3150); recap.call = call.call; const from = t + 3300; let end = from;
+      if (!o.last) { /* he speaks only if the sentence fits: the whole recap stays within twenty seconds or so, and with a prize still to come he only stops for a person */ const room = 20800 - from - 700 - (gift ? 5400 : 0), fits = (c: string, p?: Who) => LINES[c].map((_, k) => k).filter(k => this.clip(c, k).ms + (p ? this.call(p).ms + 260 : 0) <= room);
+        const l = call.cats.find(([c, id]) => this.free(c) && (id || !gift) && fits(c, id ? who(id) : undefined).length); if (main) light(main, .5); end = l ? talk(from, l[0], l[1] ? who(l[1]) : undefined, fits(l[0], l[1] ? who(l[1]) : undefined)) : gift || !fits('board').length ? from : talk(from, 'board', undefined, fits('board')); } t = Math.max(t + 5300, end + 700); }
+    if (gift) { this.prized.add(gift.id); light(gift.who); recap.award = { who: gift.who, title: gift.title, detail: gift.detail }; put('award'); t = Math.max(t + 3900, talk(t + 600, gift.cat, who(gift.who), gift.only) + 850); }
+    if (o.last) { const { near, ...s } = stake(ps); recap.stake = s; if (o.votes) t += 700; put('stake'); t = Math.max(t + 4600, (ps.some(p => p.score > 0) ? talk(t + 900, near ? 'last-close' : 'last-far') : 0) + 1000); }
+    d.clear(); return { ms: Math.round(t), beats, say, recap };
   }
+  /** Whether the break has left anything to look back at. */
+  recalls() { return this.diary.facts.length > 0; }
   /** One breath between the last answer and the truth. */
   lastLock(): Plan { const l = this.line('final-lock', true)!; return { ms: 700 + l.ms + 900, say: this.chain(700, l.text, [l]).say }; }
   /** The break is over: the lights go down, one dry remark in the dark, and then the last act by name. */

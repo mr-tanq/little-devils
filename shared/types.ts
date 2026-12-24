@@ -34,7 +34,11 @@ export interface Say { at: number; file: string; text: string }
 /** One power in the attack scene, in the order the audience sees them. */
 export interface Step { by: string; target?: string; power: Power; reflected?: boolean }
 /** What the TV plays in a phase, decided once by the server. */
-export interface Plan { ms: number; beats?: { name: string; at: number }[]; say: Say[]; steps?: Step[]; /** The player the host is talking about. */ star?: string }
+export interface Plan { ms: number; beats?: { name: string; at: number }[]; say: Say[]; steps?: Step[]; /** The player the host is talking about. */ star?: string; recap?: Recap }
+/** One thing that really happened in an act, ready for the TV. */
+export interface Moment { kind: string; who: string[]; on?: string; power?: Power; title: string; text: string; /** The lie, or what the room voted about. */ quote?: string }
+/** The Devil's Recap, played after every act. The beats in the plan say when each part comes. */
+export interface Recap { /** The act that has just ended. */ act: string; /** After the break: votes instead of points. */ votes?: boolean; items: Moment[]; /** What the board says once everybody has moved. */ call?: { title: string; who?: string[]; tone?: 'lead' | 'tie' | 'climb' }; /** For fun only: no points. */ award?: { who: string; title: string; detail: string }; /** Before the last act: how close it is, and who can still win. */ stake?: { title: string; sub: string; who: string[] } }
 export interface Award { playerId: string; title: string; detail: string }
 /** Only sent once answers have closed. */
 export interface Reveal {
