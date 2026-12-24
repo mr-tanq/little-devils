@@ -64,7 +64,7 @@ Only the TV makes sound, after one press. Voice, music and effects have their ow
 Raise `EDITION` in `client/src/sound.ts` after replacing any recording. Nothing is generated or sent anywhere during a game.
 
 ## Rehearsal
-**Watch a rehearsal** on the first page plays a short show with invented questions and pretend players, clearly labelled. It never uses a real question, so the host can watch it without spoilers. A real phone can join too.
+**Watch a rehearsal** on the first page plays the longest show, about sixteen minutes, with invented questions and pictures and pretend players who follow a script: every kind of round, every power, all the acts and every prize. It opens the secret characters by itself when the show starts and holds back none of the private lines, so it is for the host alone. It never uses a real question. A real phone can join too.
 
 The scenes of each reveal follow the server's clock (`shared/beats.ts`), so a pause, a refresh or a late screen always lands on the right one.
 
@@ -94,7 +94,7 @@ Or choose **New > Web Service**, paste the repository address and enter: build `
 ## Tests
 | Command | Covers |
 |---|---|
-| `npm test` | 158 tests: scoring, question decks, room rules, sockets, photo access |
+| `npm test` | 159 tests: scoring, question decks, room rules, sockets, photo access |
 | `npm run test:e2e` | A full Classic game with six phone browsers and a TV browser, including reloads and a dropped connection. Then 36 screens at six sizes with ten players and very long names |
 | `npx tsx tests/e2e/powers.ts` | The Devil's Draw and the attack scenes: five against one, mirror, points and places |
 | `npx tsx tests/e2e/layouts.ts 6` | The same screens with another number of players |

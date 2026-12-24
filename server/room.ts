@@ -21,6 +21,8 @@ type Live = Question & { liveOptions?: Option[]; liveCorrect?: string; liveOrder
 const fail = (error: string, code?: string): Ack => ({ ok: false, error, code }); const OK: Ack = { ok: true };
 const PLAYING: Phase[] = ['POWER_SELECT', 'ATTACK', 'READ', 'OBSERVE', 'QUESTION', 'BLUFF_WRITE', 'BLUFF_VOTE', 'LOCKED', 'FINAL_WAGER', 'FINAL_QUESTION'];
 
+/** What only a rehearsal has: its own questions, something to do before the show, and chosen cards for the pretend players. */
+export interface Rehearsal { deck(): Card[]; before?(): void; hand?(id: string, block: number): Power[] }
 export class Room {
   phase: Phase = 'LOBBY'; phaseId = 'p0'; revision = 0; startedAt = 0; deadline: number | null = null; paused: { left: number; at: number } | null = null;
   settings: Settings = { ...DEFAULTS }; players = new Map<string, Player>(); lastActivity: number; readonly createdAt: number;
@@ -29,12 +31,12 @@ export class Room {
   private intents: S.Intent[] = []; private passed = new Set<string>(); private attacks: Attack[] = []; private casts: Cast[] = []; /** Everybody whose answer was accepted, in that order. */ private queue: string[] = []; private took = new Map<string, number>();
   private effects = new Map<string, Effect[]>(); private burned = new Map<string, string[]>(); private cursed = new Map<string, string[]>();
   private reveal: Reveal | null = null; private seen = new Set<string>(); private skipped = false; private assets = new Map<string, string>(); private url: string | undefined; private closed = false;
-  constructor(readonly code: string, readonly hostToken: string, private bank: Question[], private clock: Clock, private rng: Rng, private id: (n: number) => string, public onChange: () => void = () => {}, private speed = 1, private rehearsal?: () => Card[]) { this.createdAt = this.lastActivity = clock.now(); this.director = new Director(rng, () => this.roster, () => this.words); }
+  constructor(readonly code: string, readonly hostToken: string, private bank: Question[], private clock: Clock, private rng: Rng, private id: (n: number) => string, public onChange: () => void = () => {}, private speed = 1, readonly rehearsal?: Rehearsal) { this.createdAt = this.lastActivity = clock.now(); this.director = new Director(rng, () => this.roster, () => this.words); this.director.all = !!rehearsal; }
 
   private director: Director; private plan: Plan | null = null;
   /** The private characters, once somebody here has found them. */ roster: Portrait[] | null = null;
   private words: Extra[] = [];
-  openRoster(list: Portrait[], extra?: Extra[]) { if (this.roster) return; this.roster = list; /* a rehearsal gives nothing away */ if (!this.rehearsal && extra) this.words = extra; this.bump(); }
+  openRoster(list: Portrait[], extra?: Extra[]) { if (this.roster) return; this.roster = list; if (extra) this.words = extra; this.bump(); }
   /** The acts of the game that is running. The secret characters change them from the next game on. */ private acts: BlockPlan[] = []; private found = false; private hand = 0;
 
   /** The podium: who tapped "Play again", and who went home. Those who quit stay on the podium until the next game. */
@@ -96,13 +98,14 @@ export class Room {
   }
   private toLobby() { for (const id of this.quit) this.players.delete(id); this.quit.clear(); this.again.clear(); this.stop(); this.reset(); this.phase = 'LOBBY'; this.phaseId = `p${++this.seq}`; this.deadline = null; this.paused = null; for (const p of this.players.values()) p.ready = false; this.bump(); }
   /** Pretend players may peek. Real rooms never answer this. */
-  rehearsalAnswer(): unknown { if (!this.rehearsal || !this.q) return undefined; return this.q.mechanic === 'order' ? this.q.liveOrder!.map(o => o.id) : this.q.mechanic === 'fake' ? this.options.find(o => o.truth)?.id : this.q.liveCorrect; }
+  get card() { return this.rehearsal && this.q?.id; }
+  rehearsalAnswer(): unknown { if (!this.rehearsal || !this.q) return undefined; return this.q.mechanic === 'almost' ? this.q.answer : this.q.mechanic === 'order' ? this.q.liveOrder!.map(o => o.id) : this.q.mechanic === 'fake' ? this.options.find(o => o.truth)?.id : this.q.liveCorrect; }
   private standing = new Map<string, number>();
   private reset() { this.director.reset(); this.standing.clear(); this.deck = []; this.index = -1; this.q = null; this.clearRound(); this.reveal = null; this.skipped = false; for (const p of this.players.values()) Object.assign(p, { score: 0, inventory: [], streak: 0, best: 0, fooled: 0, truths: 0, stolen: 0, firsts: 0 }); }
   private start(): Ack {
     if (this.phase !== 'LOBBY') return fail('The game is already running.');
     const here = [...this.players.values()].filter(p => p.connected); if (here.length < MIN) return fail(`You need at least ${MIN} players on their phones.`);
-    this.reset(); this.found = !!this.roster; this.acts = plansFor(this.settings.length, this.found); this.deck = this.rehearsal?.() ?? buildDeck(this.bank, this.settings, this.players.size, this.seen, this.rng, this.found); for (const c of this.deck) this.seen.add(c.q.id);
+    this.rehearsal?.before?.(); this.reset(); this.found = !!this.roster; this.acts = plansFor(this.settings.length, this.found); this.deck = this.rehearsal?.deck() ?? buildDeck(this.bank, this.settings, this.players.size, this.seen, this.rng, this.found); for (const c of this.deck) this.seen.add(c.q.id);
     this.enter('OPENING', 0); return OK;
   }
 
@@ -173,7 +176,7 @@ export class Room {
   /** The Devil's Draw: up to three fresh cards each, never more than this act has questions for. */
   private deal() {
     const rounds = this.deck.slice(this.index).filter((d, i) => d.block === this.deck[this.index].block && this.index + i < this.deck.length - 1).map(d => WORKS[d.q.mechanic]).filter(w => w.length);
-    if (!this.settings.powers || this.isFinal() || !rounds.length) return false; this.hand = 0; for (const [id, hand] of S.draw([...this.players.keys()], rounds, a => shuffle(a, this.rng))) { this.players.get(id)!.inventory = hand; this.hand = Math.max(this.hand, hand.length); } this.director.armed([...this.players.values()].filter(p => p.inventory.some(x => POWER[x].attack)).map(p => p.id)); return true;
+    if (!this.settings.powers || this.isFinal() || !rounds.length) return false; this.hand = 0; for (const [id, hand] of S.draw([...this.players.keys()], rounds, a => shuffle(a, this.rng))) { const set = this.rehearsal?.hand?.(id, this.deck[this.index].block); if (set?.length) hand.splice(0, hand.length, ...set); this.players.get(id)!.inventory = hand; this.hand = Math.max(this.hand, hand.length); } this.director.armed([...this.players.values()].filter(p => p.inventory.some(x => POWER[x].attack)).map(p => p.id)); return true;
   }
   private open(slow: number) { return this.q!.mechanic === 'blink' ? this.enter('OBSERVE', T.OBSERVE) : this.enter('QUESTION', T.ANSWER[this.q!.mechanic] + (slow > 1 ? 4 : 0)); /* nobody sees the question early, so a party gets time to read it */ }
   private advance() {

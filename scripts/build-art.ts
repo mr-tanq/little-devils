@@ -4,7 +4,7 @@ import sharp from 'sharp';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs';
 import { SCENES, renderScene } from '../content/scenes.js';
 import { PICTURES } from '../content/pictures.js';
-import { svg } from './art-kit.js';
+import { put, shelf, svg, wall } from './art-kit.js'; import { DEMO, HATS } from '../server/demo.js';
 mkdirSync('assets', { recursive: true });
 void copyFileSync;
 const png = (w: number, h: number, body: string, width: number) => new Resvg(svg(w, h, body), { fitTo: { mode: 'width', value: width }, font: { loadSystemFonts: true } }).render().asPng();
@@ -14,8 +14,12 @@ const save = async (id: string, buf: Buffer, nearest = false, w = 1280, h = 720)
   writeFileSync(`assets/${id}.png`, out);
   manifest.push({ id, file: `${id}.png`, width: w, height: h, credit: 'Little Devils original illustration', license: 'original' });
 };
+/* the rehearsal has pictures of its own, so a host never sees a real one */
+const cups = [[660, 295], [1300, 295], [340, 685], [980, 685]].map(([x, y], i) => put(['cup', 'candle', 'potion', 'skull'][i], x, y, 190)).join('');
+const invented: Record<string, string> = { 'demo-fog': `<rect width="800" height="600" fill="#33205a"/>${put('pumpkin', 400, 390, 360)}${put('hat', 400, 170, 300)}`, 'demo-dots': `<rect width="800" height="600" fill="#2f5d62"/>${put('fish', 400, 430, 330)}${put('umbrella', 400, 200, 380)}`, 'demo-near': `<rect width="800" height="600" fill="#5a2333"/>${put('cup', 400, 390, 360)}${put('crown', 370, 160, 260)}` };
+await save('demo-look', png(1600, 900, wall() + shelf(395) + shelf(785) + HATS.map(([x, y]) => put('hat', x, y, 200)).join('') + cups, 1280));
 for (const s of SCENES) await save(s.id, png(1600, 900, renderScene(s), 1280));
-for (const p of PICTURES) {
+for (const p of [...PICTURES, ...DEMO.flatMap(q => q.mechanic === 'mystery' ? [{ id: q.id, variant: q.variant, art: invented[q.id] }] : [])]) {
   const full = png(800, 600, p.art, 1200);
   // Three stages, each rendered separately: a phone or TV never receives more detail than it may show.
   for (let i = 1; i <= 3; i++) {

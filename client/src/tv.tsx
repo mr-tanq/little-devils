@@ -25,7 +25,7 @@ export function Tv({ code }: { code: string }) {
   const m = v.question?.mechanic; const lastAct = v.phase.startsWith('FINAL') || v.phase !== 'PODIUM' && v.phase !== 'LOBBY' && v.block?.name === 'The Last Bargain'; const bg = v.phase === 'LOBBY' ? 'bg/lobby' : v.phase === 'PODIUM' ? 'bg/podium' : v.phase === 'INTERMISSION' ? 'bg/recap' : lastAct ? 'bg/final' : 'bg/stage'; const join = `${origin}/play/${code}`;
   return <RoomCtx.Provider value={{ code, token: v.isHost ? token : null, roster: v.roster }}><main className={`tv ph-${v.phase} mech-${m ?? 'none'} ${lastAct ? 'last' : ''}`} style={{ backgroundImage: `url(${backdrop(bg)})` }}>
     <div className="tint" />{lastAct && <i className="glow1" />}<div className="canvas"><Screen v={v} act={act} join={join} calm={calm} />
-      {v.demo && v.phase !== 'LOBBY' && <p className="demo">Rehearsal. Invented questions, pretend players.</p>}
+      {v.demo && v.phase !== 'LOBBY' && <p className="demo">Rehearsal</p>}
       {v.paused && <div className="veil" role="status"><h1 className="title">Paused</h1><p className="lead">Nothing is lost. The host brings it back.</p></div>}
       {!online && <p className="tbar2" role="alert">Connection lost. Trying again…</p>}{v.skipped && <p className="tbar2 calmbar" role="status">Question skipped. No points changed.</p>}
       <nav className="deck" aria-label="TV controls">{!awake && <button onClick={() => { snd.unlock(); }}>Turn sound on</button>}{v.isHost && <button aria-expanded={menu} onClick={() => setMenu(!menu)}>Host controls</button>}</nav>

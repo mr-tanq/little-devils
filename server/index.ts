@@ -84,7 +84,7 @@ export async function startServer(o: Options = {}) {
       const demo = !!(d as { demo?: unknown } | null)?.demo;
       if (!mayCreate(ip)) return { ok: false, error: 'Too many new rooms from here. Wait a few minutes.', code: 'rate' }; if (rooms.size >= MAX_ROOMS) sweep(); if (rooms.size >= MAX_ROOMS) return { ok: false, error: 'The house is full. Try again later.' };
       let code: string; do code = Array.from({ length: 6 }, () => ABC[randomInt(ABC.length)]).join(''); while (rooms.has(code));
-      const room = new Room(code, uid(32), demo ? DEMO : o.bank ?? BANK, realClock, o.seed === undefined ? seeded(randomInt(2 ** 31)) : seeded(o.seed), uid, () => push(room), o.speed ?? 1, demo ? demoDeck : undefined); rooms.set(code, room); if (demo) { room.settings.length = 'quick'; const play = addBots(room, o.speed ?? 1); room.onChange = () => { push(room); play(); }; } return { ok: true, code, token: room.hostToken };
+      const room = new Room(code, uid(32), demo ? DEMO : o.bank ?? BANK, realClock, o.seed === undefined ? seeded(randomInt(2 ** 31)) : seeded(o.seed), uid, () => push(room), o.speed ?? 1, demo ? { deck: demoDeck } : undefined); rooms.set(code, room); if (demo) { room.settings.length = 'full'; const play = addBots(room, o.speed ?? 1, roster); room.onChange = () => { push(room); play(); }; } return { ok: true, code, token: room.hostToken };
     });
     on('attach', d => {
       const a = Attach.parse(d); const r = find(a.code); if (!(r instanceof Room)) return r;

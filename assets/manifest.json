@@ -1,5 +1,13 @@
 [
  {
+  "id": "demo-look",
+  "file": "demo-look.png",
+  "width": 1280,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
   "id": "bl-01",
   "file": "bl-01.png",
   "width": 1280,
@@ -594,6 +602,102 @@
  {
   "id": "my-wt-02-full",
   "file": "my-wt-02-full.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "demo-fog-s1",
+  "file": "demo-fog-s1.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "demo-fog-s2",
+  "file": "demo-fog-s2.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "demo-fog-s3",
+  "file": "demo-fog-s3.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "demo-fog-full",
+  "file": "demo-fog-full.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "demo-dots-s1",
+  "file": "demo-dots-s1.png",
+  "width": 1008,
+  "height": 756,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "demo-dots-s2",
+  "file": "demo-dots-s2.png",
+  "width": 1008,
+  "height": 756,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "demo-dots-s3",
+  "file": "demo-dots-s3.png",
+  "width": 1008,
+  "height": 756,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "demo-dots-full",
+  "file": "demo-dots-full.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "demo-near-s1",
+  "file": "demo-near-s1.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "demo-near-s2",
+  "file": "demo-near-s2.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "demo-near-s3",
+  "file": "demo-near-s3.png",
+  "width": 960,
+  "height": 720,
+  "credit": "Little Devils original illustration",
+  "license": "original"
+ },
+ {
+  "id": "demo-near-full",
+  "file": "demo-near-full.png",
   "width": 960,
   "height": 720,
   "credit": "Little Devils original illustration",
