@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'; import type { OrchestraView } from '../../../shared/mini'; import type { Instrument, Lane } from '../../../shared/orchestra'; import type { View } from '../../../shared/types'; import { elapsed } from '../../../shared/beats'; import { exact } from '../clock'; import { store } from '../net'; import { within, type Tuning } from '../../../shared/orchestra';
+import { useContext, useState, type CSSProperties, type ReactNode } from 'react'; import { COLORS } from '../../../shared/info'; import type { Avatar } from '../../../shared/types'; import { CREATURES, RoomCtx, type Mood } from '../devil'; import { useBand } from '../net'; import type { OrchestraView } from '../../../shared/mini'; import { PLAYS, type Instrument, type Lane } from '../../../shared/orchestra'; import type { View } from '../../../shared/types'; import { elapsed } from '../../../shared/beats'; import { exact } from '../clock'; import { store } from '../net'; import { within, type Tuning } from '../../../shared/orchestra';
 /** Where the song is at a moment of this device, by the common clock. Below zero before it begins. A pause holds it still. */
 export const songAt = (v: View, at = performance.now()) => { const m = v.mini as OrchestraView; return elapsed(v, exact(at)) * (m.rate ?? 1) - (m.zero ?? 0); };
 /** The settings of this device. They stay here and never touch the chart. */
@@ -7,11 +7,31 @@ export const tuning = { get(): Tuning { const [a, b] = (store.get('tuning') ?? '
 export const LANES = [{ name: 'Left', color: '#e8505b', path: 'M0-46 42 0 0 46-42 0Z' }, { name: 'Centre', color: '#efc14a', path: 'M0-40A40 40 0 1 1 0 40A40 40 0 1 1 0-40Z' }, { name: 'Right', color: '#9b7be8', path: 'M0-44 46 36-46 36Z' }] as const;
 export const Shape = ({ lane, className }: { lane: Lane; className?: string }) => <svg className={className} viewBox="-50 -50 100 100" aria-hidden="true"><path d={LANES[lane].path} fill={LANES[lane].color} stroke="#170b12" strokeWidth="6" strokeLinejoin="round" /></svg>;
 export const pic = (p: Instrument) => `/orchestra/${{ bass: 'bass', guitar: 'guitar', axe: 'guitar', drums: 'drums', keys: 'keyboards', trumpet: 'trumpet', percussion: 'percussion' }[p]}.webp`;
+/** Effects painted for the orchestra. A drawing that does not arrive leaves the old one in its place. */
+export type Effect = `fault-${Instrument}` | 'hit-good' | 'hit-perfect' | 'hit-streak' | 'band-chaos' | 'band-success';
+export const effect = (e: Effect) => `/orchestra/effects/${e}.webp`;
+/** Everything the concert needs, before it begins. */
+export const readyBand = () => { for (const p of ['bass', 'guitar', 'axe', 'drums', 'keys', 'trumpet', 'percussion'] as const) new Image().src = effect(`fault-${p}`); for (const e of ['hit-streak', 'band-chaos', 'band-success'] as const) new Image().src = effect(e); };
+/** The public drawing of a character with an instrument, if this is the instrument it was drawn with. */
+export const drawn = (creature: number, part: Instrument) => PLAYS[creature] === part && CREATURES[creature] ? `/orchestra/musicians/${CREATURES[creature].id}.webp` : null;
+/** Which drawing shows this player. Nothing yet, or none at all: the character and the instrument are put together from two pictures. Somebody with a selfie keeps their own face that way. */
+export function useMusician(avatar: Avatar, photo: boolean, part: Instrument): string | null | undefined {
+  const room = useContext(RoomCtx), fit = avatar.secret ? room.roster?.find(x => x.id === avatar.secret) : undefined, own = useBand(room.code, room.token, fit?.band && fit.plays === part ? fit.id : undefined);
+  return fit ? own : photo ? null : drawn(avatar.creature, part);
+}
+/** One musician. `old` is what stands there when there is no drawing. */
+export function Musician({ avatar, photo, part, fault, streak, mood = 'idle', old, hold }: { avatar: Avatar; photo?: boolean; part: Instrument; fault?: number; streak?: boolean; mood?: Mood; old: ReactNode; hold?: (e: HTMLElement | null) => void }) {
+  const src = useMusician(avatar, !!photo, part), [bad, spoil] = useState<string | null>(null); if (!src || src === bad) return <>{old}</>;
+  return <div className={`mg-star m-${mood} ${fault ? 'mg-slip' : ''}`}><i className="mg-spotlight" style={{ color: COLORS[avatar.color]?.hex }} /><div className="mg-body" ref={hold}><img src={src} alt="" onError={() => spoil(src)} /></div>
+    {!!fault && <Fault key={fault} part={part} painted />}{streak && !fault && <img className="mg-spark" src={effect('hit-streak')} alt="" />}</div>;
+}
 /** One instrument. What goes wrong with it is drawn on top, for a second and a half, and changes nothing else. */
 export const Gear = ({ part, fault, style }: { part: Instrument; fault?: number; style?: CSSProperties }) => <div className={`mg-gear mg-g-${part} ${fault ? 'mg-oops' : ''}`} style={style}>{part === 'axe' && <i className="mg-amp" />}<img src={pic(part)} alt="" />{!!fault && <Fault key={fault} part={part} />}</div>;
 const SNAKES = ['M14 92C2 70 30 62 18 42S34 18 24 4', 'M50 92C38 70 64 60 50 42S62 18 52 2', 'M84 92C70 72 98 62 84 44S96 20 82 6'];
-/** Stand-ins made of lines and shapes, until there are drawings for them. */
-export function Fault({ part }: { part: Instrument }) { switch (part) {
+/** `painted` stands beside a drawn musician. The others keep the small one that fits on a loose instrument. */
+export function Fault({ part, painted }: { part: Instrument; painted?: boolean }) { const [bad, spoil] = useState(false); return painted && !bad ? <img className={`mg-paint mg-pt-${part}`} src={effect(`fault-${part}`)} alt="" onError={() => spoil(true)} /> : <Sketch part={part} />; }
+/** Stand-ins made of lines and shapes. */
+function Sketch({ part }: { part: Instrument }) { switch (part) {
   case 'bass': return <svg className="mg-fault mg-snakes" viewBox="0 0 100 100" aria-hidden="true">{SNAKES.map((d, i) => { const [x, y] = [[24, 4], [52, 2], [82, 6]][i]; return <g key={i} style={{ animationDelay: `${i * .09}s` }}><path d={d} fill="none" stroke="#0f2a14" strokeWidth="9" strokeLinecap="round" /><path d={d} fill="none" stroke="#6fc05a" strokeWidth="6" strokeLinecap="round" /><circle cx={x} cy={y} r="6" fill="#6fc05a" stroke="#0f2a14" strokeWidth="1.6" /><circle cx={x - 2} cy={y - 1.5} r="1.3" /><circle cx={x + 2} cy={y - 1.5} r="1.3" /><path d={`M${x} ${y + 4}v5m0 0l-2 2.5m2-2.5l2 2.5`} stroke="#e8505b" strokeWidth="1.3" fill="none" /></g>; })}</svg>;
   case 'guitar': return <svg className="mg-fault mg-tongue" viewBox="0 0 100 100" aria-hidden="true"><path d="M34 8Q50-2 66 8L68 66Q66 96 50 96T32 66Z" fill="#e2607a" stroke="#4a1020" strokeWidth="3" /><path d="M50 14V78" stroke="#b03a56" strokeWidth="3.4" strokeLinecap="round" /><path d="M30 8Q50-8 70 8Q50 18 30 8Z" fill="#26060f" /></svg>;
   case 'axe': return <svg className="mg-fault mg-imp1" viewBox="0 0 100 100" aria-hidden="true"><path d="M34 30L24 6 44 22M66 30L76 6 56 22" fill="#f2e3c0" stroke="#2a0a10" strokeWidth="2.5" strokeLinejoin="round" /><circle cx="50" cy="40" r="23" fill="#c2303d" stroke="#2a0a10" strokeWidth="3" /><path d="M33 64Q50 56 67 64L72 92H28Z" fill="#a3222f" stroke="#2a0a10" strokeWidth="3" /><path d="M30 68L8 54M70 68L92 54" stroke="#a3222f" strokeWidth="8" strokeLinecap="round" /><circle cx="42" cy="37" r="5" fill="#ffe9a8" /><circle cx="58" cy="37" r="5" fill="#ffe9a8" /><circle cx="43" cy="38" r="2" /><circle cx="57" cy="38" r="2" /><path d="M38 49Q50 62 62 49Q50 53 38 49Z" fill="#fff" stroke="#2a0a10" strokeWidth="1.6" /></svg>;

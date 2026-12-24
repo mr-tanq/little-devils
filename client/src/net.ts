@@ -60,6 +60,15 @@ export function usePortrait(code: string, token: string | null, id: string | und
   useEffect(() => { if (!k || !token) return; let live = true; let p = portraits.get(k); if (!p) { p = Promise.all(PARTS.map(x => fetchPart(`/api/roster/${k}/${x}`, token))).then(us => { if (us.every(Boolean)) return Object.fromEntries(PARTS.map((x, i) => [x, us[i]])) as PortraitArt; portraits.delete(k); return null; }); portraits.set(k, p); } void p.then(art => { if (live) set({ k, art }); }); return () => { live = false; }; }, [k, token]);
   return !k ? null : got?.k === k ? got.art : undefined;
 }
+/** The same character with an instrument. null means there is none, and the old picture stays. */
+const bands = new Map<string, Promise<string | null>>();
+/** Asks for it once, so that it is there before the band walks on. */
+export const loadBand = (code: string, token: string, id: string) => { const k = `${code}/${id}`; let p = bands.get(k); if (!p) { p = fetchPart(`/api/roster/${k}/band`, token).then(u => { if (!u) bands.delete(k); return u; }); bands.set(k, p); } return p; };
+export function useBand(code: string, token: string | null, id: string | undefined) {
+  const [got, set] = useState<{ k: string; url: string | null } | null>(null); const k = id && token ? `${code}/${id}` : '';
+  useEffect(() => { if (!k || !token) return; let live = true; void loadBand(code, token, id!).then(url => { if (live) set({ k, url }); }); return () => { live = false; }; }, [k, token]);
+  return !k ? null : got?.k === k ? got.url : undefined;
+}
 export function usePhoto(code: string, id: string, v: number, token: string | null) {
   const [url, setUrl] = useState<string | null>(null); const k = `${code}/${id}`;
   useEffect(() => {

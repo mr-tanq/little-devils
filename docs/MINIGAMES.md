@@ -326,7 +326,9 @@ Snakes for strings, a tongue out of a guitar, a small devil out of an amplifier,
 
 The TV shows a missed note about 0.65 s later than the phone, because a tap may still be on its way.
 
-**Art.** Stage and instruments from art pack v1. The mistakes are drawn in code (`Fault` in `client/src/mini/orchestra-kit.tsx`) and are stand-ins. The conductor is the host. **Voice.** 24 new lines (`orc-*`), same host.
+**Art.** The stage is from art pack v1, the musicians and effects from v2. Every character is drawn with its instrument: the ten public ones in `client/public/orchestra/musicians`, the secret ones in the sealed file (`band` in `scripts/roster-voice.ts`). `scripts/orchestra-art.ts` prepares the public pack. Each fault has its drawing, two clouds rise in the chaos, stars mark a run of eight, and confetti falls on a good concert. On a phone a star or a burning note marks each hit.
+
+Somebody with a selfie keeps their own face: character and instrument are then put together from two pictures, as in v1. The same happens when a drawing does not arrive. The conductor is the host. **Voice.** 24 new lines (`orc-*`), same host.
 
 **There are no separate recordings of the instruments.** The full song plays all the time, and nobody can silence a part. With separate tracks, `perform()` could play them side by side on the same clock.
 
