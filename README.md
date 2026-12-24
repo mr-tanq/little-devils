@@ -104,7 +104,7 @@ Or choose **New > Web Service**, paste the repository address and enter: build `
 | `npx tsx tests/e2e/roster.ts` | Secret characters from five taps to the podium. `FAKE_ROSTER=1` uses invented ones |
 | `npx tsx tests/e2e/pictures.ts` | Every picture question once on a TV page; prints ids and counts only, saves nothing |
 | `npx tsx tests/e2e/recap.ts` | The Devil's Recap with invented questions: `act` for a whole act really played, `gallery` for every kind of moment, `break` for the verdicts and the stakes before the last act |
-| `npx tsx tests/e2e/break.ts` | The ten-tap ice, the moving answers of the Voodoo Curse and the Devil's Break. `ice`, `curse` or `rest` for one of them |
+| `npx tsx tests/e2e/break.ts` | The ice, the smoke, the dizziness, the moving answers of the Voodoo Curse and the Devil's Break. `ice`, `smoke`, `curse` or `rest` for one of them |
 | `npx tsx tests/e2e/exact.ts` | A number guessed to the digit, a short hand of cards, and the acts before the secret characters are found |
 | `npx tsx tests/e2e/impostor.ts 6` | A whole round of The Devil Among Us with 5, 6 or 10 phones |
 | `npx tsx tests/e2e/alibi.ts 6` | A whole round of The Devil's Alibi with 3 to 10 phones |
