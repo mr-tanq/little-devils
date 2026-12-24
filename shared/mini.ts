@@ -1,5 +1,5 @@
 // What a screen may know about a mini-game. Every mini-game adds one member to MiniView; everything else about the room stays in View.
-export type MiniId = 'impostor';
+export type MiniId = 'impostor' | 'alibi';
 interface Base { /** Who plays this round. Somebody who was away when it began watches until the next one. */ who: string[]; /** Rounds of this game finished since the lobby. */ round: number; /** It is an act of the show, and its points count. Otherwise it is practice. */ show?: true }
 export type ImpostorStep = 'title' | 'tutorial' | 'ready' | 'role' | 'clue' | 'talk' | 'vote' | 'reveal' | 'over' | 'void';
 /** Sent once the votes have closed, never before. */
@@ -13,9 +13,24 @@ export interface ImpostorView extends Base {
   /** Only ever on the phone it belongs to. */
   mine?: { role: 'devil' | 'innocent'; /** Never there for the devil. */ word?: string; clue?: string; vote?: string };
 }
-export type MiniView = ImpostorView;
+export type AlibiStep = 'title' | 'tutorial' | 'ready' | 'charge' | 'write' | 'parade' | 'gallery' | 'vote' | 'reveal' | 'over' | 'void';
+/** One excuse with its author. Sent once the votes have closed, never before. `by` is empty when the author has left. */
+export interface AlibiEntry { id: string; by: string; name: string; votes: number; points: number }
+export interface AlibiResult { entries: AlibiEntry[]; /** The letters with the most votes, if there were any. */ winners: string[]; /** Nobody voted. */ mute?: true; /** There was only one excuse, so there was nothing to vote for. */ lone?: true }
+export interface AlibiView extends Base {
+  id: 'alibi'; step: AlibiStep; need: number; charge?: string;
+  /** The excuses, shuffled and lettered. Nothing here says whose they are. */ cards?: { id: string; text: string }[];
+  result?: AlibiResult; /** Nobody wrote anything. */ silent?: true;
+  /** Only ever on the phone it belongs to. */ mine?: { text?: string; /** The letter they cannot vote for. */ own?: string; vote?: string };
+}
+/** The longest excuse, in letters as people count them. */
+export const EXCUSE = 140;
+/** Cuts a text into what people call letters, so an emoji is one. */
+export const letters = (s: string): string[] => { const S = (Intl as { Segmenter?: typeof Intl.Segmenter }).Segmenter; return S ? Array.from(new S(undefined, { granularity: 'grapheme' }).segment(s), x => x.segment) : [...s]; };
+export type MiniView = ImpostorView | AlibiView;
 export const MINI: Record<MiniId, { name: string; tag: string; how: string }> = {
   impostor: { name: 'The Devil Among Us', tag: 'One of you is lying', how: 'Everybody knows the word. One of you does not.' },
+  alibi: { name: 'The Devil’s Alibi', tag: 'The funniest excuse wins', how: 'One absurd charge. Everybody invents an excuse.' },
 };
 /** The longest clue. */
 export const CLUE = 24;

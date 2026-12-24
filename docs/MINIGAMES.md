@@ -1,13 +1,15 @@
 # Mini-games
 
-**The Devil Among Us** is the first of five. It is an act of the show, between two others, and it can be tried from the lobby (**Mini-games**). It needs 3 players and is written for 5 or 6. The quiz questions, powers and their scoring are untouched.
+Two of five are here: **The Devil Among Us** and **[The Devil's Alibi](#the-devils-alibi)**. Each is an act of the show, between two others, and can be tried from the lobby (**Mini-games**). They need 3 players and are written for 5 or 6. The quiz questions, powers and their scoring are untouched.
 
 ## In the show
-- It follows one act of every length: the third of Quick, the fourth of Classic and Full. `SPOTS` in `server/room.ts` holds the places. It makes a show about three and a half minutes longer.
-- Its points count in the evening's total, and it gets a Devil's Recap like any other act. No powers are dealt for it.
-- With more mini-games, Classic has room for two and Full for three. A show never plays the same one twice, and picks the ones the room has seen least. No word comes back in the same room until all are used.
+- `SPOTS` in `server/room.ts` holds the places: Quick has one, after its third act, Classic two and Full three. Each mini-game makes a show about three and a half minutes longer.
+- Their points count in the evening's total, and each gets a Devil's Recap like any other act. No powers are dealt for them.
+- A show never plays the same one twice, and picks the ones the room has seen least. No word or charge comes back in the same room until all are used.
 - It never stops the evening. With fewer than three people it is left out. If somebody does not tap Ready within two minutes the show goes on without it, and the host can skip it sooner.
 - In the lobby it is practice: any number of rounds, and the points are shown but not kept.
+
+# The Devil Among Us
 
 ## Decided
 | Question | Answer |
@@ -42,7 +44,7 @@ Title 5 s, tutorial about 30 s, everybody ready, role 5 s, clue 20 s, discussion
 | What a screen may receive | `shared/mini.ts` |
 | TV, phone, host's buttons, styles | `client/src/mini/` |
 
-The room (`server/room.ts`) keeps the clock, pause, reconnection, stale taps and scoring. A mini-game supplies only its steps, so the next four are a class, a screen for the TV and one for the phone.
+The room (`server/room.ts`) keeps the clock, pause, reconnection, stale taps and scoring. A mini-game supplies only its steps, so the next ones are a class, a screen for the TV and one for the phone, and a line in `server/mini/index.ts`.
 
 **Secrets.** The server draws the devil and the word. Each phone receives its own role and nothing about the others; the TV and the host's phone receive neither role nor word before the reveal. Clues leave the server when the clue phase closes, votes when the vote closes. The word library is not in the files the phones download.
 
@@ -88,3 +90,52 @@ The times follow the recordings, so a new script needs new recordings.
 | `npx tsx tests/e2e/impostor.ts 6` | A whole round with a TV browser and that many phone browsers. Use 5, 6 or 10 |
 | `npx tsx tests/e2e/impostor-rehearsal.ts` | A round with the pretend players of the rehearsal, then the quiz |
 | `npx tsx tests/e2e/impostor-endings.ts` | The TV with the longest names: devil escapes, tie, no votes, cancelled round |
+
+# The Devil's Alibi
+One absurd charge. Everybody writes an excuse, the excuses go up without names, and the room votes for the funniest.
+
+| Step | Time | What happens |
+|---|---|---|
+| Title, tutorial, ready | 5 s, about 30 s, everybody | As in the other mini-games |
+| Charge | about 10 s | The host reads the room its rights. The charge appears on the TV and the phones |
+| Write | 35 s | Up to 140 letters. Closes early once everybody has sent theirs. The TV shows how many are in, never whose |
+| Parade | 4 to 11 s each | One card at a time, longer for longer texts. The host reacts to every second one |
+| All together | 15 s | The cards side by side. The host can open the vote sooner |
+| Vote | 15 s | One vote, not for your own, no changes. Closes early |
+| Reveal | about 11 s | Votes, authors, the winner in the light, points |
+
+**Points.** 2 for each vote, 2 more for the most votes, 10 at most. Everybody who shares the first place gets the extra 2. In the show they count for the evening, in practice they are only shown. All numbers are in `ALIBI` at the top of `server/mini/alibi.ts`.
+
+| It happens | The game does |
+|---|---|
+| Somebody writes nothing | No card, and they still vote |
+| Typed but not sent when the time runs out | The phone sends it in the last second. A reload keeps the text too |
+| Nobody writes | Round over, no points |
+| Only one excuse | Nothing to vote for: its author is named, no points |
+| Nobody votes | The authors are named, no winner, no points |
+| A phone drops out | It finds its text, letter and vote where they were. The room does not wait for it longer than 5 seconds |
+| Somebody leaves for good | An excuse nobody has read yet goes with them. After that it stays, or the gap would say whose it was |
+
+**Secrets.** The order is shuffled when writing closes, so a letter says nothing about seats or speed. A phone is told only which letter is its own. The TV, the host's phone and the others learn authors and totals at the reveal. Who voted for what is never shown. Texts live in memory with the room and go nowhere else.
+
+**Where the brief and the art pack differ.** The pack's README asks for 45 s of writing, 60 s of cards, 120 letters and 10 points for a win. The brief came with 35 s, 140 letters and points per vote marked as confirmed, so the brief is what was built.
+
+**Charges.** 200 from the art pack, twenty in each of ten themes, in `content/mini/charges.ts`. The themes take turns. The rehearsal has three of its own.
+
+**Art.** The infernal court and the parchment card of art pack v1. **Voice.** 39 new lines (`alb-*`), recorded with the same host. Each has its text on the screen, and the game goes on if a recording is missing. Nothing is outstanding.
+
+| Test | Covers |
+|---|---|
+| `npx vitest run tests/unit/alibi.test.ts` | Points, limits, every rule above, what each screen receives, both mini-games in one show |
+| `npx tsx tests/e2e/alibi.ts 6` | A whole round with a TV browser and 3 to 10 phone browsers |
+| `npx tsx tests/e2e/alibi-endings.ts` | Ties, no votes, one excuse, no excuse, longest names and texts, and the rehearsal |
+
+### To try by hand
+Nothing here has been checked on real hardware.
+
+1. TV: open the site, **Watch a rehearsal**, **Mini-games**, **The Devil's Alibi**. Is a full card readable from the sofa? Is the host louder than the music?
+2. Samsung phones (Chrome and Samsung Internet): does the keyboard leave the charge and the button in view? Try Greek, emoji, swipe typing and dictation.
+3. Lock a phone while writing and unlock it. The text should still be there.
+4. Type something and do not send it. It should go in by itself at the end.
+5. Look for your own card in the vote. It should be marked and closed.
+6. Pause and resume from the host's phone while people write.

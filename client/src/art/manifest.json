@@ -614,6 +614,10 @@
    "file": "backgrounds/mini-impostor-reveal.webp",
    "final": true
   },
+  "bg/mini-alibi": {
+   "file": "backgrounds/mini-alibi.webp",
+   "final": true
+  },
   "bg/phone": {
    "file": "backgrounds/phone.svg",
    "final": false
@@ -732,6 +736,10 @@
   },
   "fx/confetti": {
    "file": "fx/confetti.webp",
+   "final": true
+  },
+  "mini/alibi-card": {
+   "file": "minigames/alibi-card.webp",
    "final": true
   }
  }

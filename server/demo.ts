@@ -1,6 +1,6 @@
 // Rehearsal: invented questions and pretend players, so the host can watch the whole show, with everything a real evening can bring, without seeing a real question.
 import type { Extra, Mechanic, Option, Portrait, Power, Question } from '../shared/types.js';
-import { type Card } from './deck.js'; import { BLUFFS, REHEARSAL } from '../content/mini/words.js';
+import { type Card } from './deck.js'; import { BLUFFS, REHEARSAL } from '../content/mini/words.js'; import { DRILLS } from '../content/mini/charges.js'; import type { AlibiView } from '../shared/mini.js';
 import type { Room } from './room.js';
 const o = (...t: string[]): Option[] => t.map((text, i) => ({ id: 'abcd'[i], text }));
 const base = (id: string, prompt: string, explanation: string) => ({ id: `demo-${id}`, category: 'WTF' as const, difficulty: 'medium' as const, prompt, explanation, sources: [], tags: ['demo'] });
@@ -66,9 +66,9 @@ export function addBots(room: Room, speed = 1, secret?: { list: Portrait[]; extr
     if (room.phase === 'LOBBY') { for (const b of bots) if (room.players.has(b)) queueMicrotask(() => room.act(b, 'ready', {})); return; }
     if (room.phase === 'MINI') { /* they know only what their own phone shows them */ const step = room.view('tv').mini!.step; bots.forEach((b, i) => { const go = () => {
       if (room.phaseId !== id || !room.players.has(b)) return; if (room.paused) { later(go, 700); return; } const m = room.view('player', b).mini!, act = (t: string, x: { value?: unknown; target?: string } = {}) => room.act(b, t, { phaseId: id, ...x });
-      if (step === 'ready') act('ready'); if (step === 'clue' && m.mine) act('clue', { value: m.mine.word ? REHEARSAL.find(w => w.text.en === m.mine!.word)!.hints[i] : BLUFFS[i] });
+      if (step === 'ready') act('ready'); if (m.id === 'alibi') { if (step === 'write' && m.mine) act('excuse', { value: DRILLS.find(d => d.text.en === m.charge)?.excuses[i] ?? 'I plead the fifth cocktail.' }); if (step === 'vote' && m.mine) { const l = m.cards!.filter(c => c.id !== m.mine!.own); /* the room likes whoever would climb the most, so the host also sees a comeback */ const all = [...room.players.values()].filter(p => m.who.includes(p.id)), climb = (p: { score: number }) => all.filter(o => o.score > p.score && o.score < p.score + 10).length, poor = [...all].sort((x, y) => climb(y) - climb(x))[0]?.id, pity = poor && poor !== b ? (room.view('player', poor).mini as AlibiView).mine?.own : undefined; if (l.length) act('vote', { target: pity ? pity : any(l).id }); } return; } if (step === 'clue' && m.mine) act('clue', { value: m.mine.word ? REHEARSAL.find(w => w.text.en === m.mine!.word)!.hints[i] : BLUFFS[i] });
       if (step === 'vote' && m.mine) { const others = m.who.filter(x => x !== b), odd = m.clues!.find(c => c.id !== b && c.text && BLUFFS.includes(c.text)); act('vote', { target: odd && Math.random() < .55 ? odd.id : any(others) }); } };
-      later(go, ({ ready: 2600, clue: 4000, vote: 2500 }[step as string] ?? 1000) / speed + i * 900 / speed + Math.random() * 1200 / speed); }); return; }
+      later(go, ({ ready: 2600, clue: 4000, write: 5000, vote: 2500 }[step as string] ?? 1000) / speed + i * 900 / speed + Math.random() * 1200 / speed); }); return; }
     if (!['POWER_SELECT', 'QUESTION', 'BLUFF_WRITE', 'BLUFF_VOTE', 'FINAL_WAGER', 'FINAL_QUESTION'].includes(room.phase)) return; const scene = SHOW.find(s => room.card === `demo-${s.id}`), order = scene?.go.split(' ') ?? [];
     bots.forEach((b, i) => { const turn = order.findIndex(x => +x[0] === i), mine = order[turn]; const go = () => {
       if (room.phaseId !== id || !room.players.has(b)) return; if (room.paused) { later(go, 700); return; }
