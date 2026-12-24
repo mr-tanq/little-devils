@@ -1,0 +1,86 @@
+{
+  "roomId": "haunted-library",
+  "difficulty": "normal",
+  "before": {
+    "s01": "red-book",
+    "s02": "skull",
+    "s03": "hourglass",
+    "s04": "potion-green",
+    "s05": "quill-inkpot",
+    "s06": "teal-book",
+    "s07": "envelope",
+    "s08": null,
+    "s09": "globe",
+    "s10": "raven",
+    "s11": "mantel-clock",
+    "s12": "candle-lit",
+    "s13": "knight-wooden",
+    "s14": "compass",
+    "s15": "scroll",
+    "s16": "pocket-watch",
+    "s17": "crystal-ball",
+    "s18": "chest-closed",
+    "s19": "skull",
+    "s20": null
+  },
+  "after": {
+    "s01": "red-book",
+    "s02": "skull",
+    "s03": "hourglass",
+    "s04": "potion-purple",
+    "s05": "quill-inkpot",
+    "s06": "teal-book",
+    "s07": null,
+    "s08": "envelope",
+    "s09": "globe",
+    "s10": null,
+    "s11": "mantel-clock",
+    "s12": "candle-unlit",
+    "s13": "knight-wooden",
+    "s14": "compass",
+    "s15": "scroll",
+    "s16": "pocket-watch",
+    "s17": "crystal-ball",
+    "s18": "chest-open",
+    "s19": "skull",
+    "s20": null
+  },
+  "changes": [
+    {
+      "id": "c1",
+      "kind": "variant",
+      "slots": [
+        "s04"
+      ]
+    },
+    {
+      "id": "c2",
+      "kind": "variant",
+      "slots": [
+        "s12"
+      ]
+    },
+    {
+      "id": "c3",
+      "kind": "variant",
+      "slots": [
+        "s18"
+      ]
+    },
+    {
+      "id": "c4",
+      "kind": "remove",
+      "slots": [
+        "s10"
+      ]
+    },
+    {
+      "id": "c5",
+      "kind": "move",
+      "slots": [
+        "s07",
+        "s08"
+      ]
+    }
+  ]
+}

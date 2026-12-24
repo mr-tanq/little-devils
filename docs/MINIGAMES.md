@@ -1,11 +1,12 @@
 # Mini-games
 
-Two of five are here: **The Devil Among Us** and **[The Devil's Alibi](#the-devils-alibi)**. Each is an act of the show, between two others, and can be tried from the lobby (**Mini-games**). They need 3 players and are written for 5 or 6. The quiz questions, powers and their scoring are untouched.
+Three of five are here: **The Devil Among Us**, **[The Devil's Alibi](#the-devils-alibi)** and **[The Haunted Room](#the-haunted-room)**. Each is an act of the show, between two others, and can be tried from the lobby (**Mini-games**). They need 3 players and are written for 5 or 6. The quiz questions, powers and their scoring are untouched.
 
 ## In the show
 - `SPOTS` in `server/room.ts` holds the places: Quick has one, after its third act, Classic two and Full three. Each mini-game makes a show about three and a half minutes longer.
 - Their points count in the evening's total, and each gets a Devil's Recap like any other act. No powers are dealt for them.
 - A show never plays the same one twice, and picks the ones the room has seen least. No word or charge comes back in the same room until all are used.
+- A rehearsal plays every mini-game there is, so it has one more place for each that a real show leaves out.
 - It never stops the evening. With fewer than three people it is left out. If somebody does not tap Ready within two minutes the show goes on without it, and the host can skip it sooner.
 - In the lobby it is practice: any number of rounds, and the points are shown but not kept.
 
@@ -139,3 +140,59 @@ Nothing here has been checked on real hardware.
 4. Type something and do not send it. It should go in by itself at the end.
 5. Look for your own card in the vote. It should be marked and closed.
 6. Pause and resume from the host's phone while people write.
+
+# The Haunted Room
+A room to remember, a moment of darkness, and a few things that are no longer the same.
+
+| Step | Time | What happens |
+|---|---|---|
+| Title, tutorial, ready | 5 s, about 35 s, everybody | The tutorial plays the fixed example of the art pack. On the Ready screen the host can change how hard it is |
+| Door | 4 s | The name of the room, and how many things will change |
+| Look | 20 s | The room, on the TV only |
+| Dark | 3 s | Black, with a pair of eyes. Nothing flashes |
+| Search | 25 s | The changed room on the TV and on every phone. Tap, tap again to undo, pinch, drag, lock. Closes early once everybody has locked |
+| Reveal | about 18 s | Every change at once, then and now in turn, and then the scores. The phones show what each person found, missed and guessed |
+
+**Points.** 2 for each change found, 1 less for each wrong mark. A move is one change, and either end finds it once. Whoever has the most wins, ties share it, and nobody wins with nothing. The numbers are in `HAUNTED` at the top of `server/mini/haunted.ts`.
+
+| Hard as | Changes | Things in the room |
+|---|---|---|
+| Easy | 3 | 14 |
+| Normal | 5 | 19 |
+| Hard | 7 | 25, fewer where the room is small |
+
+| It happens | The game does |
+|---|---|
+| Nobody locks | At 25 s the marks count as they stand |
+| A phone reloads or drops out | It finds its marks. The room waits 5 seconds for it |
+| Somebody marks the wall or the floor | A small ring, and a wrong answer. A second tap beside it takes it back |
+| Dragging or pinching | Never marks anything |
+| Somebody leaves for good | Their marks go with them |
+
+**Secrets.** The server makes both rooms. The first is sent to the TV and the host's screen while it is on show, and never to a phone. The answers leave at the reveal. All 48 props are fetched each time, so what a phone downloads tells nothing.
+
+**The rooms.** Six, each with its own places for things. A room comes back once the others have been seen. A change never touches the place of another, nothing appears that has a double in the room, and no two things look the same. `server/mini/haunting.ts` makes them, and the same dice give the same room.
+
+**Built as a proposal.**
+| Question | Built as |
+|---|---|
+| Difficulty | Normal, unless the host changes it on the Ready screen |
+| A round below zero | Shown as it is. The evening's total stops at 0, as in the quiz |
+| Whether players know how many things change | Yes, before they look |
+| Marks per person | 20 at most |
+
+**Art.** Rooms and props are the runtime files of art pack v1, in `client/public/haunted/`. The props were saved smaller for the phones; the atlases are in `art-source/haunted/`. **Voice.** 26 new lines (`hau-*`), recorded with the same host.
+
+| Test | Covers |
+|---|---|
+| `npx vitest run tests/unit/haunted.test.ts` | 720 generated rooms, the example of the pack, taps, points, timing, what each screen receives, reconnection, host controls, the evening's total, the rehearsal |
+| `npx tsx tests/e2e/haunted.ts 6 normal` | A whole round with a TV browser and 3 to 10 phones: upright, sideways, zoomed in, reloaded. Also `easy` and `hard` |
+
+### To try by hand
+Nothing here has been checked on real hardware.
+
+1. TV: can you tell the props apart from the sofa? The dark ones, on the high shelves, are the test.
+2. Samsung phones: pinch, drag and tap in Chrome and Samsung Internet. The page itself must not zoom.
+3. Turn the phone while searching. The marks stay on their things.
+4. Lock the phone's screen during the search and open it again.
+5. Play Easy and Hard. Is Normal the right start for this group?
