@@ -202,7 +202,7 @@ export class Room {
     if (this.isFinal()) return this.enter('FINAL_WAGER', T.FINAL_WAGER);
     // A lie is written in peace. The cards come out before the vote.
     if (this.q!.mechanic !== 'fake' && this.tempted()) return this.enter('POWER_SELECT', this.powerTime());
-    this.enter('READ', this.settings.pace === 'party' ? 5 : T.READ);
+    this.enter('READ', this.settings.pace === 'party' ? 4 : T.READ);
   }
   private powerTime() { return this.settings.pace === 'party' ? T.POWER + 1 : T.POWER; }
   private powered() { return this.settings.powers && !this.isFinal() && !!this.q && WORKS[this.q.mechanic].length > 0; }
@@ -228,7 +228,7 @@ export class Room {
       case 'OBSERVE': return this.enter('QUESTION', T.ANSWER.blink + (slow > 1 ? 4 : 0));
       case 'BLUFF_WRITE': this.buildBluffs(); return this.tempted() ? this.enter('POWER_SELECT', this.powerTime()) : this.enter('BLUFF_VOTE', T.BLUFF_VOTE);
       case 'QUESTION': case 'BLUFF_VOTE': case 'FINAL_QUESTION': { this.score(); return this.enter('LOCKED', T.LOCKED); }
-      case 'LOCKED': this.apply(); return this.enter(this.isFinal() ? 'FINAL_REVEAL' : 'REVEAL', (this.isFinal() ? 10 : T.REVEAL[this.q!.mechanic] + /* one more lie, a little more time */ Math.max(0, (this.reveal?.fakes?.length ?? 0) - 5) * 1.2) * slow);
+      case 'LOCKED': this.apply(); return this.enter(this.isFinal() ? 'FINAL_REVEAL' : 'REVEAL', (this.isFinal() ? 10 : T.REVEAL[this.q!.mechanic] + /* one more lie, a little more time */ Math.max(0, (this.reveal?.fakes?.length ?? 0) - 5) * 1.2) * /* the last one keeps its drama */ (slow > 1 && !this.isFinal() ? 1.15 : slow));
       case 'REVEAL': { const end = this.endOfAct(); return end ? this.wrap() : this.next(); }
       case 'INTERMISSION': return this.curtain();
       case 'FINAL_WAGER': return this.enter('FINAL_QUESTION', T.FINAL_QUESTION);
