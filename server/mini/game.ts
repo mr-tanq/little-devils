@@ -9,7 +9,8 @@ export interface Table {
   /** Opens a step of the game. Without seconds it waits for people instead of the clock. */ step(seconds: number | null): void;
   /** Adds time to the step that is running. */ extend(seconds: number): void;
   pay(points: Record<string, number>): void;
-  /** Back to the lobby. */ close(): void;
+  /** Whether this is an act of the show. Then it goes on by itself, and there is one round. */ show: boolean;
+  /** The mini-game is finished. The show goes on, or everybody returns to the lobby. */ close(): void;
 }
 export interface Move { value?: unknown; target?: string }
 export interface MiniGame {

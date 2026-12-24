@@ -3,11 +3,15 @@ import type { Ack, Attack, Avatar, Award, Cast, Effect, Length, Option, Phase, P
 import { BREAK, LAST, POWER, WORKS } from '../shared/info.js';
 import { bankFor, buildDeck, plansFor, type BlockPlan, shuffle, type Card, type Rng } from './deck.js';
 import * as S from './scoring.js';
-import { Impostor } from './mini/impostor.js'; import type { MiniGame, Table } from './mini/game.js'; import { REHEARSAL, WORDS } from '../content/mini/words.js'; import type { MiniId } from '../shared/mini.js';
+import { Impostor, RULES } from './mini/impostor.js'; import type { MiniGame, Table } from './mini/game.js'; import { REHEARSAL, WORDS } from '../content/mini/words.js'; import { MINI, type MiniId } from '../shared/mini.js';
 import { Director } from './director.js'; import { pointsAt } from '../shared/beats.js'; import { verdict } from '../shared/voice.js';
 
 export interface Clock { now(): number; set(fn: () => void, ms: number): unknown; clear(h: unknown): void }
 export const realClock: Clock = { now: () => Date.now(), set: (f, ms) => setTimeout(f, ms), clear: h => clearTimeout(h as NodeJS.Timeout) };
+/** The acts a mini-game may follow, the best place first. With more mini-games than places, a show plays the ones the room knows least. */
+export const SPOTS: Record<Length, number[]> = { quick: [2], classic: [3, 1], full: [3, 1, 5] };
+/** One mini-game with its tutorial, a moment to get ready and the look back. */
+const MINI_TIME = 205;
 export const T = { INTRO: 10.5, DEAL: 9.5, POWER: 6, READ: 4.6, OBSERVE: 8, LOCKED: 1.8, FINAL_WAGER: 18, FINAL_QUESTION: 25, BLUFF_WRITE: 28, BLUFF_VOTE: 22,
   ANSWER: { pick: 20, almost: 22, blink: 18, real: 15, mystery: 21, order: 25, read: 18, who: 18, odd: 20, fake: 0 } as Record<Question['mechanic'], number>,
   REVEAL: { pick: 8, almost: 9, fake: 14, blink: 9, real: 8, mystery: 8, order: 9, read: 8, who: 11, odd: 8 } as Record<Question['mechanic'], number> };
@@ -47,15 +51,18 @@ export class Room {
   private maybeAgain() { if (this.phase !== 'PODIUM') return; const here = this.staying(); if (here.length >= MIN && here.every(p => this.again.has(p.id))) { this.toLobby(); this.start(); } }
 
   // ---- mini-games ----------------------------------------------------------
-  private mini: MiniGame | null = null; private played = new Map<MiniId, Set<string>>();
-  private table(): Table { return {
-    rng: this.rng, now: () => this.clock.now(), here: () => [...this.players.values()].filter(p => p.connected).map(p => p.id), name: id => this.players.get(id)?.name ?? '',
-    changed: () => { this.bump(); this.maybeClose(); }, step: s => this.enter('MINI', s), close: () => this.toLobby(), pay: points => { for (const [id, n] of Object.entries(points)) { const p = this.players.get(id); if (p) p.score += n; } },
+  private mini: MiniGame | null = null; private played = new Map<MiniId, Set<string>>(); /** Which mini-game follows which act tonight. */ private program = new Map<number, MiniId>(); private times = new Map<MiniId, number>(); /** The mini-game the room is looking back at. */ private side: MiniId | null = null;
+  private table(show: boolean): Table { return {
+    show, rng: this.rng, now: () => this.clock.now(), here: () => [...this.players.values()].filter(p => p.connected).map(p => p.id), name: id => this.players.get(id)?.name ?? '',
+    changed: () => { this.bump(); this.maybeClose(); }, step: s => this.enter('MINI', s), close: () => { if (!show) return this.toLobby(); const v = this.mini!.view(), scored = v.step === 'over'; this.mini = null; if (!scored) return this.next(); this.side = v.id; this.enter('INTERMISSION', 0); }, pay: points => { if (show) for (const [id, n] of Object.entries(points)) { const p = this.players.get(id); if (p) p.score += n; } },
     extend: s => { const ms = s * 1000 / this.speed; if (!this.deadline) return; this.deadline += ms; if (this.paused) this.paused.left += ms; else { this.stop(); this.arm(this.deadline - this.clock.now()); } this.bump(); } }; }
   private openMini(id: unknown): Ack {
     if (this.phase !== 'LOBBY') return fail('Mini-games start from the lobby.'); if (id !== 'impostor') return fail('There is no such game.');
-    this.reset(); const used = this.played.get(id) ?? new Set<string>(); this.played.set(id, used); this.rehearsal?.before?.(); this.mini = new Impostor(this.table(), this.rehearsal ? REHEARSAL : WORDS, used); this.mini.begin(); return OK;
+    this.reset(); this.rehearsal?.before?.(); this.play(id, false); return OK;
   }
+  private play(id: MiniId, show: boolean) { const used = this.played.get(id) ?? new Set<string>(); this.played.set(id, used); this.mini = new Impostor(this.table(show), this.rehearsal ? REHEARSAL : WORDS, used); this.mini.begin(); }
+  /** Which mini-games tonight's show has, and after which acts: the ones this room has seen least, and none twice. */
+  private book() { this.program.clear(); const games = shuffle(Object.keys(MINI) as MiniId[], this.rng).sort((a, b) => (this.times.get(a) ?? 0) - (this.times.get(b) ?? 0)); for (const after of SPOTS[this.settings.length]) { const g = games.shift(); if (g) this.program.set(after, g); } }
 
   // ---- players -------------------------------------------------------------
   join(name: unknown, avatar: Avatar): Ack {
@@ -93,7 +100,7 @@ export class Room {
       this.startedAt += gone; this.deadline! += gone; for (const l of this.effects.values()) for (const e of l) e.until += gone; const left = this.paused.left; this.paused = null; this.arm(left); this.mysteryTimers(); this.effectTimer(); this.bump(); this.maybeClose(); return OK;
     }
     if (type === 'kick') { const p = this.players.get(a.playerId ?? ''); if (!p) return fail('That player is not here.'); if (!['LOBBY', 'INTERMISSION', 'PODIUM', 'MINI'].includes(this.phase)) return fail('Players can only be removed between rounds.'); if (['INTERMISSION', 'MINI'].includes(this.phase) && p.connected) return fail('Only players who left can be removed during a game.'); this.remove(p.id); return OK; }
-    if (type === 'end') { this.again.clear(); if (this.phase === 'LOBBY') return fail('No game is running.'); if (this.mini) { this.toLobby(); return OK; } this.paused = null; this.pending = null; this.enter('PODIUM', null); return OK; }
+    if (type === 'end') { this.again.clear(); if (this.phase === 'LOBBY') return fail('No game is running.'); if (this.mini && !this.mini.view().show) { this.toLobby(); return OK; } this.mini = null; this.side = null; this.paused = null; this.pending = null; this.enter('PODIUM', null); return OK; }
     if (type === 'replay') { if (this.phase !== 'PODIUM') return fail('Finish this game first.'); this.toLobby(); return this.start(); }
     if (type === 'lobby') { if (this.phase !== 'PODIUM') return fail('Finish this game first.'); this.toLobby(); return OK; }
     if (type === 'skip') {
@@ -109,7 +116,7 @@ export class Room {
     }
     return fail('Unknown action.');
   }
-  private toLobby() { this.mini = null;  for (const id of this.quit) this.players.delete(id); this.quit.clear(); this.again.clear(); this.stop(); this.reset(); this.phase = 'LOBBY'; this.phaseId = `p${++this.seq}`; this.deadline = null; this.paused = null; for (const p of this.players.values()) p.ready = false; this.bump(); }
+  private toLobby() { this.mini = null; this.side = null; for (const id of this.quit) this.players.delete(id); this.quit.clear(); this.again.clear(); this.stop(); this.reset(); this.phase = 'LOBBY'; this.phaseId = `p${++this.seq}`; this.deadline = null; this.paused = null; for (const p of this.players.values()) p.ready = false; this.bump(); }
   /** Pretend players may peek. Real rooms never answer this. */
   get card() { return this.rehearsal && this.q?.id; }
   rehearsalAnswer(): unknown { if (!this.rehearsal || !this.q) return undefined; return this.q.mechanic === 'almost' ? this.q.answer : this.q.mechanic === 'order' ? this.q.liveOrder!.map(o => o.id) : this.q.mechanic === 'fake' ? this.options.find(o => o.truth)?.id : this.q.liveCorrect; }
@@ -119,7 +126,7 @@ export class Room {
     if (this.phase !== 'LOBBY') return fail('The game is already running.');
     const here = [...this.players.values()].filter(p => p.connected); if (here.length < MIN) return fail(`You need at least ${MIN} players on their phones.`);
     this.rehearsal?.before?.(); this.reset(); this.found = !!this.roster; this.acts = plansFor(this.settings.length, this.found); this.deck = this.rehearsal?.deck() ?? buildDeck(this.bank, this.settings, this.players.size, this.seen, this.rng, this.found); for (const c of this.deck) this.seen.add(c.q.id);
-    this.enter('OPENING', 0); return OK;
+    this.book(); this.enter('OPENING', 0); return OK;
   }
 
   // ---- phases --------------------------------------------------------------
@@ -141,7 +148,7 @@ export class Room {
     switch (phase) {
       case 'INTRO': return this.isFinal() && this.index > 0 && this.actOf(this.index - 1) === BREAK ? this.director.lastCall() : this.director.act(this.actOf(this.index), this.found);
       case 'DEAL': return this.director.deal(this.hand); case 'POWER_SELECT': return this.director.game(this.q!.mechanic, true); case 'READ': return this.director.game(this.q!.mechanic, false); case 'LOCKED': return this.isFinal() ? this.director.lastLock() : null;
-      case 'INTERMISSION': return this.director.recap(ps, this.before(), { act: this.actOf(this.index), votes: this.actOf(this.index) === BREAK, last: this.actOf(this.index + 1) === LAST });
+      case 'INTERMISSION': return this.side ? this.director.recap(ps, this.before(), { act: MINI[this.side].name, votes: false, last: false }) : this.director.recap(ps, this.before(), { act: this.actOf(this.index), votes: this.actOf(this.index) === BREAK, last: this.actOf(this.index + 1) === LAST });
       case 'OPENING': return this.director.opening(ps); case 'ATTACK': return this.director.attack(ps, this.attacks, this.casts); case 'FINAL_WAGER': return this.director.wager(); case 'PODIUM': return ps.length ? this.director.podium(ps) : null;
       case 'REVEAL': case 'FINAL_REVEAL': { const q = this.q, r = this.reveal; if (!q || !r) return null; const right = new Set(Object.entries(r.answers ?? {}).filter(([, a]) => a.correct).map(([id]) => id)), after = new Map(ps.map(p => [p.id, p.score])); const final = phase === 'FINAL_REVEAL'; return this.director.reveal(ps, { mechanic: q.mechanic, final, reveal: r, queue: this.queue, right, after, casts: this.casts, attacks: this.attacks.filter(a => this.players.has(a.by) && this.players.has(a.target)), took: this.took, range: q.mechanic === 'almost' ? q.range : undefined, unit: q.mechanic === 'almost' ? q.unit : undefined, prompt: q.mechanic === 'who' ? q.prompt : undefined, total: this.deck.length }, (seconds ?? 10) * 1000, pointsAt(final ? 'final' : q.mechanic), verdict({ phase, reveal: r, question: { mechanic: q.mechanic }, players: ps } as unknown as View)); }
       case 'MINI': return this.mini?.plan() ?? null;
@@ -215,7 +222,11 @@ export class Room {
   private endOfAct() { return this.deck[this.index + 1]?.block !== this.deck[this.index].block; }
   /** The act is over: the cards burn and the devil looks back. A break without votes has nothing to look back at. */
   private wrap() { this.reveal = null; for (const p of this.players.values()) p.inventory = []; if (this.actOf(this.index) === BREAK && !this.director.recalls()) return this.curtain(); return this.enter('INTERMISSION', 0); }
-  private curtain() { this.standing = new Map([...this.players.values()].map(p => [p.id, p.score])); this.next(); }
+  private curtain() {
+    this.standing = new Map([...this.players.values()].map(p => [p.id, p.score])); if (this.side) { this.side = null; return this.next(); }
+    const act = this.deck[this.index].block, id = this.program.get(act); this.program.delete(act); if (!id || [...this.players.values()].filter(p => p.connected).length < RULES.min) return this.next();
+    this.times.set(id, (this.times.get(id) ?? 0) + 1); this.q = null; this.clearRound(); this.play(id, true);
+  }
   /** The name of the act a question belongs to. */
   private actOf(i: number) { return this.acts[this.deck[i]?.block]?.name ?? ''; }
   /** The table as it stood when this act began. */ private before() { const old = new Map([...this.players.values()].map(p => [p.id, this.standing.get(p.id) ?? 0])), rk = S.ranks(old); return new Map([...old].map(([id, score]) => [id, { score, rank: rk.get(id)! }])); }
@@ -319,7 +330,7 @@ export class Room {
   // ---- projection ----------------------------------------------------------
   private bump() { this.revision++; this.onChange(); }
   minutes(): Record<Length, number> {
-    const slow = this.settings.pace === 'party' ? 1.5 : 1, read = slow > 1 ? 9 : T.READ, deal = this.settings.powers ? T.DEAL : 0, pw = this.settings.powers ? this.powerTime() + 13 : 0; const est = (l: Length) => { let t = 38 + T.FINAL_WAGER + T.FINAL_QUESTION + 10 * slow; const acts = plansFor(l, !!this.roster); acts.forEach((b, i) => { t += T.INTRO; if (i === acts.length - 1) return; t += 18 + (b.name === BREAK ? 0 : deal); for (const [m] of b.slots) t += m.reduce((s, x) => s + read + (x === 'fake' ? 50 : T.ANSWER[x]) + (x === 'blink' ? 8 : 0) + (WORKS[x].length ? pw : 0) + T.REVEAL[x] * slow + T.LOCKED, 0) / m.length; }); return Math.ceil(t / 60); };
+    const slow = this.settings.pace === 'party' ? 1.5 : 1, read = slow > 1 ? 9 : T.READ, deal = this.settings.powers ? T.DEAL : 0, pw = this.settings.powers ? this.powerTime() + 13 : 0; const est = (l: Length) => { let t = 38 + T.FINAL_WAGER + T.FINAL_QUESTION + 10 * slow; const acts = plansFor(l, !!this.roster); acts.forEach((b, i) => { t += T.INTRO; if (i === acts.length - 1) return; t += 18 + (b.name === BREAK ? 0 : deal); for (const [m] of b.slots) t += m.reduce((s, x) => s + read + (x === 'fake' ? 50 : T.ANSWER[x]) + (x === 'blink' ? 8 : 0) + (WORKS[x].length ? pw : 0) + T.REVEAL[x] * slow + T.LOCKED, 0) / m.length; }); for (let i = 0; i < Math.min(SPOTS[l].length, Object.keys(MINI).length); i++) t += MINI_TIME; return Math.ceil(t / 60); };
     return { quick: est('quick'), classic: est('classic'), full: est('full') };
   }
   view(role: 'tv' | 'player' | 'host', pid?: string): View {
@@ -327,7 +338,7 @@ export class Room {
     const v: View = { code: this.code, revision: this.revision, phaseId: this.phaseId, phase: ph, serverNow: now, startedAt: this.startedAt, deadline: this.deadline, paused: !!this.paused, pausedLeft: this.paused?.left, settings: this.settings, minPlayers: MIN, maxPlayers: MAX, minutes: this.minutes(), number: Math.max(0, this.index + 1), total: this.deck.length, skipped: this.skipped || undefined,
       players: [...this.players.values()].map(p => ({ id: p.id, name: p.name, avatar: p.avatar, photo: p.avatar.secret ? 0 : p.photoV, score: p.score, rank: rk.get(p.id)!, ready: p.ready, connected: p.connected, answered: answered(p.id), streak: p.streak })) };
     if (this.roster) v.roster = this.roster; if (this.mini) v.mini = this.mini.view(role === 'player' ? pid ?? '-' : undefined);
-    const card = this.deck[this.index]; if (card && ph !== 'PODIUM') { const b = this.acts[card.block]; v.block = { name: b.name, blurb: b.blurb, index: card.block + 1, count: this.acts.length, art: card.block }; }
+    const card = this.deck[this.index]; if (this.side || v.mini?.show) { const g = MINI[this.side ?? v.mini!.id]; v.block = { ...{ name: g.name, blurb: g.tag }, index: card.block + 1, count: this.acts.length, art: card.block }; } else if (card && ph !== 'PODIUM') { const b = this.acts[card.block]; v.block = { name: b.name, blurb: b.blurb, index: card.block + 1, count: this.acts.length, art: card.block }; }
     if (ph === 'DEAL') v.deal = this.hand;
     const open = ['QUESTION', 'FINAL_QUESTION', 'BLUFF_VOTE', 'LOCKED', 'REVEAL', 'FINAL_REVEAL'].includes(ph);
     if (q && ['POWER_SELECT', 'ATTACK', 'READ', 'OBSERVE', 'BLUFF_WRITE'].concat(open ? [ph] : []).includes(ph)) {

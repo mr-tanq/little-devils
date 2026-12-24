@@ -1,28 +1,37 @@
 # Mini-games
 
-**The Devil Among Us** is the first. It opens from the TV lobby (**Mini-games**) or from the host's phone, needs 3 players and is written for 5 or 6. It stands beside the quiz: the quiz, its powers and its scoring are untouched.
+**The Devil Among Us** is the first of five. It is an act of the show, between two others, and it can be tried from the lobby (**Mini-games**). It needs 3 players and is written for 5 or 6. The quiz questions, powers and their scoring are untouched.
 
-## Decisions waiting for you
-Everything in this table works today as a proposal. Most of it is one line in `RULES` at the top of `server/mini/impostor.ts`.
+## In the show
+- It follows one act of every length: the third of Quick, the fourth of Classic and Full. `SPOTS` in `server/room.ts` holds the places. It makes a show about three and a half minutes longer.
+- Its points count in the evening's total, and it gets a Devil's Recap like any other act. No powers are dealt for it.
+- With more mini-games, Classic has room for two and Full for three. A show never plays the same one twice, and picks the ones the room has seen least. No word comes back in the same room until all are used.
+- It never stops the evening. With fewer than three people it is left out. If somebody does not tap Ready within two minutes the show goes on without it, and the host can skip it sooner.
+- In the lobby it is practice: any number of rounds, and the points are shown but not kept.
 
-| # | Question | Built as |
-|---|---|---|
-| 1 | Two or more players tie for the most votes | The devil escapes |
-| 2 | Nobody votes at all | The devil escapes |
-| 3 | Reward | 10 for every innocent who voted for the caught devil; 10 for a devil who escapes. First place on a quiz question is also worth 10 |
-| 4 | Do these points count in the evening's total? | Not yet. They add up over the rounds of the mini-game and are cleared when the quiz starts |
-| 5 | Where in the evening it is played | From the lobby only. Between two acts is possible, but it changes the length of the show |
-| 6 | What the TV shows of the votes | How many each player got, not who voted for whom |
-| 7 | Length of a clue | 24 characters, so two or three words fit |
-| 8 | An innocent types the secret word, its plural or a close variant | Refused, with a message. The devil is never refused, and never told that they hit the word |
-| 9 | Extra discussion time | 30 seconds, twice at most |
-| 10 | The devil leaves for good | The round is cancelled, no points, and nobody is told why. A player who only loses the connection keeps their role |
-| 11 | Somebody innocent leaves for good | The round goes on. An attentive table can work out that they were not the devil |
-| 12 | Somebody never taps Ready | The game waits. The host can end it or remove the player |
-| 13 | Fewest players | 3. With 3 it works, but it is easy to guess |
+## Decided
+| Question | Answer |
+|---|---|
+| A tie for the most votes | The devil escapes. No second vote |
+| Nobody votes | The round is cancelled, no points. The devil and the word stay secret |
+| Reward | 10 for every innocent who voted for the caught devil, or 10 for a devil who escapes |
+| Votes on the TV | Secret until the vote closes. Then the totals, who voted for whom, and the devil |
+| Where it is played | Between acts, and from the lobby to try it |
+
+## Still a proposal
+Most of it is one line in `RULES` at the top of `server/mini/impostor.ts`.
+
+| Question | Built as |
+|---|---|
+| Length of a clue | 24 characters, so two or three words fit |
+| An innocent types the secret word, its plural or a close variant | Refused, with a message. The devil is never refused, and never told that they hit the word |
+| Extra discussion time | 30 seconds, twice at most |
+| The devil leaves for good | The round is cancelled without points, and nobody is told why. A player who only loses the connection keeps their role |
+| Somebody innocent leaves for good | The round goes on. An attentive table can work out that they were not the devil |
+| Somebody never taps Ready | The show waits two minutes. Practice in the lobby waits without a limit |
 
 ## The rules as built
-Title 5 s, tutorial about 30 s, everybody ready, role 5 s, clue 20 s, discussion 60 s, vote 15 s, reveal 10 to 12 s depending on what the narrator has to say. Clue and vote close early once everybody has sent theirs. No role exists before the last player is ready. A missing clue is shown as "No clue"; a missing vote counts for nobody.
+Title 5 s, tutorial about 30 s, everybody ready, role 5 s, clue 20 s, discussion 60 s, vote 15 s, reveal 13 to 17 s depending on what the narrator has to say. Clue and vote close early once everybody has sent theirs. No role exists before the last player is ready. A missing clue is shown as "No clue"; a missing vote counts for nobody.
 
 ## How it is built
 | Part | File |
@@ -39,16 +48,16 @@ The room (`server/room.ts`) keeps the clock, pause, reconnection, stale taps and
 
 **Words.** 108 to start with, twelve in each of nine themes. None comes back in the same room until all are used. Add more in `content/mini/words.ts`; the tests check for doubles and length.
 
-**Rehearsal.** Open **Watch a rehearsal**, then **Mini-games**. Pretend players write clues, vote and sometimes get it wrong. It uses its own invented words.
+**Rehearsal.** It is part of **Watch a rehearsal**, and of **Mini-games** in its lobby. Pretend players write clues, vote and sometimes get it wrong. It uses its own invented words.
 
-## Art we need
-Everything is optional: until a file arrives, the existing art stands in for it. sRGB, no text in any picture, same ink lines and candlelight as the present set. PNG-32 means with transparency.
+## Art
+**Here:** the interrogation chamber and the reveal with the spotlight (art pack v1), in `art-source/backgrounds/`. The screens stand the players on its floor, and the second picture fades in when the devil is named. The tutorial follows the storyboard of the same pack, with the recorded narrator lines.
+
+**Still welcome.** Everything is optional: until a file arrives, the existing art stands in for it. sRGB, no text in any picture, same ink lines and candlelight as the present set. PNG-32 means with transparency.
 
 | Priority | Asset | Size | Format | What it has to do |
 |---|---|---|---|---|
-| 1 | Interrogation chamber, `backgrounds/mini-impostor.png` | 2560 x 1440 | PNG-24 or WebP, up to 6 MB | No characters. Keep the middle 80% x 75% dark and quiet, because six faces, names and clues sit on it. Lamp or candles at the top centre, detail near the edges. Leave the bottom 12% dark for subtitles |
 | 1 | Title lettering "The Devil Among Us" | 2000 x 1000 | PNG-32 | The one exception to "no text". Two lines. It drops in with a slam |
-| 1 | Tutorial storyboard | 5 frames, 1920 x 1080 | PNG or PDF, sketches are fine | One frame for each beat below. We animate it with the existing characters |
 | 2 | Word card and Devil card | 900 x 1200 each | PNG-32 | Shown on phones. Same shape and same brightness, so a glance at a neighbour's phone gives nothing away. Middle 70% x 40% empty for the text |
 | 2 | Card back | 900 x 1200 | PNG-32 | We flip it in code |
 | 2 | Clue plaque | 1200 x 300 | PNG-32 | Pale, empty centre for dark text. Ends 120 px wide so the middle can stretch |
@@ -59,12 +68,12 @@ Everything is optional: until a file arrives, the existing art stands in for it.
 
 **Animation.** Send still pictures; movement is done in code, so it stays smooth on the TV's browser. If a picture needs parts that move alone (a swinging lamp, a flame), send each part as its own PNG-32 on the same full-size canvas. No video or GIF.
 
-The background already has its place: put it in `art-source/backgrounds/` and run `npm run art:import`. The others get theirs when we see them.
+New files get their place when we see them.
 
 ### Tutorial beats
 | Beat | On screen | Narrator |
 |---|---|---|
-| 1 | Four phones: three show PIZZA, one shows Blend in | Everybody gets the same secret word. Except one of you, who gets nothing but trouble. |
+| 1 | Six phones: five show PIZZA, one shows Blend in | Everybody gets the same secret word. Except one of you, who gets nothing but trouble. |
 | 2 | Each writes one clue | see `imp-clue` in `shared/voice.ts` |
 | 3 | The clues are out and they argue | see `imp-talk` |
 | 4 | Each phone names a suspect | see `imp-vote` |
@@ -75,7 +84,7 @@ The times follow the recordings, so a new script needs new recordings.
 ## Tests
 | Command | Covers |
 |---|---|
-| `npx vitest run tests/unit/impostor.test.ts` | Rules with 5 and 6 players, both endings, tie, missing clues and votes, reconnection, leaving, replay, skip, extra time, repeated words, what each screen receives at every step, and the quiz afterwards |
+| `npx vitest run tests/unit/impostor.test.ts` | Rules with 5 and 6 players, both endings, tie, missing clues and votes, reconnection, leaving, replay, skip, extra time, repeated words, its place in the show, points, what each screen receives at every step, and the quiz afterwards |
 | `npx tsx tests/e2e/impostor.ts 6` | A whole round with a TV browser and that many phone browsers. Use 5, 6 or 10 |
 | `npx tsx tests/e2e/impostor-rehearsal.ts` | A round with the pretend players of the rehearsal, then the quiz |
 | `npx tsx tests/e2e/impostor-endings.ts` | The TV with the longest names: devil escapes, tie, no votes, cancelled round |
