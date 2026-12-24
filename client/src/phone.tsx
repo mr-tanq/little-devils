@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { CATEGORY, COLORS, MECHANIC, POWER, WORKS } from '../../shared/info'; import { Back } from './chaos'; import type { Ack, Avatar, Effect, Option, Power, View } from '../../shared/types';
-import { CREATURES, Devil, readyArt, Figure, Mark, PowerIcon, RoomCtx, Sign, Wordmark } from './devil'; import { go, deletePhoto, dropPhotos, send, serverNow, store, uploadPhoto, useCalm, useBeat, useLeft, useRoom, type Act } from './net'; import { Selfie } from './selfie'; import * as snd from './sound';
+import { CREATURES, Devil, readyArt, Figure, Mark, PowerIcon, RoomCtx, Sign, Wordmark } from './devil'; import { go, deletePhoto, dropPhotos, send, serverNow, store, uploadPhoto, useCalm, useBeat, useLeft, useRoom, type Act } from './net'; import { MiniPad, miniTimed } from './mini/phone'; import { Selfie } from './selfie'; import * as snd from './sound';
 type Me = NonNullable<View['me']>;
 const plural = (n: number) => `${n.toLocaleString('en-GB')} ${n === 1 ? 'point' : 'points'}`;
 export function Play({ code }: { code: string }) {
@@ -31,7 +31,7 @@ function Picker({ av, set }: { av: Avatar; set: (a: Avatar) => void }) { return 
 function Pad({ v, me, act, online, token, note, setNote, calm }: { v: View; me: Me; act: Act; online: boolean; token: string; note: string; setNote: (s: string) => void; calm: ReturnType<typeof useCalm> }) {
   useEffect(readyArt, []); /* the phone is silent except for its own ice; a touch is what lets it make a sound */ useEffect(() => { const f = () => { if (!snd.ready()) snd.unlock(); void snd.loadEffects(['crack', 'shatter']); }; addEventListener('pointerdown', f); return () => removeEventListener('pointerdown', f); }, []); const scene = useBeat(v); const { s, part } = useLeft(v); const [err, setErr] = useState(''); useEffect(() => setErr(''), [v.phaseId]); const mine = v.players.find(p => p.id === me.id)!;
   const run = async (t: string, x: Record<string, unknown> = {}): Promise<Ack> => { setErr(''); const a = await act(t, x); if (!a.ok && a.code !== 'stale' && a.code !== 'dup') setErr(a.error); return a; };
-  const timed = ['POWER_SELECT', 'QUESTION', 'BLUFF_WRITE', 'BLUFF_VOTE', 'FINAL_WAGER', 'FINAL_QUESTION', 'OBSERVE'].includes(v.phase); const mech = v.question?.mechanic;
+  const timed = ['POWER_SELECT', 'QUESTION', 'BLUFF_WRITE', 'BLUFF_VOTE', 'FINAL_WAGER', 'FINAL_QUESTION', 'OBSERVE'].includes(v.phase) || miniTimed(v); const mech = v.question?.mechanic;
   /* the score waits for the TV, so the header never gives a result away */ const shown = (v.phase === 'REVEAL' || v.phase === 'FINAL_REVEAL') && !scene.is(v.reveal?.exact?.includes(me.id) ? 'total' : 'points') ? me.score - (v.reveal?.deltas[me.id] ?? 0) : me.score;
   return <main className={`phone pad ph-${v.phase}`}>
     <header className="me"><div className="mini"><Devil p={mine} still /></div><div><b>{me.name}</b><small>{v.phase === 'LOBBY' ? `Room ${v.code}` : plural(shown)}</small></div>{timed && <time className={s <= 5 ? 'hot' : ''} aria-label={`${s} seconds left`}>{s}</time>}</header>
@@ -45,13 +45,14 @@ function Pad({ v, me, act, online, token, note, setNote, calm }: { v: View; me: 
 /** The cards you still hold, always in sight like lifelines. Tap one to read what it does. */
 function Kit({ me }: { me: Me }) { const [open, set] = useState<Power | null>(null); const about = open && me.inventory.includes(open) ? open : null;
   return <div className="kit"><span>Your cards</span>{me.inventory.map(p => <button key={p} aria-label={POWER[p].name} aria-expanded={open === p} onClick={() => set(open === p ? null : p)}><PowerIcon p={p} /></button>)}{about && <p role="status"><b>{POWER[about].name}.</b> {POWER[about].how}</p>}</div>; }
-type Run = (t: string, x?: Record<string, unknown>) => Promise<Ack>;
-const Locked = ({ title = 'Locked in', children }: { title?: string; children?: ReactNode }) => <div className="locked" role="status"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M10 32l14 14 27-32" /></svg><h2>{title}</h2>{children && <p>{children}</p>}</div>;
-const Look = ({ title, children }: { title: string; children?: ReactNode }) => <div className="look"><h2>{title}</h2>{children && <p>{children}</p>}</div>;
+export type Run = (t: string, x?: Record<string, unknown>) => Promise<Ack>;
+export const Locked = ({ title = 'Locked in', children }: { title?: string; children?: ReactNode }) => <div className="locked" role="status"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M10 32l14 14 27-32" /></svg><h2>{title}</h2>{children && <p>{children}</p>}</div>;
+export const Look = ({ title, children }: { title: string; children?: ReactNode }) => <div className="look"><h2>{title}</h2>{children && <p>{children}</p>}</div>;
 function Body({ v, me, run, token, setNote, calm, mech }: { v: View; me: Me; run: Run; token: string; setNote: (s: string) => void; calm: ReturnType<typeof useCalm>; mech?: NonNullable<View['question']>['mechanic'] }) {
   const q = v.question; const beat = useBeat(v);
   switch (v.phase) {
     case 'LOBBY': return <Lobby v={v} me={me} run={run} token={token} setNote={setNote} calm={calm} />;
+    case 'MINI': return <MiniPad v={v} me={me} run={run} />;
     case 'OPENING': return <Look title="Curtain up!">Watch the TV. Keep this phone awake and close.</Look>;
     case 'INTRO': return <Look title={v.block!.name}>{v.block!.blurb}</Look>;
     case 'DEAL': return <Dealt me={me} seen={['one', 'two', 'three'].filter(beat.is).length} />;

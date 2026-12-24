@@ -606,6 +606,10 @@
    "file": "backgrounds/final.webp",
    "final": true
   },
+  "bg/mini-impostor": {
+   "file": "backgrounds/mini-impostor.svg",
+   "final": false
+  },
   "bg/phone": {
    "file": "backgrounds/phone.svg",
    "final": false

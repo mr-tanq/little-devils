@@ -2,7 +2,7 @@
 
 Version 1. Generated from `scripts/art-contract.ts` by `npm run art:contract`. Do not edit by hand.
 
-**80 files are needed for release.** Another 43 are optional. The game already runs with stand-ins for all of them, so art can arrive in any order.
+**80 files are needed for release.** Another 44 are optional. The game already runs with stand-ins for all of them, so art can arrive in any order.
 
 ## How to hand over art
 
@@ -166,6 +166,7 @@ Text sits on top of these. See `docs/templates/stage-safe-area.png`.
 | `backgrounds/stage.png` | Quiet version of the same stage for reading questions | 2560 × 1440 | Opaque | PNG-24 or WebP | 6 MB | TV questions and reveals. The code tints it for each round type | Yes |
 | `backgrounds/podium.png` | Same stage, three uneven plinths, spotlight | 2560 × 1440 | Opaque | PNG-24 or WebP | 6 MB | TV podium. Plinth tops at y = 0.70 (centre), 0.76 (left), 0.80 (right); x = 0.50, 0.29, 0.71 | Yes |
 | `backgrounds/final.png` | Same stage with the lights out and one candle-lit table | 2560 × 1440 | Opaque | PNG-24 or WebP | 6 MB | TV final wager and final question | Optional |
+| `backgrounds/mini-impostor.png` | Gothic interrogation chamber by candlelight | 2560 × 1440 | Opaque | PNG-24 or WebP | 6 MB | TV, The Devil Among Us. bg/final stands in for it. See docs/MINIGAMES.md | Optional |
 | `backgrounds/phone.png` | Dark, very quiet backstage texture | 1080 × 1920 | Opaque | PNG-24 or WebP | 3 MB | Phone join and waiting screens only | Optional |
 
 ## Logo

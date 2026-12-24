@@ -13,6 +13,8 @@ export const backdrop = (id: string) => files[id]?.final ? art(id) : files['bg/s
 export const readyArt = () => { for (const [k, a] of Object.entries(files)) if (/^(power|card|mc|award)\/|^fx\/(gloom|streak|bat|exact)/.test(k)) new Image().src = '/art/' + a.file; };
 /** The scenery of the big scenes, for the TV only. */
 export const readyStage = () => { for (const f of ['curtain-left', 'curtain-right', 'frame', 'final', 'stage', 'podium', 'recap']) new Image().src = `/art/backgrounds/${f}.webp`; };
+/** The first of these that is painted. */
+export const stageArt = (...ids: string[]) => backdrop(ids.find(i => files[i]?.final) ?? ids[ids.length - 1]);
 export const finished = (id: string) => !!files[id]?.final;
 export const Sign = ({ ok, label }: { ok: boolean; label?: string }) => <svg className={ok ? 'sign-ok' : 'sign-no'} viewBox="0 0 40 40" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}><path d={ok ? 'M5 22l10 10L35 8' : 'M8 8l24 24M32 8L8 32'} /></svg>;
 export const CREATURES = manifest.creatures;
