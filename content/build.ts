@@ -16,8 +16,8 @@ export const almost = (id: string, c: C, d: D, p: string, answer: number, unit: 
   ({ ...base(id, c, d, p, e, s, t), mechanic: 'almost', answer, unit, range });
 export const order = (id: string, c: C, d: D, p: string, items: string[], ends: [string, string], e: string, s: string[], t?: string[]): Question =>
   ({ ...base(id, c, d, p, e, s, t), mechanic: 'order', items: opts(items), correctOrder: items.map((_, i) => `o${i}`), ends });
-export const fake = (id: string, c: C, d: D, p: string, truth: string, stock: string[], e: string, s: string[]): Question =>
-  ({ ...base(id, c, d, p, e, s), mechanic: 'fake', truth, stock });
+export const fake = (id: string, c: C, d: D, p: string, truth: string, stock: string[], e: string, s: string[], t?: string[]): Question =>
+  ({ ...base(id, c, d, p, e, s, t), mechanic: 'fake', truth, stock });
 export const read = (id: string, p: string, o: string[]): Question =>
   ({ ...base(id, 'SOCIAL', 'easy', p, '', []), mechanic: 'read', options: opts(o) });
 export const who = (id: string, p: string): Question =>

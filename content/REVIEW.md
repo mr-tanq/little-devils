@@ -27,3 +27,20 @@ The dates behind `xp-dec26-order-003` were all confirmed by web search. Question
 
 ## The Devil's Choice (57 questions, `choice.ts`)
 Written for the eight subjects of the vote, mostly sport, gaming and the darker facts. They were read through and pass the automatic check. **They were not looked up anywhere.**
+
+## Replay Expansion II (504 questions, ids `v3-…`, `replay-expansion-ii.ts`)
+Added to the 462 that were there: 966 in all. None of the old ones changed. The pack was checked by its makers against another expansion of 504 questions as well. **That one was never added to this repository**, so nothing here was compared with it.
+
+All 504 were read through once for a wrong key, a second right answer, a question that says its own answer, and a fact the bank already asks. **They were not looked up anywhere**, and the linked pages were not opened. No question repeats an older one. Those that give each other away are in `apart.ts`.
+
+25 were corrected under their own id, with the same mechanic and category:
+
+| Why | Which |
+|---|---|
+| Wrong key | pop-015 |
+| No single right answer | brain-013, brain-037, wtf-047 |
+| Wrong step in the explanation | brain-016 |
+| The question said the answer | world-012, gen-006, gen-010, pop-027, pop-049 |
+| Nothing to guess | gen-070, wtf-059 |
+| Too long for the screen | brain-003, brain-011, brain-018 |
+| Wording only | brain-032, brain-038, wtf-001, wtf-014, food-029, food-032, gen-044, pop-006, nl-045, nl-053 |
