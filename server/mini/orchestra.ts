@@ -3,7 +3,7 @@ import type { Ack, Plan, Say } from '../../shared/types.js'; import type { Orche
 import { clipMs } from '../../shared/clips.js'; import { LINES } from '../../shared/voice.js'; import { no, yes, type MiniGame, type Move, type Table } from './game.js';
 /** The numbers of the game. The timing windows are in shared/orchestra.ts. */
 export const ORCHESTRA = {
-  min: 3, seconds: { title: 5, tutorial: 30, reveal: 10, rest: 8, wait: 120 }, /** How much of the song the rehearsal plays. */ drill: 10000, /** Quiet after the last sound, for taps that are still on their way. */ tail: 1100, /** The baton, before the song. */ count: 2400,
+  min: 3, seconds: { title: 5, tutorial: 30, reveal: 10, rest: 6, wait: 120 }, /** How much of the song the rehearsal plays. */ drill: 10000, /** Quiet after the last sound, for taps that are still on their way. */ tail: 1100, /** The baton, before the song. */ count: 2400,
   /** A perfect performance, in points for the show. */ most: 8, /** For the best musician. */ best: 2, /** Taps one phone may send in one performance. */ taps: 400,
 };
 /** Taps of the past are welcome, because a phone may lose the Wi-Fi for a moment. The future is not. */
@@ -11,7 +11,7 @@ const AHEAD = 150, PUSH = 250;
 
 export class Orchestra implements MiniGame {
   readonly id = 'orchestra' as const; private step: OrchestraStep = 'title'; private set = new Set<string>(); private tunedIn = new Set<string>(); private who: string[] = []; private round = 0; private parts = new Map<string, Instrument>(); private taps = new Map<string, Map<number, Tap>>(); private result: OrchestraResult | null = null; private said = new Set<string>();
-  /** When in this step the song begins, and how much of it is played. */ private zero = 0; private until = 0; private opening: Say[] = []; private shown = 0;
+  /** When in this step the song begins, and how much of it is played. */ private zero = 0; private until = 0; private opening: Say[] = []; private shown = 0; /** Everybody has done this before, so there is no rehearsal either. */ private old = false;
   constructor(private t: Table, private chart: Chart = NIGHT) {}
 
   begin() { this.go('title', ORCHESTRA.seconds.title); }
@@ -21,10 +21,10 @@ export class Orchestra implements MiniGame {
   next() {
     const s = ORCHESTRA.seconds;
     switch (this.step) {
-      case 'title': return this.agreed() ? this.enter() : this.go('tutorial', s.tutorial);
-      case 'tutorial': return this.agreed() ? this.enter() : this.go('ready', this.t.show ? s.wait : null);
+      case 'title': return this.agreed() ? this.enter() : (this.old = this.t.known(this.id)) ? this.go('ready', this.t.show ? s.wait : null) : this.go('tutorial', s.tutorial);
+      case 'tutorial': this.old = false; this.t.learnt(this.id); return this.agreed() ? this.enter() : this.go('ready', this.t.show ? s.wait : null);
       case 'ready': if (this.agreed()) return this.enter(); if (this.t.show) this.t.close(); return;
-      case 'tune': return this.sound('drill', 'drill', ORCHESTRA.drill); case 'drill': return this.sound('play', 'play', this.chart.duration);
+      case 'tune': return this.old ? this.sound('play', 'play', this.chart.duration) : this.sound('drill', 'drill', ORCHESTRA.drill); case 'drill': return this.sound('play', 'play', this.chart.duration);
       case 'play': this.count(); return this.go('reveal', s.reveal);
       case 'reveal': this.t.pay(Object.fromEntries(this.result!.players.filter(p => p.id && p.points).map(p => [p.id, p.points]))); this.round++; return this.go('over', this.t.show ? s.rest : null);
       case 'over': case 'void': if (this.t.show) this.t.close(); return;
@@ -82,7 +82,7 @@ export class Orchestra implements MiniGame {
     const say: Say[] = [], beats: { name: string; at: number }[] = []; const line = (at: number, cat: string) => { const l = this.pick(`orc-${cat}`); say.push({ at: Math.round(at), ...l }); return at + clipMs(l.file); }, put = (name: string, at: number) => beats.push({ name, at: Math.round(at) });
     switch (this.step) {
       case 'title': return { ms: Math.round(line(1300, 'title') + 700), say };
-      case 'tutorial': { let t = 0; for (const [i, c] of ['band', 'notes', 'tap', 'late', 'best', 'go'].entries()) { put(`t${i + 1}`, t); t = Math.max(t + [5000, 5000, 7000, 5000, 5000, 3000][i], line(t + 400, `t-${c}`) + 600); } return { ms: Math.round(t), beats, say }; }
+      case 'tutorial': { let t = 0; for (const [i, c] of ['band', 'notes', 'tap', 'late', 'best', 'go'].entries()) { put(`t${i + 1}`, t); t = Math.max(t + [4500, 4500, 6300, 4500, 4500, 2700][i], line(t + 350, `t-${c}`) + 350); } return { ms: Math.round(t), beats, say }; }
       case 'ready': line(400, 'ready'); return { ms: 0, say }; case 'tune': case 'drill': case 'play': return { ms: 0, say: this.opening };
       case 'void': say.push({ at: 500, file: 'imp-void-1', text: LINES['imp-void'][0] }); return { ms: 0, say };
       case 'reveal': { const r = this.result!; put('bow', 0); put('band', 1500); let t = Math.max(4200, line(2300, r.mood ?? 'silent') + 500); if (r.best.length) { put('best', t); t = Math.max(t + 2600, line(t + 400, r.best.length > 1 ? 'tie' : 'best') + 300); } put('pay', t); return { ms: Math.round(t + 3000), beats, say }; }

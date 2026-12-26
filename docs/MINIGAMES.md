@@ -7,6 +7,8 @@ All five are here: **The Devil Among Us**, **[The Devil's Alibi](#the-devils-ali
 - Their points count in the evening's total, and each gets a Devil's Recap like any other act. No powers are dealt for them.
 - A show never plays the same one twice, and picks the ones the room has seen least. No word or charge comes back in the same room until all are used.
 - A rehearsal plays every mini-game there is, so it has one more place for each that a real show leaves out.
+- The lesson is shown until everybody in the room has had it. Each phone remembers which ones it has seen, also for the next room, and anybody can still ask for it on the Ready screen. A rehearsal always shows it.
+- A subject that has been on the screen does not come back for the same host until all the others have. See "What a host has already had" in the README.
 - It never stops the evening. With fewer than three people it is left out. If somebody does not tap Ready within two minutes the show goes on without it, and the host can skip it sooner.
 - In the lobby it is practice: any number of rounds, and the points are shown but not kept.
 
@@ -99,9 +101,9 @@ One absurd charge. Everybody writes an excuse, the excuses go up without names, 
 |---|---|---|
 | Title, tutorial, ready | 5 s, about 30 s, everybody | As in the other mini-games |
 | Charge | about 10 s | The host reads the room its rights. The charge appears on the TV and the phones |
-| Write | 35 s | Up to 140 letters. Closes early once everybody has sent theirs. The TV shows how many are in, never whose |
+| Write | 35 s | Up to 140 letters. Only the button sends it. Until the time is up it can be edited, and an unsent draft goes in by itself at the end. Once everybody has sent theirs, 3.5 s are left to take one back. The TV shows how many are in, never whose |
 | Parade | 4 to 11 s each | One card at a time, longer for longer texts. The host reacts to every second one |
-| All together | 15 s | The cards side by side. The host can open the vote sooner |
+| All together | 9 s | The cards side by side. The host can open the vote sooner |
 | Vote | 15 s | One vote, not for your own, no changes. Closes early |
 | Reveal | about 11 s | Votes, authors, the winner in the light, points |
 
@@ -148,7 +150,7 @@ A room to remember, a moment of darkness, and a few things that are no longer th
 |---|---|---|
 | Title, tutorial, ready | 5 s, about 35 s, everybody | The tutorial plays the fixed example of the art pack. On the Ready screen the host can change how hard it is |
 | Door | 4 s | The name of the room, and how many things will change |
-| Look | 7 s | The room, on the TV only |
+| Look | 25 s | The room, on the TV only |
 | Dark | 3 s | Black, with a pair of eyes. Nothing flashes |
 | Search | 25 s | The changed room on the TV and on every phone. Tap, tap again to undo, pinch, drag, lock. Closes early once everybody has locked |
 | Reveal | about 18 s | Every change at once, then and now in turn, and then the scores. The phones show what each person found, missed and guessed |
@@ -205,7 +207,7 @@ Everybody draws the same ridiculous thing with a finger. The drawings hang in a 
 | Title, tutorial, ready | 5 s, about 30 s, everybody | The lesson uses three invented drawings |
 | Subject | about 6 s | The same for everybody |
 | Draw | 45 s | The TV shows how many are finished and no drawing. Closes early once everybody has sent theirs |
-| Gallery | 30 s | Each drawing alone and large, then all together. The host can open the vote sooner |
+| Gallery | up to 30 s, 5 s after the last drawing | Each drawing alone and large, then all together. The host can open the vote sooner |
 | Vote | 15 s | One vote, not for your own, no changes. Closes early |
 | Reveal | about 10 s | Votes, artists, the winner, points |
 
@@ -255,7 +257,7 @@ The TV plays "Devil of the Night". Every phone plays one instrument with three b
 |---|---|---|
 | Title, tutorial, ready | 5 s, about 30 s, everybody | |
 | Tuning | about 17 s | The TV clicks, and everybody taps along ten times. Each phone finds out how late the sound reaches it. Closes early once everybody is done |
-| Rehearsal | about 17 s | The first 10 seconds of the song. Nothing counts |
+| Rehearsal | about 17 s | The first 10 seconds of the song. Nothing counts. Left out when everybody has had the lesson before |
 | Performance | 7 s and the song, 35 s | The baton counts 4, 3, 2, 1 |
 | Verdict | about 12 s | The band's percentage, the best musician, points |
 

@@ -1,5 +1,5 @@
 // What the games with a gallery share: everybody makes one thing about the same subject, the things go up without names, and the room votes for the funniest.
-import type { Ack, Plan, Say } from '../../shared/types.js'; import type { ContestEntry, ContestResult, ContestStep, ContestView, MiniView } from '../../shared/mini.js'; import { clipMs } from '../../shared/clips.js'; import { LINES } from '../../shared/voice.js'; import { shuffle } from '../deck.js'; import { no, yes, type MiniGame, type Move, type Table } from './game.js';
+import type { Ack, Plan, Say } from '../../shared/types.js'; import type { ContestEntry, ContestResult, ContestStep, ContestView, MiniView } from '../../shared/mini.js'; import { clipMs } from '../../shared/clips.js'; import { LINES } from '../../shared/voice.js'; import { shuffle } from '../deck.js'; import { unmet, type Shelf } from '../memory.js'; import { no, yes, type MiniGame, type Move, type Table } from './game.js';
 /** Something to write or draw about, in as many languages as there are. */
 export interface Subject { id: string; theme: string; text: { en: string } }
 export interface Rules { min: number; seconds: { title: number; tutorial: number; charge: number; write: number; parade: number; gallery: number; vote: number; reveal: number; rest: number; wait: number }; vote: number; best: number; most: number }
@@ -7,8 +7,8 @@ interface Entry { id: string; by: string; name: string; text: string }
 export abstract class Contest implements MiniGame {
   abstract readonly id: 'alibi' | 'drawing'; protected step: ContestStep = 'title'; private set = new Set<string>(); protected who: string[] = []; private round = 0; protected charge: Subject | null = null; protected silent = false;
   /** What people have handed in. */ protected texts = new Map<string, string>(); protected entries: Entry[] = []; private votes = new Map<string, string>(); protected result: ContestResult | null = null; private said = new Set<string>();
-  /** `used` belongs to the room: a subject that came up tonight does not come back until all the others have. */
-  constructor(protected t: Table, private charges: readonly Subject[], private used: Set<string>, protected rules: Rules) {}
+  /** `used` belongs to the host: a subject that has come up does not come back until all the others have. */
+  constructor(protected t: Table, private charges: readonly Subject[], private used: Shelf, protected rules: Rules) {}
   /** The words that are not the same in every game. */ protected abstract words: { over: string; closed: string; pick: string; one: string };
   /** Whether the things are shown one by one before they stand together. */ protected parades = true;
   /** Something for this game only. */ protected abstract make(pid: string, type: string, m: Move): Ack;
@@ -20,8 +20,8 @@ export abstract class Contest implements MiniGame {
   next() {
     const s = this.rules.seconds;
     switch (this.step) {
-      case 'title': return this.agreed() ? this.accuse() : this.go('tutorial', s.tutorial);
-      case 'tutorial': return this.agreed() ? this.accuse() : this.go('ready', this.t.show ? s.wait : null);
+      case 'title': return this.agreed() ? this.accuse() : this.t.known(this.id) ? this.go('ready', this.t.show ? s.wait : null) : this.go('tutorial', s.tutorial);
+      case 'tutorial': this.t.learnt(this.id); return this.agreed() ? this.accuse() : this.go('ready', this.t.show ? s.wait : null);
       case 'ready': if (this.agreed()) return this.accuse(); if (this.t.show) this.t.close(); return;
       case 'charge': return this.go('write', s.write);
       case 'write': this.shut(); this.collect(); if (!this.entries.length) { this.silent = true; return this.off(); } if (this.parades) return this.go('parade', s.parade); if (this.entries.length < 2) { this.count(); return this.go('reveal', s.reveal); } return this.go('gallery', s.gallery);
@@ -33,9 +33,9 @@ export abstract class Contest implements MiniGame {
     }
   }
   private agreed() { const here = this.t.here(); return here.length >= this.rules.min && here.every(id => this.set.has(id)); }
-  /** A subject nobody has met tonight, from the theme that has been quiet the longest. */
+  /** A subject nobody has met, from the theme that has been quiet the longest. */
   private accuse() {
-    let left = this.charges.filter(c => !this.used.has(c.id)); if (!left.length) { const last = this.charge?.id; this.used.clear(); left = this.charges.filter(c => c.id !== last); }
+    let left = unmet(this.charges, this.used);
     const heard = (theme: string) => this.charges.filter(c => c.theme === theme && this.used.has(c.id)).length, least = Math.min(...left.map(c => heard(c.theme))); left = left.filter(c => heard(c.theme) === least);
     this.charge = left[Math.floor(this.t.rng() * left.length)]; this.used.add(this.charge.id); this.who = this.t.here(); this.texts.clear(); this.open(); this.entries = []; this.votes.clear(); this.result = null; this.silent = false; this.go('charge', this.rules.seconds.charge);
   }

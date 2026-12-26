@@ -12,7 +12,7 @@ import { BANK } from '../content/index.js';
 import type { Ack } from '../shared/types.js'; import { ART } from '../shared/drawing.js';
 import { seeded } from './deck.js';
 import { addBots, DEMO, demoDeck, demoOffer } from './demo.js';
-import { realClock, Room } from './room.js'; import { findRoster, type Roster } from './roster.js';
+import { Memories } from './memory.js'; import { MINI, type MiniId } from '../shared/mini.js'; import { realClock, Room } from './room.js'; import { findRoster, type Roster } from './roster.js';
 
 const root = (() => { let d = dirname(fileURLToPath(import.meta.url)); while (!existsSync(resolve(d, 'package.json'))) d = dirname(d); return d; })();
 const TTL = 12 * 3600e3, MAX_ROOMS = 200; const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -60,19 +60,22 @@ export async function startServer(o: Options = {}) {
   if (o.dev) { const { createServer: vite } = await import('vite'); app.use((await vite({ root, server: { middlewareMode: true, hmr: { server: http } }, appType: 'spa' })).middlewares); }
   else { const dist = resolve(root, 'dist/client'); app.use(express.static(dist, { index: false, maxAge: '1h' })); app.get(/^\/(?!api|img|socket\.io).*/, (_q, r) => { r.set('Cache-Control', 'no-cache').sendFile(resolve(dist, 'index.html')); }); }
 
-  const io = new Server(http, { /* a drawing is the longest thing a phone sends */ maxHttpBufferSize: 16384, allowRequest: (q, cb) => cb(null, sameOrigin(q.headers)), pingInterval: 5000, pingTimeout: 6000 });
+  const io = new Server(http, { /* the history a host brings along is the longest thing that is ever sent */ maxHttpBufferSize: 65536, allowRequest: (q, cb) => cb(null, sameOrigin(q.headers)), pingInterval: 5000, pingTimeout: 6000 });
   interface Seat { room: Room; role: 'tv' | 'player' | 'host'; pid?: string; host: boolean }
   const seats = new Map<Socket, Seat>(); const queued = new Set<Room>();
   const push = (room: Room) => { if (queued.has(room)) return; queued.add(room); setImmediate(() => { queued.delete(room); for (const [s, seat] of seats) if (seat.room === room) { if (seat.pid && (!room.players.has(seat.pid) || room.hasQuit(seat.pid))) { seats.delete(s); s.emit('gone', 'You have left this room.'); } else s.emit('view', { ...room.view(seat.role, seat.pid), isHost: seat.host || undefined }); } }); };
-  const close = (room: Room, why: string) => { room.dispose(); rooms.delete(room.code); for (const [s, seat] of seats) if (seat.room === room) { seats.delete(s); s.emit('gone', why); } };
+  /** Everything a host has been shown goes back to the host, who keeps it. */ const memories = new Memories(), tell = new Map<Room, () => void>();
+  const history = (room: Room, to?: Socket) => { const m = room.memory; if (!m.host) return; const x = { host: m.host, since: m.since, ids: [...m.seen] }; for (const [s, seat] of seats) if (seat.room === room && seat.host && (!to || s === to)) s.emit('history', x); };
+  const close = (room: Room, why: string) => { room.memory.watch.delete(tell.get(room)!); tell.delete(room); room.dispose(); rooms.delete(room.code); for (const [s, seat] of seats) if (seat.room === room) { seats.delete(s); s.emit('gone', why); } };
   const sweep = () => { for (const r of rooms.values()) if (Date.now() - r.lastActivity > (o.ttl ?? TTL)) close(r, 'This room has expired.'); }; const sweeper = setInterval(sweep, Math.min(60e3, o.ttl ?? TTL)); sweeper.unref();
 
   const Avatar = z.object({ creature: z.number().int().min(0).max(9), color: z.number().int().min(0).max(9) }).strict(), Worn = Avatar.extend({ secret: z.string().max(40).optional() }).strict();
   const Msg = z.object({ code: z.string().max(12), type: z.string().max(16), phaseId: z.string().max(12).optional(), actionId: z.string().min(4).max(40), value: z.union([z.string().max(ART), z.number(), z.boolean(), z.array(z.string().max(20)).max(20)]).optional(), power: z.enum(['ice', 'wobble', 'smoke', 'thief', 'mirror', 'double', 'luck', 'voodoo']).optional(), target: z.string().max(12).optional(), avatar: Worn.optional(), playerId: z.string().max(12).optional(),
     settings: z.object({ length: z.enum(['quick', 'classic', 'full']), difficulty: z.enum(['mixed', 'easy', 'hard']), powers: z.boolean(), pictures: z.boolean(), pace: z.enum(['brisk', 'party']) }).partial().strict().optional() }).strict();
   const Attach = z.object({ code: z.string().max(12), role: z.enum(['tv', 'player', 'host']), token: z.string().max(64).optional() }).strict();
-  const Join = z.object({ code: z.string().max(12), name: z.string().max(80), avatar: Avatar }).strict();
-  const HOST = new Set(['settings', 'start', 'pause', 'resume', 'skip', 'end', 'replay', 'lobby', 'kick', 'close', 'mini']);
+  const Join = z.object({ code: z.string().max(12), name: z.string().max(80), avatar: Avatar, taught: z.array(z.enum(Object.keys(MINI) as [MiniId, ...MiniId[]])).max(9).optional() }).strict();
+  const Create = z.object({ demo: z.boolean().optional(), history: z.object({ host: z.string().regex(/^[\w-]{16,40}$/), since: z.number().int().min(0), ids: z.array(z.string().max(48)).max(2000) }).strict().optional() }).strict();
+  const HOST = new Set(['settings', 'start', 'pause', 'resume', 'skip', 'end', 'replay', 'lobby', 'kick', 'close', 'mini', 'forget']);
 
   io.on('connection', s => {
     const ip = ipOf(s.handshake.headers, s.handshake.address); const mayTalk = limiter(60, 5000); const done = new Map<string, Ack>();
@@ -81,19 +84,19 @@ export async function startServer(o: Options = {}) {
     const leave = () => { const old = seats.get(s); seats.delete(s); if (old?.pid && ![...seats.values()].some(x => x.room === old.room && x.pid === old.pid)) old.room.connected(old.pid, false); };
     const sit = (seat: Seat) => { const old = seats.get(s); if (old && (old.room !== seat.room || old.pid !== seat.pid)) leave(); seats.set(s, seat); if (seat.pid) seat.room.connected(seat.pid, true); push(seat.room); };
     on('create', d => {
-      const demo = !!(d as { demo?: unknown } | null)?.demo;
+      const { demo, history: old } = Create.parse(d ?? {});
       if (!mayCreate(ip)) return { ok: false, error: 'Too many new rooms from here. Wait a few minutes.', code: 'rate' }; if (rooms.size >= MAX_ROOMS) sweep(); if (rooms.size >= MAX_ROOMS) return { ok: false, error: 'The house is full. Try again later.' };
       let code: string; do code = Array.from({ length: 6 }, () => ABC[randomInt(ABC.length)]).join(''); while (rooms.has(code));
-      const room = new Room(code, uid(32), demo ? DEMO : o.bank ?? BANK, realClock, o.seed === undefined ? seeded(randomInt(2 ** 31)) : seeded(o.seed), uid, () => push(room), o.speed ?? 1, demo ? { deck: demoDeck, offer: demoOffer } : undefined); rooms.set(code, room); if (demo) { room.settings.length = 'classic'; const play = addBots(room, o.speed ?? 1, roster); room.onChange = () => { push(room); play(); }; } return { ok: true, code, token: room.hostToken };
+      const room = new Room(code, uid(32), demo ? DEMO : o.bank ?? BANK, realClock, o.seed === undefined ? seeded(randomInt(2 ** 31)) : seeded(o.seed), uid, () => push(room), o.speed ?? 1, demo ? { deck: demoDeck, offer: demoOffer } : undefined, !demo && old ? memories.open(old.host, Math.min(old.since, Date.now()), old.ids) : undefined); rooms.set(code, room); const f = () => history(room); tell.set(room, f); room.memory.watch.add(f); if (demo) { room.settings.length = 'classic'; const play = addBots(room, o.speed ?? 1, roster); room.onChange = () => { push(room); play(); }; } return { ok: true, code, token: room.hostToken };
     });
     /* what time it is here, for devices that have to agree on it */ on('clock', () => ({ ok: true, now: realClock.now() }));
     on('attach', d => {
       const a = Attach.parse(d); const r = find(a.code); if (!(r instanceof Room)) return r;
       if (a.role === 'player') { const p = r.byToken(a.token); if (!p) return { ok: false, error: 'Join with a nickname first.', code: 'token', phase: r.phase } as Ack; sit({ room: r, role: 'player', pid: p.id, host: false }); return { ok: true, playerId: p.id }; }
-      const host = !!a.token && a.token === r.hostToken; if (a.role === 'host' && !host) return { ok: false, error: 'This host link is not valid.', code: 'token' }; sit({ room: r, role: a.role, host }); return { ok: true, host };
+      const host = !!a.token && a.token === r.hostToken; if (a.role === 'host' && !host) return { ok: false, error: 'This host link is not valid.', code: 'token' }; sit({ room: r, role: a.role, host }); if (host) history(r, s); return { ok: true, host };
     });
     on('peek', d => { const { code } = z.object({ code: z.string().max(12) }).parse(d); const r = find(code); return r instanceof Room ? { ok: true, code: r.code, phase: r.phase, taken: [...r.players.values()].map(p => ({ creature: p.avatar.creature, color: p.avatar.color })), full: r.players.size >= 10 } : r; });
-    on('join', d => { const j = Join.parse(d); const r = find(j.code); if (!(r instanceof Room)) return r; const seat = seats.get(s); if (seat?.room === r && seat.pid) return { ok: false, error: 'You are already in this room.', code: 'dup' }; const a = r.join(j.name, j.avatar); if (a.ok) sit({ room: r, role: 'player', pid: a.playerId as string, host: false }); return a; });
+    on('join', d => { const j = Join.parse(d); const r = find(j.code); if (!(r instanceof Room)) return r; const seat = seats.get(s); if (seat?.room === r && seat.pid) return { ok: false, error: 'You are already in this room.', code: 'dup' }; const a = r.join(j.name, j.avatar, j.taught); if (a.ok) sit({ room: r, role: 'player', pid: a.playerId as string, host: false }); return a; });
     // Five taps in the lobby: the whole room may now pick from the secret characters.
     on('roster', () => { const seat = seats.get(s); if (!seat?.pid) return { ok: false, error: 'Join the room first.', code: 'gone' }; if (seat.room.phase !== 'LOBBY') return { ok: false, error: 'Characters can only be changed in the lobby.' }; if (!roster) return { ok: false, error: 'The secret characters are not on this server.', code: 'none' }; seat.room.openRoster(roster.list, roster.extra); return { ok: true }; });
     on('act', d => {

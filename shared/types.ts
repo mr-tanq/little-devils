@@ -1,5 +1,5 @@
 import type { Instrument } from './orchestra';
-import type { MiniView } from './mini.js'; import type { Topic } from './info.js';
+import type { MiniId, MiniView } from './mini.js'; import type { Topic } from './info.js';
 export type Category = 'GP' | 'NL' | 'WORLD' | 'GEN' | 'POP' | 'FOOD' | 'WTF' | 'BRAIN' | 'SOCIAL';
 export type Mechanic = 'pick' | 'almost' | 'fake' | 'blink' | 'real' | 'mystery' | 'order' | 'read' | 'who' | 'odd';
 export type Difficulty = 'easy' | 'medium' | 'hard';
@@ -73,10 +73,12 @@ export interface View {
   question?: { mechanic: Mechanic; category: Category; prompt: string; options?: Option[]; unit?: string; range?: [number, number]; ends?: [string, string]; imageUrl?: string; stage?: number; variant?: string; powers: boolean };
   /** How many cards everybody gets in this draw. */ deal?: number;
   finalCategory?: Category; attacks?: Attack[]; casts?: Cast[]; reveal?: Reveal; awards?: Award[]; skipped?: boolean;
-  me?: { id: string; name: string; avatar: Avatar; photo: number; score: number; ready: boolean; inventory: Power[]; streak: number; locked: boolean; submission?: unknown; draftHint?: string; ownOptionId?: string; power?: { power: Power; target?: string } | 'skip'; targets?: { id: string; ok: boolean; why?: string }[]; effects?: Effect[]; /** Answers the Devil's Luck burned away. */ gone?: string[]; /** Answer ids in the order a curse left them. */ order?: string[]; maxWager?: number };
+  me?: { id: string; name: string; avatar: Avatar; photo: number; score: number; ready: boolean; inventory: Power[]; streak: number; locked: boolean; submission?: unknown; /** A lie that was typed but not sent, or taken back. */ draft?: string; /** The mini-games whose lesson this person has had. */ taught?: MiniId[]; ownOptionId?: string; power?: { power: Power; target?: string } | 'skip'; targets?: { id: string; ok: boolean; why?: string }[]; effects?: Effect[]; /** Answers the Devil's Luck burned away. */ gone?: string[]; /** Answer ids in the order a curse left them. */ order?: string[]; maxWager?: number };
   /** Only for the TV and the host. */ plan?: Plan;
   /** Only for the TV and the host: who is still frozen, and how many hits the ice can take. */ ice?: Record<string, { left: number; until: number }>;
   mini?: MiniView;
+  /** Everybody has written something. The last seconds are running, and a text can still be taken back. */ closing?: true;
+  /** Only for the TV and the host: how many questions and subjects this host has had. */ history?: number;
   isHost?: boolean;
   /** Scores at the end of the act before, so the board can show who climbed. */
   before?: Record<string, { score: number; rank: number }>;

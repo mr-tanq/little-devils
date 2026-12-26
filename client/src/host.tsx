@@ -13,7 +13,7 @@ export function SettingsForm({ v, act }: { v: View; act: Act }) {
   </div>;
 }
 export function Controls({ v, act, onDone }: { v: View; act: Act; onDone?: () => void }) {
-  const [err, setErr] = useState(''); const [sure, setSure] = useState(false); const run = async (t: string, x = {}) => { const a = await act(t, x); setErr(a.ok ? '' : a.error); if (a.ok) { setSure(false); onDone?.(); } }; const running = !['LOBBY', 'PODIUM'].includes(v.phase); const resting = ['REVEAL', 'INTERMISSION', 'INTRO', 'CHOSEN', 'DEAL', 'OPENING', 'FINAL_REVEAL'].includes(v.phase); const away = v.players.filter(p => !p.connected || v.phase === 'LOBBY');
+  const [err, setErr] = useState(''); const [sure, setSure] = useState(false), [wipe, setWipe] = useState(false); const run = async (t: string, x = {}) => { const a = await act(t, x); setErr(a.ok ? '' : a.error); if (a.ok) { setSure(false); setWipe(false); onDone?.(); } }; const running = !['LOBBY', 'PODIUM'].includes(v.phase); const resting = ['REVEAL', 'INTERMISSION', 'INTRO', 'CHOSEN', 'DEAL', 'OPENING', 'FINAL_REVEAL'].includes(v.phase); const away = v.players.filter(p => !p.connected || v.phase === 'LOBBY');
   return <div className="controls">
     {v.phase === 'LOBBY' && <button className="btn main big" disabled={v.players.filter(p => p.connected).length < v.minPlayers} onClick={() => run('start')}>Start the game</button>}{v.phase === 'LOBBY' && <MiniStart v={v} run={run} />}
     {v.mini && <MiniControls v={v} run={run} />}
@@ -21,6 +21,7 @@ export function Controls({ v, act, onDone }: { v: View; act: Act; onDone?: () =>
       {!sure ? <button className="btn" onClick={() => setSure(true)}>End the game…</button> : <div className="sure"><p>{v.mini && !v.mini.show ? 'Stop this game and go back to the lobby?' : 'End now and go to the podium?'}</p><button className="btn bad" onClick={() => run('end')}>End the game</button><button className="btn" onClick={() => setSure(false)}>Keep playing</button></div>}</>}
     {v.phase === 'PODIUM' && <><button className="btn main big" onClick={() => run('replay')}>Play again</button><button className="btn big" onClick={() => run('lobby')}>Back to the lobby</button></>}
     {['LOBBY', 'INTERMISSION', 'PODIUM', 'MINI'].includes(v.phase) && away.length > 0 && <div className="kick"><h3>Remove a player</h3>{away.map(p => <button className="btn small" key={p.id} onClick={() => run('kick', { playerId: p.id })}>{p.name}{p.connected ? '' : ' (away)'}</button>)}</div>}
+    {['LOBBY', 'PODIUM'].includes(v.phase) && !!v.history && (!wipe ? <button className="btn" onClick={() => setWipe(true)}>Reset question history…</button> : <div className="sure"><p>Forget every question and subject you have had so far ({v.history})? They can then come up again.</p><button className="btn bad" onClick={() => run('forget')}>Reset</button><button className="btn" onClick={() => setWipe(false)}>Keep it</button></div>)}
     {err && <p className="err" role="alert">{err}</p>}
   </div>;
 }

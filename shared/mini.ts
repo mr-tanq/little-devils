@@ -23,7 +23,7 @@ export interface ContestView extends Base {
   id: 'alibi' | 'drawing'; step: ContestStep; need: number; /** What it is about. */ charge?: string;
   /** What people made, shuffled and lettered: an excuse, or a drawing as text (shared/drawing.ts). Nothing here says whose it is. */ cards?: { id: string; text: string }[];
   result?: ContestResult; /** Nobody handed anything in. */ silent?: true;
-  /** Only ever on the phone it belongs to. */ mine?: { text?: string; /** The letter they cannot vote for. */ own?: string; vote?: string; /** What was on the paper when the phone went away. */ sketch?: string };
+  /** Only ever on the phone it belongs to. */ mine?: { text?: string; /** The letter they cannot vote for. */ own?: string; vote?: string; /** What was on the paper when the phone went away. */ sketch?: string; /** What was written, but not sent or taken back. */ draft?: string };
 }
 export interface AlibiView extends ContestView { id: 'alibi' }
 export interface DrawingView extends ContestView { id: 'drawing' }

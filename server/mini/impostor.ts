@@ -1,11 +1,11 @@
 // The Devil Among Us. Everybody but one gets the same word. One clue each, a minute of real talk, one secret vote.
 import type { Ack, Plan, Say } from '../../shared/types.js'; import { CLUE, type ImpostorResult, type ImpostorStep, type ImpostorView } from '../../shared/mini.js';
 import { clipMs } from '../../shared/clips.js'; import { LINES } from '../../shared/voice.js'; import { ballots } from '../../shared/beats.js'; import { shuffle } from '../deck.js';
-import { no, yes, type MiniGame, type Move, type Table } from './game.js'; import type { Word } from '../../content/mini/words.js';
+import { unmet, type Shelf } from '../memory.js'; import { no, yes, type MiniGame, type Move, type Table } from './game.js'; import type { Word } from '../../content/mini/words.js';
 /** The numbers of the game. See docs/MINIGAMES.md. */
 export const RULES = {
   /** Fewer than this and one vote decides everything. */ min: 3,
-  seconds: { title: 5, tutorial: 30, role: 5, clue: 20, talk: 60, more: 30, vote: 15, reveal: 13, /** How long an act of the show stays on the last picture. */ rest: 7, /** How long the show waits for the last person to tap Ready. Then it goes on without this act. */ wait: 120 },
+  seconds: { title: 5, tutorial: 30, role: 5, clue: 20, talk: 60, more: 30, vote: 15, reveal: 13, /** How long an act of the show stays on the last picture. */ rest: 5, /** How long the show waits for the last person to tap Ready. Then it goes on without this act. */ wait: 120 },
   /** How often the host may make the discussion longer. */ extensions: 2,
   /** What each player who voted for the caught devil gets. */ catch: 10,
   /** What a devil who got away gets. */ escape: 10,
@@ -22,16 +22,16 @@ const tidy = (v: unknown) => typeof v === 'string' ? v.normalize('NFC').replace(
 export class Impostor implements MiniGame {
   readonly id = 'impostor' as const; private step: ImpostorStep = 'title'; private who: string[] = []; private set = new Set<string>(); private word: Word | null = null; private devil = '';
   private clues = new Map<string, string>(); private votes = new Map<string, string>(); private more = 0; private round = 0; private silent = false; private result: ImpostorResult | null = null; private order: string[] = [];
-  /** `used` belongs to the room: a word that was played tonight does not come back until all the others have been. */
-  constructor(private t: Table, private words: readonly Word[], private used: Set<string>) {}
+  /** `used` belongs to the host: a word that has been played does not come back until all the others have been. */
+  constructor(private t: Table, private words: readonly Word[], private used: Shelf) {}
 
   begin() { this.go('title', RULES.seconds.title); }
   private go(step: ImpostorStep, seconds: number | null) { this.step = step; this.t.step(seconds); }
   next() {
     const s = RULES.seconds;
     switch (this.step) {
-      case 'title': if (this.agreed()) return this.deal(); return this.go('tutorial', s.tutorial);
-      case 'tutorial': if (this.agreed()) return this.deal(); return this.go('ready', this.t.show ? s.wait : null);
+      case 'title': if (this.agreed()) return this.deal(); if (this.t.known(this.id)) return this.go('ready', this.t.show ? s.wait : null); return this.go('tutorial', s.tutorial);
+      case 'tutorial': this.t.learnt(this.id); if (this.agreed()) return this.deal(); return this.go('ready', this.t.show ? s.wait : null);
       case 'ready': if (this.agreed()) return this.deal(); if (this.t.show) this.t.close(); return;
       case 'role': return this.go('clue', s.clue);
       case 'clue': this.order = shuffle(this.who, this.t.rng); return this.go('talk', s.talk);
@@ -44,8 +44,7 @@ export class Impostor implements MiniGame {
   private agreed() { const here = this.t.here(); return here.length >= RULES.min && here.every(id => this.set.has(id)); }
   /** Only now, with everybody ready, is there a word and a devil. */
   private deal() {
-    let left = this.words.filter(w => !this.used.has(w.id)); if (!left.length) { const last = this.word?.id; this.used.clear(); left = this.words.filter(w => w.id !== last); }
-    this.word = left[Math.floor(this.t.rng() * left.length)]; this.used.add(this.word.id); this.who = this.t.here(); this.devil = this.who[Math.floor(this.t.rng() * this.who.length)];
+    const left = unmet(this.words, this.used); this.word = left[Math.floor(this.t.rng() * left.length)]; this.used.add(this.word.id); this.who = this.t.here(); this.devil = this.who[Math.floor(this.t.rng() * this.who.length)];
     this.clues.clear(); this.votes.clear(); this.result = null; this.silent = false; this.more = RULES.extensions; this.go('role', RULES.seconds.role);
   }
   /** Called off, without points. */
@@ -105,7 +104,7 @@ export class Impostor implements MiniGame {
     const say: Say[] = [], beats: { name: string; at: number }[] = []; const line = (at: number, cat: string) => { const f = `${cat}-1`; say.push({ at: Math.round(at), file: f, text: LINES[cat][0] }); return at + clipMs(f); };
     switch (this.step) {
       case 'title': { const end = line(1300, 'imp-title'); return { ms: end + 700, say }; }
-      case 'tutorial': { let t = 0; for (const [i, c] of ['imp-word', 'imp-clue', 'imp-talk', 'imp-vote', 'imp-end'].entries()) { beats.push({ name: `t${i + 1}`, at: Math.round(t) }); t = Math.max(t + 5300, line(t + 500, c) + 650); } return { ms: Math.round(t + 300), beats, say }; }
+      case 'tutorial': { let t = 0; for (const [i, c] of ['imp-word', 'imp-clue', 'imp-talk', 'imp-vote', 'imp-end'].entries()) { beats.push({ name: `t${i + 1}`, at: Math.round(t) }); t = Math.max(t + 4600, line(t + 400, c) + 350); } return { ms: Math.round(t + 300), beats, say }; }
       case 'ready': line(400, 'imp-ready'); return { ms: 0, say }; case 'role': line(200, 'imp-role'); return { ms: 0, say }; case 'talk': line(500, 'imp-open'); return { ms: 0, say }; case 'vote': line(200, 'imp-point'); return { ms: 0, say }; case 'void': line(500, 'imp-void'); return { ms: 0, say };
       case 'reveal': {
         const r = this.result!, n = ballots(r.votes).length, put = (name: string, at: number) => beats.push({ name, at: Math.round(at) }); put('hush', 0); let t = Math.max(1300, line(150, 'imp-count') + 150);

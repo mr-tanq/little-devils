@@ -11,6 +11,7 @@ export interface Table {
   /** How fast time runs. 1, except in tests. */ rate: number;
   /** The instrument of somebody's character. */ plays(id: string): Instrument;
   /** Adds time to the step that is running. */ extend(seconds: number): void;
+  /** Whether everybody here has had the lesson of this game before. A rehearsal always shows it. */ known(id: MiniId): boolean; /** They have now. */ learnt(id: MiniId): void;
   pay(points: Record<string, number>): void;
   /** Whether this is an act of the show. Then it goes on by itself, and there is one round. */ show: boolean;
   /** The mini-game is finished. The show goes on, or everybody returns to the lobby. */ close(): void;

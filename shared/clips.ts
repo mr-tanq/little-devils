@@ -56,7 +56,7 @@ const CLIPS: Record<string, number> = {
   'drw-lone-1': 4232,
   'drw-empty-1': 2299,
   'hau-title-1': 3997,
-  'hau-t-look-1': 3657,
+  'hau-t-look-1': 3683,
   'hau-t-dark-1': 2873,
   'hau-t-tap-1': 5094,
   'hau-t-undo-1': 4571,

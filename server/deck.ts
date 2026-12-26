@@ -42,13 +42,17 @@ export const bankFor = (bank: Question[], found: boolean) => found ? bank : bank
 export interface Card { q: Question; block: number }
 /** How well a difficulty fits the setting. Less is better. */
 const strain = (s: Settings, q: Question) => s.difficulty === 'easy' ? { easy: 0, medium: 3, hard: 12 }[q.difficulty] : s.difficulty === 'hard' ? { easy: 9, medium: 1.5, hard: 0 }[q.difficulty] : 0;
+/** The kinds that only ask something. */ const PLAIN: Mechanic[] = ['pick', 'real', 'almost', 'odd', 'order'];
+/** The fewest subjects a vote makes sense with. */ const FEW = 3;
 export type Offer = Map<Topic, Question[]>;
-/** The subjects on the table tonight, each with its own four questions. They are drawn first and nobody else may use them, so whatever wins, nothing repeats. Subjects with enough unheard questions go first. */
+/** Which of these may be asked. A question that would give another one of tonight away is out while there is a choice. After that, one that this host has never had always goes first, whatever else speaks for an old one; and when there are none left, only the ones from the longest ago. */
+function fair(l: Question[], seen: ReadonlySet<string>, tonight: ReadonlySet<string>): Question[] { const safe = l.filter(q => !spoils(q.id, tonight)), from = safe.length ? safe : l, fresh = from.filter(q => !seen.has(q.id)); if (fresh.length || !from.length) return fresh; const old = [...seen], at = new Map(old.map((id, i) => [id, i])); return [...from].sort((a, b) => at.get(a.id)! - at.get(b.id)!).slice(0, Math.max(1, Math.ceil(from.length / 5))); }
+/** The subjects on the table tonight, each with its own four questions. They are drawn first and nobody else may use them, so whatever wins, nothing repeats. A subject without four new questions stays off the table while three others still have them. */
 export function offer(bank: Question[], s: Settings, seen: ReadonlySet<string>, rng: Rng, found = true): Offer {
-  const by = new Map(bankFor(bank, found).map(q => [q.id, q])), all = shuffle(Object.keys(TOPICS) as Topic[], rng).map(topic => ({ topic, l: TOPICS[topic].flatMap(id => by.get(id) ?? []) })).filter(x => x.l.length >= VOTED); const old = (l: Question[]) => l.filter(q => !seen.has(q.id)).length >= VOTED ? 0 : 1; const taken = new Set<string>();
-  return new Map(all.sort((a, b) => old(a.l) - old(b.l)).slice(0, TABLE).map(({ topic, l }) => {
-    const out: Question[] = []; const cost = (q: Question) => (seen.has(q.id) ? 100 : 0) + (spoils(q.id, taken) ? 50 : spoils(q.id, seen) ? 6 : 0) + strain(s, q) + (out.at(-1)?.mechanic === q.mechanic ? 1.5 : 0) + 2 * out.filter(o => o.mechanic === q.mechanic).length + rng() * 4;
-    while (out.length < VOTED) { const q = l.filter(x => !out.includes(x)).map(q => ({ q, k: cost(q) })).sort((a, b) => a.k - b.k)[0].q; out.push(q); taken.add(q.id); } return [topic, out] as const; }));
+  const by = new Map(bankFor(bank, found).map(q => [q.id, q])), all = shuffle(Object.keys(TOPICS) as Topic[], rng).map(topic => ({ topic, l: TOPICS[topic].flatMap(id => by.get(id) ?? []) })).filter(x => x.l.length >= VOTED); const left = (l: Question[]) => Math.min(VOTED, l.filter(q => !seen.has(q.id)).length), full = all.filter(x => left(x.l) === VOTED); const taken = new Set<string>();
+  return new Map((full.length >= FEW ? full : all.sort((a, b) => left(b.l) - left(a.l)).slice(0, FEW)).slice(0, TABLE).map(({ topic, l }) => {
+    const out: Question[] = []; const cost = (q: Question) => (spoils(q.id, seen) ? 6 : 0) + strain(s, q) + (out.at(-1)?.mechanic === q.mechanic ? 1.5 : 0) + 2 * out.filter(o => o.mechanic === q.mechanic).length + rng() * 4;
+    while (out.length < VOTED) { const q = fair(l.filter(x => !out.includes(x)), seen, taken).map(q => ({ q, k: cost(q) })).sort((a, b) => a.k - b.k)[0].q; out.push(q); taken.add(q.id); } return [topic, out] as const; }));
 }
 export function buildDeck(bank: Question[], s: Settings, players: number, seen: ReadonlySet<string>, rng: Rng, found = true, table?: Offer): Card[] {
   bank = bankFor(bank, found); const plans = plansFor(s.length, found);
@@ -58,14 +62,15 @@ export function buildDeck(bank: Question[], s: Settings, players: number, seen: 
     /* the first subject keeps the place warm until the room has voted */ if (b.name === CHOICE && table?.size) { out.push({ q: [...table.values()][0][turn], block }); return; }
     const final = block === plans.length - 1;
     let m = mechs.filter(x => !off.has(x)); let c = wanted;
-    if (!m.length) { m = ['real', 'odd', 'almost', 'pick', 'order']; if (c.every(x => x === 'SOCIAL')) c = [...ANY, 'NL', 'GP']; }
+    if (!m.length) { m = PLAIN; if (c.every(x => x === 'SOCIAL')) c = [...ANY, 'NL', 'GP']; }
     const two = out.slice(-2); const tired = two.length === 2 && two[0].q.mechanic === two[1].q.mechanic ? two[0].q.mechanic : null;
     const pool = (ms: Mechanic[] | null, cs: Category[] | null) => bank.filter(q => !used.has(q.id) && !off.has(q.mechanic) && (!ms || ms.includes(q.mechanic)) && (!cs || cs.includes(q.category)) && q.mechanic !== tired);
-    let p = pool(m, c); if (!p.length) p = pool(m, null); if (!p.length) p = pool(['pick', 'real', 'almost', 'odd', 'order'], null);
+    /* before anything old comes back: another plain kind of question from the same corner, which does not change the act */ const news = (l: Question[]) => l.some(q => !seen.has(q.id) && !spoils(q.id, used)); const near = m.every(x => PLAIN.includes(x)) && !final ? pool(PLAIN, c) : [];
+    let p = pool(m, c); if (!news(p) && news(near)) p = near; if (!p.length) p = pool(m, null); if (!p.length) p = pool(PLAIN, null);
     const prev = out.at(-1)?.q;
-    const cost = (q: Question) => (seen.has(q.id) ? 100 : 0) + (spoils(q.id, used) ? 1000 : spoils(q.id, seen) ? 6 : 0) + strain(s, q)
+    const cost = (q: Question) => (spoils(q.id, seen) ? 6 : 0) + strain(s, q)
       + (final && q.difficulty === 'easy' ? 6 : 0) + (prev?.mechanic === q.mechanic && !final ? 1.5 : 0) + (c.length > 1 ? (cats[q.category] ?? 0) * 1.2 : 0) + (out.some(o => o.q.mechanic === q.mechanic) ? out.filter(o => o.q.mechanic === q.mechanic).length * .3 : -14) + rng() * 3;
-    const best = p.map(q => ({ q, k: cost(q) })).sort((a, b2) => a.k - b2.k)[0].q;
+    const best = fair(p, seen, used).map(q => ({ q, k: cost(q) })).sort((a, b2) => a.k - b2.k)[0].q;
     used.add(best.id); cats[best.category] = (cats[best.category] ?? 0) + 1; out.push({ q: best, block });
   }));
   return out;
