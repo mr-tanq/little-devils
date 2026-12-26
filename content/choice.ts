@@ -59,7 +59,7 @@ export const CHOICE: Question[] = [
   // ---- the nineties and the noughties ----
   pick('ch-re-01', 'GEN', 'medium', 'What made Dolly the sheep famous in the nineties?', ['She was a clone', 'She went to space', 'She could count', 'She ran for mayor'], 'She was the first mammal cloned from an adult cell, born in 1996.', ['Dolly (sheep)']),
   pick('ch-re-02', 'GEN', 'easy', 'Which colour pill does Neo swallow in The Matrix?', ['Red', 'Blue', 'Green', 'White'], 'The blue one would have made a much shorter film.', ['Red pill and blue pill']),
-  pick('ch-re-03', 'GEN', 'medium', 'In which year did euro notes and coins arrive in people’s wallets?', ['2002', '1999', '2000', '2005'], 'It had existed on paper since 1999.', ['Euro']),
+  pick('ch-re-03', 'GEN', 'medium', 'Which 1991 Disney film became the first animated feature nominated for the Best Picture Oscar?', ['Beauty and the Beast', 'The Little Mermaid', 'Aladdin', 'The Lion King'], 'The Academy nominated the film for Best Picture at the 1992 ceremony.', ['https://www.oscars.org/events/25th-anniversary-beauty-and-beast-70mm']),
   pick('ch-re-04', 'GEN', 'hard', 'What is the yellow Teletubby called?', ['Laa-Laa', 'Po', 'Dipsy', 'Tinky-Winky'], 'Po is red, Dipsy is green, and Tinky-Winky is purple.', ['Teletubbies']),
   almost('ch-re-05', 'GEN', 'medium', 'In which year was the first Harry Potter book published?', 1997, 'year', [1980, 2010], 'The first edition had only 500 copies.', ['Harry Potter and the Philosopher\'s Stone']),
   real('ch-re-06', 'GEN', 'easy', 'Facebook began as a website for students of one university.', true, 'It was Harvard, in 2004.', ['Facebook']),
@@ -67,20 +67,22 @@ export const CHOICE: Question[] = [
 ];
 
 const x = (kind: string, ...n: number[]) => n.map(i => `xp-dec26-${kind}-${String(i).padStart(3, '0')}`), of = (p: string, n: number) => Array.from({ length: n }, (_, i) => `${p}-${String(i + 1).padStart(2, '0')}`),
+  // Expansion I has holes in its numbers: single ones, and runs from … to ….
+  one = (kind: string, ...n: (number | [number, number])[]) => n.flatMap(i => { const [from, to] = typeof i === 'number' ? [i, i] : i; return Array.from({ length: to - from + 1 }, (_, j) => `${kind}-${String(from + j).padStart(3, '0')}`); }),
   // Expansions II and III number their subjects alike.
   v = (kind: string, from: number, to: number) => ['v3', 'v4'].flatMap(pack => Array.from({ length: to - from + 1 }, (_, i) => `${pack}-${kind}-${String(from + i).padStart(3, '0')}`));
 /** Picture rounds, lies and secret votes are not in here, and neither is anything from the drawers of the group this was made for: those stay in their own acts, whoever is playing. */
 export const TOPICS: Record<Topic, string[]> = {
-  music: ['pk-po-04', 'pk-po-10', 'or-po-02', 'od-ge-01', ...x('pick', 33, 38, 40, 47, 53), ...x('almost', 3), ...of('ch-mu', 7), ...v('pop', 1, 25)],
-  screen: ['pk-po-01', 'pk-po-03', 'pk-po-06', 'pk-po-07', 'pk-po-08', 'al-po-01', 'rr-po-01', 'rr-po-02', 'or-po-01', 'od-po-01', ...x('pick', 48, 49, 50, 51), ...x('almost', 4), ...x('order', 5), ...v('pop', 29, 54), ...v('pop', 58, 59)],
-  sport: [...of('ch-sp', 17), ...v('world', 34, 55)],
-  retro: ['pk-ge-02', 'pk-ge-04', 'pk-ge-06', 'pk-ge-11', 'al-ge-01', 'al-ge-02', 'rr-ge-02', 'or-ge-01', ...x('pick', 36), ...of('ch-re', 7), ...v('gen', 1, 22)],
-  gaming: ['pk-ge-03', 'pk-ge-09', 'pk-ge-10', 'or-ge-03', 'pk-po-09', 'rr-ge-01', ...x('pick', 32, 34), ...of('ch-ga', 12), ...v('gen', 25, 47)],
-  dark: ['pk-wt-02', 'pk-wt-05', ...x('pick', 57, 59), ...of('ch-da', 14), ...v('wtf', 1, 28)],
-  travel: [...of('pk-wo', 9), 'al-wo-01', 'al-wo-02', 'al-wo-04', 'rr-wo-01', 'rr-wo-02', 'rr-wo-03', 'rr-wo-04', 'or-wo-02', 'or-wo-03', 'od-wo-01', 'od-wo-02', 'pk-wt-03', ...x('pick', 41, 42, 43), ...x('real', 8), ...x('order', 4), ...v('world', 1, 30)],
-  science: ['pk-wt-01', 'al-wt-01', 'al-wt-02', 'al-wt-03', 'al-wt-04', 'rr-wt-01', 'rr-wt-02', 'rr-wt-03', 'rr-wt-04', 'or-wt-01', 'or-wt-02', 'od-wt-01', 'od-wt-02', ...x('pick', 37, 54, 55, 58, 60, 61, 62, 63, 64, 65, 66), ...x('real', 7, 11, 13), ...x('order', 6), ...x('odd', 4), ...v('gen', 50, 72), ...v('wtf', 32, 65)],
+  music: ['pk-po-04', 'pk-po-10', 'or-po-02', 'od-ge-01', ...x('pick', 33, 38, 40, 47, 53), ...x('almost', 3), ...of('ch-mu', 7), ...v('pop', 1, 25), ...one('dc-music', [1, 26], 30)],
+  screen: ['pk-po-01', 'pk-po-03', 'pk-po-06', 'pk-po-07', 'pk-po-08', 'al-po-01', 'rr-po-01', 'rr-po-02', 'or-po-01', 'od-po-01', ...x('pick', 48, 49, 50, 51), ...x('almost', 4), ...x('order', 5), ...v('pop', 29, 54), ...v('pop', 58, 59), ...one('dc-movies', [1, 2], [4, 26], 30)],
+  sport: [...of('ch-sp', 17), ...v('world', 34, 55), ...one('dc-sports', [1, 4], [8, 10], [12, 15], [17, 26], 30)],
+  retro: ['pk-ge-02', 'pk-ge-04', 'pk-ge-06', 'pk-ge-11', 'al-ge-01', 'al-ge-02', 'rr-ge-02', 'or-ge-01', ...x('pick', 36), ...of('ch-re', 7), ...v('gen', 1, 22), ...one('dc-nostalgia', [1, 23], [25, 26], 30)],
+  gaming: ['pk-ge-03', 'pk-ge-09', 'pk-ge-10', 'or-ge-03', 'pk-po-09', 'rr-ge-01', ...x('pick', 32, 34), ...of('ch-ga', 12), ...v('gen', 25, 47), ...one('dc-gaming', [3, 6], [8, 11], [13, 20], [22, 26], 30)],
+  dark: ['pk-wt-02', 'pk-wt-05', ...x('pick', 57, 59), ...of('ch-da', 14), ...v('wtf', 1, 28), ...one('dc-dark', [1, 8], [10, 16], 18, [20, 26], 30)],
+  travel: [...of('pk-wo', 9), 'al-wo-01', 'al-wo-02', 'al-wo-04', 'rr-wo-01', 'rr-wo-02', 'rr-wo-03', 'rr-wo-04', 'or-wo-02', 'or-wo-03', 'od-wo-01', 'od-wo-02', 'pk-wt-03', ...x('pick', 41, 42, 43), ...x('real', 8), ...x('order', 4), ...v('world', 1, 30), ...one('dc-travel', [1, 26], 30)],
+  science: ['pk-wt-01', 'al-wt-01', 'al-wt-02', 'al-wt-03', 'al-wt-04', 'rr-wt-01', 'rr-wt-02', 'rr-wt-03', 'rr-wt-04', 'or-wt-01', 'or-wt-02', 'od-wt-01', 'od-wt-02', ...x('pick', 37, 54, 55, 58, 60, 61, 62, 63, 64, 65, 66), ...x('real', 7, 11, 13), ...x('order', 6), ...x('odd', 4), ...v('gen', 50, 72), ...v('wtf', 32, 65), ...one('dc-science', [1, 26], 30), ...one('v2-wtf', 1, 5, 9, [12, 14], 20, 22, [24, 25], 28, [31, 32])],
 };
 const topic = new Map(Object.entries(TOPICS).flatMap(([t, l]) => l.map(id => [id, t as Topic] as const)));
 export const topicOf = (id: string) => topic.get(id);
 /** In the general drawers, but about home: a room that has not found the secret does not get these either. */
-export const HOMELY = new Set(['pk-po-02', 'pk-po-05', 'pk-fo-06', 'pk-fo-08', 'pk-fo-10', ...x('pick', 52)]);
+export const HOMELY = new Set(['pk-po-02', 'pk-po-05', 'pk-fo-06', 'pk-fo-08', 'pk-fo-10', ...x('pick', 52), 'dc-sports-006', 'dc-sports-007', 'dc-sports-011', 'dc-gaming-012', 'v2-food-024', 'v2-food-032']);

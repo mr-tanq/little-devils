@@ -59,3 +59,24 @@ All 504 were read through once, the same way as the ones before, and compared wi
 | Nothing to guess | gp-037, gen-016, wtf-022 |
 | Choices that gave themselves away | world-032, pop-026, gen-009, gen-050, gen-055, gen-056, gen-058, food-012, wtf-068, nl-014 |
 | Wording only | gp-018, gp-046, nl-006, pop-004, gen-002, food-003, wtf-020, brain-016, brain-029, read-017 |
+
+## Replay Expansion I (504 questions, ids `dc-…` and `v2-…`, `replay-expansion-i.ts`)
+The one that was missing above. It came with the quality audit, and it goes on top of the 1,470: 1,974 in all.
+
+All 504 were read through once, the same way as the other two, and compared with the whole bank by program and by eye. **They were not looked up anywhere**, and the linked pages were not opened. Those that give each other away are in `apart.ts`. Six are about home and stay in `HOMELY`.
+
+20 were corrected under their own id, with the same mechanic and category:
+
+| Why | Which |
+|---|---|
+| The question or a choice said the answer | gp-034, nl-022, wtf-012, wtf-016, dc-travel-021 |
+| A second right answer, or a wrong description | gp-042, gp-045, gp-054, nl-021, brain-001, brain-026, wtf-013, dc-nostalgia-008 |
+| Choices that gave themselves away | gp-038 |
+| Wording only | gp-046, nl-010, nl-044, nl-045, food-031, dc-music-029 |
+
+In 120 more, the explanation was only the answer again. They have a real one now, written from general knowledge: **those lines were not looked up either.**
+
+## Quality audit (17 questions replaced by id)
+One in `choice.ts`, two in `replay-expansion-ii.ts`, fourteen in `replay-expansion-iii.ts`. Each still had the exact text and fingerprint the audit expected, so nothing newer was overwritten. Category, mechanic, difficulty and subject are the same. The new text is the audit's own, word for word, and so are its sources; the pages were not opened here.
+
+The audit's list of 42 lookalikes: most share only their wording and ask different things. The real ones are in `apart.ts`, or went away with the replacements.
