@@ -358,10 +358,10 @@ Red light, green light, in his bedroom. Everybody holds one big button to sneak 
 | Sneaking | From 0 to 100. On tiptoe at first, and after two and a half seconds at a run (`shared/stealth.ts`) |
 | Noise | He sleeps deeper or lighter by luck. Everybody who moves wears it down, whoever runs the most. The Z's get smaller |
 | Turning over | "Hm?" for half a second to a second and a half. One time in three he goes back to sleep. Later in the night he sometimes wakes without any warning |
-| Awake | Two or three seconds. The first 0.65 s nobody can be seen, and a release that was on its way for up to 0.3 s still counts from when the finger went up |
-| Seen | Back a quarter of the way and on the floor for 1.5 s |
-| End | When only one is left on the floor, or after 75 seconds |
-| Points | 10, 8, 6, 5, 4, then 3. Who did not arrive: 1 for every 40 |
+| Awake | Two or three seconds. The first 0.8 s nobody can be seen, and a release that was on its way for up to 0.3 s still counts from when the finger went up |
+| Seen | Out, at once, without a point |
+| End | When everybody is home or caught, or after 75 seconds. The last one still sneaking may finish |
+| Points | 10, 8, 6, 5, 4, then 3. Never caught, but too slow: 1 for every 40. Caught: nothing |
 
 A phone is never told what he does, so everybody has to look up. The numbers are in `SNEAK`.
 

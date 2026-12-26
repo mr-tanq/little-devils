@@ -52,7 +52,7 @@ export interface OrchestraView extends Base {
 type Frame = 'title' | 'tutorial' | 'ready' | 'reveal' | 'over' | 'void';
 /** The best first. `id` is empty when somebody has left. */ interface Row { id: string; name: string; points: number }
 /** What the devil is doing: asleep, turning over, or looking straight at you. */ export type Eye = 'asleep' | 'stirs' | 'awake';
-export interface SneakResult { rows: (Row & { /** How far they came, of 100. */ far: number; place?: number; seen: number })[]; winners: string[] }
+export interface SneakResult { rows: (Row & { /** How far they came, of 100. */ far: number; place?: number; caught?: true })[]; winners: string[] }
 export interface SneakView extends Base {
   id: 'sneak'; step: Frame | 'line' | 'sneak'; need: number; /** Everybody on the television, only yourself on a phone. */ run?: Sneaker[]; /** Television only, like the next two. */ eye?: Eye; /** How deep he sleeps, from 3 to 1. */ depth?: 1 | 2 | 3; /** How often he has woken up. */ wakes?: number; /** Only in tests, where time runs faster. */ rate?: number; result?: SneakResult;
 }
