@@ -49,7 +49,11 @@ Keep the computer awake and the terminal open. Closing it ends the game.
 
 The three mini-games are drawn from five, never the same one twice, and first those the last game did not have. With fewer than three players there are none, and the acts are numbered without them. Quick (13 rounds, one mini-game) and Full (36 rounds, three) are still in the settings.
 
-**The Devil's Choice:** six of eight subjects are on the table. Everybody votes once, in secret, on their phone. The TV reads the votes out, and a light that slows down settles a tie, or picks one if nobody has voted. Everybody then gets four questions about the winner. The lists are in `content/choice.ts`; `offer` in `server/deck.ts` draws them first, so no other act can ask the same.
+**What a host has already had:** no question, picture or mini-game subject comes back while there is a new one that fits, in this room or any later one. The browser that hosts keeps the list (`ld:history` in its local storage) under a random name; it goes along when a room is opened, and the server sends back each thing the moment it is on a screen. So it survives new rooms, refreshes, restarts and deployments without a database. It belongs to that browser: hosting from another device, a private window or cleared site data starts a new one. "Reset question history" is in the host controls, in the lobby and on the podium. A rehearsal keeps none. Code: `server/memory.ts`, `fair` in `server/deck.ts`.
+
+**No accidents:** answers stay shut under ice, smoke and the bell, on the phone and on the server, and for 0.7 s after that (0.6 s on the server), longer while somebody is still hammering. Then only a touch that began on the open answers counts.
+
+**The Devil's Choice:** six of eight subjects are on the table, or fewer (never under three) once a subject has no four new questions left. Everybody votes once, in secret, on their phone. The TV reads the votes out, and a light that slows down settles a tie, or picks one if nobody has voted. Everybody then gets four questions about the winner. The lists are in `content/choice.ts`; `offer` in `server/deck.ts` draws them first, so no other act can ask the same.
 
 Ten kinds of round, eight powers and a secret last bet. Every act opens with the Devil's Draw: up to three private cards each (never more than the act has questions for them), one card per round at most, and whatever is left burns when the act ends. Right answers pay 10, 8, 6, 4, 2 and then 1 point, in the order they came in; a number guessed to the digit pays 15 to everybody who has it; which powers fit which round is in `WORKS` in `shared/info.ts`. Quick has 13 rounds, Classic 23 and Full 36. The lobby shows the longest each can take. Difficulty, powers, picture rounds and pace are under **Change**.
 
@@ -117,11 +121,12 @@ Or choose **New > Web Service**, paste the repository address and enter: build `
 ## Tests
 | Command | Covers |
 |---|---|
-| `npm test` | 186 tests: scoring, question decks, room rules, sockets, photo access |
+| `npm test` | 345 tests: scoring, question decks, room rules, sockets, photo access |
 | `npm run test:e2e` | A full Classic game with six phone browsers and a TV browser, including reloads and a dropped connection. Then 36 screens at six sizes with ten players and very long names |
 | `npx tsx tests/e2e/powers.ts` | The Devil's Draw and the attack scenes: five against one, mirror, points and places |
 | `npx tsx tests/e2e/layouts.ts 6` | The same screens with another number of players |
 | `npx tsx tests/e2e/roster.ts` | Secret characters from five taps to the podium. `FAKE_ROSTER=1` uses invented ones |
+| `npx tsx tests/e2e/accident.ts` | Hammering on every attack at two speeds and on three networks, texts that are taken back or never sent, and the host's history. Add `taps` or `text` for one half |
 | `npx tsx tests/e2e/pictures.ts` | Every picture question once on a TV page; prints ids and counts only, saves nothing |
 | `npx tsx tests/e2e/recap.ts` | The Devil's Recap with invented questions: `act` for a whole act really played, `gallery` for every kind of moment, `break` for the verdicts and the stakes before the last act |
 | `npx tsx tests/e2e/break.ts` | The ice, the smoke, the dizziness, the moving answers of the Voodoo Curse and the Intermission. `ice`, `smoke`, `curse` or `rest` for one of them |
