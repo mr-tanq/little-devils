@@ -55,23 +55,28 @@ export class Room {
   private maybeAgain() { if (this.phase !== 'PODIUM') return; const here = this.staying(); if (here.length >= MIN && here.every(p => this.again.has(p.id))) { this.toLobby(); this.start(); } }
 
   // ---- mini-games ----------------------------------------------------------
+  /** When a mini-game wants to be woken, by the clock of the room. A pause holds it back. */ private bell: number | null = null; private chime: unknown;
+  private ring() { this.clock.clear(this.chime); if (this.bell === null || this.paused) return; const id = this.phaseId; this.chime = this.clock.set(() => { if (this.phaseId !== id || this.paused || this.closed) return; this.bell = null; this.mini?.tick?.(); }, Math.max(0, this.bell - this.clock.now())); }
   private mini: MiniGame | null = null; /** Which mini-game follows which act tonight. */ private program = new Map<number, MiniId>(); private times = new Map<MiniId, number>(); /** The mini-games of the last game and of this one. */ private lately = new Set<MiniId>(); private tonight = new Set<MiniId>(); /** The acts whose mini-game has been played. */ private done = new Set<number>(); /** The mini-game the room is looking back at. */ private side: MiniId | null = null;
   private table(show: boolean): Table { return {
     show, rng: this.rng, now: () => this.clock.now(), rate: this.speed, at: () => ((this.paused ? this.paused.at : this.clock.now()) - this.startedAt) * this.speed, plays: id => { const a = this.players.get(id)?.avatar; return this.roster?.find(c => c.id === a?.secret)?.plays ?? PLAYS[a?.creature ?? 0]; }, here: () => [...this.players.values()].filter(p => p.connected).map(p => p.id), name: id => this.players.get(id)?.name ?? '',
     known: id => !this.rehearsal && [...this.players.values()].filter(p => p.connected).every(p => p.taught.has(id)), learnt: id => { if (!this.rehearsal) for (const p of this.players.values()) if (p.connected) p.taught.add(id); },
-    changed: () => { this.bump(); this.maybeClose(); }, step: s => this.enter('MINI', s), close: () => { if (!show) return this.toLobby(); const v = this.mini!.view(), scored = v.step === 'over'; this.mini = null; if (!scored) return this.next(); this.side = v.id; this.enter('INTERMISSION', 0); }, pay: points => { if (show) for (const [id, n] of Object.entries(points)) { const p = this.players.get(id); if (p) /* nobody goes below zero, as in the quiz */ p.score = Math.max(0, p.score + n); } },
+    changed: () => { this.bump(); this.maybeClose(); }, step: s => this.enter('MINI', s), close: () => { if (!show) return this.toLobby(); const v = this.mini!.view(), scored = v.step === 'over'; this.mini = null; if (!scored) return this.curtain(); this.side = v.id; this.enter('INTERMISSION', 0); }, pay: points => { if (show) for (const [id, n] of Object.entries(points)) { const p = this.players.get(id); if (p) /* nobody goes below zero, as in the quiz */ p.score = Math.max(0, p.score + n); } },
+    wake: ms => { this.bell = this.clock.now() + ms / this.speed; this.ring(); },
     extend: s => { const ms = s * 1000 / this.speed; if (!this.deadline) return; this.deadline += ms; if (this.paused) this.paused.left += ms; else { this.stop(); this.arm(this.deadline - this.clock.now()); } this.bump(); } }; }
   private openMini(id: unknown): Ack {
     if (this.phase !== 'LOBBY') return fail('Mini-games start from the lobby.'); if (typeof id !== 'string' || !Object.hasOwn(MINI, id)) return fail('There is no such game.');
     this.reset(); this.rehearsal?.before?.(); this.play(id as MiniId, false); return OK;
   }
+  /** The place on the programme of the mini-game that comes next after this act. Only a rehearsal has two after one act: 1, and then 1.5. */
+  private coming(block: number) { return [...this.program.keys()].filter(k => Math.floor(k) === block && !this.done.has(k)).sort((a, b) => a - b)[0] as number | undefined; }
   /** Whether a mini-game comes after this act. */
-  private due(block: number) { return this.program.has(block) && !this.done.has(block) && [...this.players.values()].filter(p => p.connected).length >= FEWEST; }
+  private due(block: number) { return this.coming(block) !== undefined && [...this.players.values()].filter(p => p.connected).length >= FEWEST; }
   /** The number of an act on the programme. Mini-games are acts too, the interval is not. */
   private number(block: number) { return this.acts[block]?.name === BREAK ? 0 : this.acts.filter((b, i) => i <= block && b.name !== BREAK).length + [...this.program.keys()].filter(k => k < block).length; }
   private play(id: MiniId, show: boolean) { this.mini = GAMES[id](this.table(show), this.memory.shelf(id), !!this.rehearsal); this.mini.begin(); }
   /** Where the mini-games go. A rehearsal shows all of them. */
-  private places(l: Length) { return this.rehearsal ? [...SPOTS[l], ...[1, 3, 2, 4, 0].filter(x => !SPOTS[l].includes(x) && x < plansFor(l, !!this.roster).findIndex(b => b.name === BREAK))] : SPOTS[l]; }
+  private places(l: Length) { return this.rehearsal ? [...SPOTS[l], ...[1, 3, 2, 4, 0].filter(x => !SPOTS[l].includes(x) && x < plansFor(l, !!this.roster).findIndex(b => b.name === BREAK)), ...[1, 3, 2, 4, 0].filter(x => x < plansFor(l, !!this.roster).findIndex(b => b.name === BREAK)).map(x => x + .5)].slice(0, Object.keys(MINI).length) : SPOTS[l]; }
   /** Which mini-games tonight's show has: first those the last game did not have, then the ones this room has seen least, and none twice. */
   private book() { this.program.clear(); this.done.clear(); if (this.tonight.size) this.lately = this.tonight; this.tonight = new Set(); if ([...this.players.values()].filter(p => p.connected).length < FEWEST) return; const rank = (g: MiniId) => (this.lately.has(g) ? 100 : 0) + (this.times.get(g) ?? 0), games = shuffle(Object.keys(MINI) as MiniId[], this.rng).sort((a, b) => rank(a) - rank(b)); for (const after of this.places(this.settings.length)) { const g = games.shift(); if (g) this.program.set(after, g); } }
 
@@ -109,7 +114,7 @@ export class Room {
     if (type === 'pause') { if (!this.deadline || this.paused || this.phase === 'LOBBY') return fail('There is nothing to pause right now.'); this.paused = { left: Math.max(0, this.deadline - this.clock.now()), at: this.clock.now() }; this.stop(); this.bump(); return OK; }
     if (type === 'resume') {
       if (!this.paused) return fail('The game is not paused.'); const gone = this.clock.now() - this.paused.at;
-      this.startedAt += gone; this.deadline! += gone; if (this.hold !== null) this.hold += gone; for (const [id, at] of this.freed) this.freed.set(id, at + gone); for (const l of this.effects.values()) for (const e of l) e.until += gone; const left = this.paused.left; this.paused = null; this.arm(left); this.mysteryTimers(); this.effectTimer(); this.bump(); this.maybeClose(); return OK;
+      this.startedAt += gone; this.deadline! += gone; if (this.hold !== null) this.hold += gone; if (this.bell !== null) this.bell += gone; for (const [id, at] of this.freed) this.freed.set(id, at + gone); for (const l of this.effects.values()) for (const e of l) e.until += gone; const left = this.paused.left; this.paused = null; this.arm(left); this.ring(); this.mysteryTimers(); this.effectTimer(); this.bump(); this.maybeClose(); return OK;
     }
     if (type === 'kick') { const p = this.players.get(a.playerId ?? ''); if (!p) return fail('That player is not here.'); if (!['LOBBY', 'INTERMISSION', 'PODIUM', 'MINI'].includes(this.phase)) return fail('Players can only be removed between rounds.'); if (['INTERMISSION', 'MINI'].includes(this.phase) && p.connected) return fail('Only players who left can be removed during a game.'); this.remove(p.id); return OK; }
     if (type === 'end') { this.again.clear(); if (this.phase === 'LOBBY') return fail('No game is running.'); if (this.mini && !this.mini.view().show) { this.toLobby(); return OK; } this.mini = null; this.side = null; this.paused = null; this.pending = null; this.enter('PODIUM', null); return OK; }
@@ -149,10 +154,10 @@ export class Room {
   }
 
   // ---- phases --------------------------------------------------------------
-  private stop() { this.clock.clear(this.timer); for (const t of this.extra) this.clock.clear(t); this.extra = []; }
+  private stop() { this.clock.clear(this.timer); this.clock.clear(this.chime); for (const t of this.extra) this.clock.clear(t); this.extra = []; }
   private arm(ms: number) { const id = this.phaseId; this.timer = this.clock.set(() => { if (this.phaseId === id && !this.paused && !this.closed) this.advance(); }, ms); }
   private enter(phase: Phase, seconds: number | null) {
-    this.stop(); this.phase = phase; this.phaseId = `p${++this.seq}`; this.startedAt = this.clock.now(); this.subs.clear(); this.assets.clear(); this.url = undefined; this.effects.clear(); this.freed.clear(); this.hold = null; this.skipped = this.skipNext; this.skipNext = false;
+    this.stop(); this.phase = phase; this.phaseId = `p${++this.seq}`; this.startedAt = this.clock.now(); this.subs.clear(); this.assets.clear(); this.url = undefined; this.effects.clear(); this.freed.clear(); this.hold = null; this.bell = null; this.skipped = this.skipNext; this.skipNext = false;
     this.plan = this.stage(phase, seconds); if (this.plan?.ms && seconds !== null) seconds = Math.max(seconds, this.plan.ms / 1000); if (this.plan && this.speed !== 1) this.plan = { ...this.plan, beats: this.plan.beats?.map(b => ({ ...b, at: b.at / this.speed })), say: this.plan.say.map(s => ({ ...s, at: s.at / this.speed })) };
     const ms = seconds === null ? null : seconds * 1000 / this.speed; this.deadline = ms === null ? null : this.startedAt + ms;
     if (phase === 'OBSERVE' && this.q?.mechanic === 'blink') this.url = this.asset(this.q.assetId);
@@ -244,10 +249,10 @@ export class Room {
   private endOfAct() { return this.deck[this.index + 1]?.block !== this.deck[this.index].block; }
   /** The act is over: the cards burn and the devil looks back. A break without votes has nothing to look back at. */
   private wrap() { this.reveal = null; for (const p of this.players.values()) p.inventory = []; if (this.actOf(this.index) === BREAK && !this.director.recalls()) return this.curtain(); return this.enter('INTERMISSION', 0); }
-  private curtain() {
-    this.standing = new Map([...this.players.values()].map(p => [p.id, p.score])); if (this.side) { this.side = null; return this.next(); }
-    const act = this.deck[this.index].block, id = this.program.get(act); if (!id || this.done.has(act)) return this.next(); if (!this.due(act)) { /* too few people are left for it, so the show has one act less */ this.program.delete(act); return this.next(); }
-    this.done.add(act); this.tonight.add(id); this.times.set(id, (this.times.get(id) ?? 0) + 1); this.q = null; this.clearRound(); this.play(id, true);
+  private curtain(): void {
+    this.standing = new Map([...this.players.values()].map(p => [p.id, p.score])); this.side = null;
+    const act = this.deck[this.index].block, place = this.coming(act); if (place === undefined) return this.next(); if (!this.due(act)) { /* too few people are left for it, so the show has one act less */ this.program.delete(place); return this.curtain(); } const id = this.program.get(place)!;
+    this.done.add(place); this.tonight.add(id); this.times.set(id, (this.times.get(id) ?? 0) + 1); this.q = null; this.clearRound(); this.play(id, true);
   }
   /** The name of the act a question belongs to. */
   private actOf(i: number) { return this.acts[this.deck[i]?.block]?.name ?? ''; }
@@ -369,7 +374,7 @@ export class Room {
     const v: View = { code: this.code, revision: this.revision, phaseId: this.phaseId, phase: ph, serverNow: now, startedAt: this.startedAt, deadline: this.deadline, paused: !!this.paused, pausedLeft: this.paused?.left, settings: this.settings, minPlayers: MIN, maxPlayers: MAX, minutes: this.minutes(), number: Math.max(0, this.index + 1), total: this.deck.length, skipped: this.skipped || undefined,
       players: [...this.players.values()].map(p => ({ id: p.id, name: p.name, avatar: p.avatar, photo: p.avatar.secret ? 0 : p.photoV, score: p.score, rank: rk.get(p.id)!, ready: p.ready, connected: p.connected, answered: answered(p.id), streak: p.streak })) };
     if (this.roster) v.roster = this.roster; if (this.mini) v.mini = this.mini.view(role === 'player' ? pid ?? '-' : undefined);
-    const card = this.deck[this.index]; if (this.side || v.mini?.show) { const g = MINI[this.side ?? v.mini!.id]; v.block = { name: g.name, blurb: g.tag, index: this.number(card.block) + 1, count: this.acts.filter(b => b.name !== BREAK).length + this.program.size, art: card.block }; } else if (card && ph !== 'PODIUM') { const b = this.acts[card.block]; v.block = { name: b.name, blurb: b.blurb, index: this.number(card.block), count: this.acts.filter(b => b.name !== BREAK).length + this.program.size, art: card.block }; if (b.name === CHOICE && this.subjects.size) v.block.blurb = b.blurb.replace('Six', ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'][this.subjects.size]); if (b.name === CHOICE && this.verdict && ph !== 'CHOSEN') v.block.topic = this.verdict.winner; }
+    const card = this.deck[this.index]; if (this.side || v.mini?.show) { const g = MINI[this.side ?? v.mini!.id]; v.block = { name: g.name, blurb: g.tag, index: this.number(card.block) + [...this.done].filter(k => Math.floor(k) === card.block).length, count: this.acts.filter(b => b.name !== BREAK).length + this.program.size, art: card.block }; } else if (card && ph !== 'PODIUM') { const b = this.acts[card.block]; v.block = { name: b.name, blurb: b.blurb, index: this.number(card.block), count: this.acts.filter(b => b.name !== BREAK).length + this.program.size, art: card.block }; if (b.name === CHOICE && this.subjects.size) v.block.blurb = b.blurb.replace('Six', ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'][this.subjects.size]); if (b.name === CHOICE && this.verdict && ph !== 'CHOSEN') v.block.topic = this.verdict.winner; }
     if (ph === 'CHOICE' || ph === 'CHOSEN') { v.choice = { topics: [...this.subjects.keys()] }; if (ph === 'CHOSEN' && role !== 'player') v.choice.result = this.verdict!; }
     if (ph === 'DEAL') v.deal = this.hand;
     const open = ['QUESTION', 'FINAL_QUESTION', 'BLUFF_VOTE', 'LOCKED', 'REVEAL', 'FINAL_REVEAL'].includes(ph);

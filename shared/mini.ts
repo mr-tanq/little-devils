@@ -1,6 +1,6 @@
 // What a screen may know about a mini-game. Every mini-game adds one member to MiniView; everything else about the room stays in View.
-import type { Layout } from './haunted.js'; import type { Instrument, Mood, Tally } from './orchestra.js';
-export type MiniId = 'impostor' | 'alibi' | 'haunted' | 'drawing' | 'orchestra';
+import type { Layout } from './haunted.js'; import type { Instrument, Mood, Tally } from './orchestra.js'; import type { Sneaker } from './stealth.js';
+export type MiniId = 'impostor' | 'alibi' | 'haunted' | 'drawing' | 'orchestra' | 'sneak' | 'lift' | 'candle';
 interface Base { /** Who plays this round. Somebody who was away when it began watches until the next one. */ who: string[]; /** Rounds of this game finished since the lobby. */ round: number; /** It is an act of the show, and its points count. Otherwise it is practice. */ show?: true }
 export type ImpostorStep = 'title' | 'tutorial' | 'ready' | 'role' | 'clue' | 'talk' | 'vote' | 'reveal' | 'over' | 'void';
 /** Sent once the votes have closed, never before. */
@@ -49,13 +49,36 @@ export interface OrchestraView extends Base {
   /** The common clock: the song begins this many milliseconds into the step, and is played this far. */ zero?: number; until?: number; /** Only in tests, where time runs faster. */ rate?: number;
   /** What has arrived so far, as time and lane in turn. The television gets everybody's, a phone its own, so a reload loses nothing. */ taps?: Record<string, number[]>; result?: OrchestraResult;
 }
-export type MiniView = ImpostorView | AlibiView | HauntedView | DrawingView | OrchestraView;
+type Frame = 'title' | 'tutorial' | 'ready' | 'reveal' | 'over' | 'void';
+/** The best first. `id` is empty when somebody has left. */ interface Row { id: string; name: string; points: number }
+/** What the devil is doing: asleep, turning over, or looking straight at you. */ export type Eye = 'asleep' | 'stirs' | 'awake';
+export interface SneakResult { rows: (Row & { /** How far they came, of 100. */ far: number; place?: number; seen: number })[]; winners: string[] }
+export interface SneakView extends Base {
+  id: 'sneak'; step: Frame | 'line' | 'sneak'; need: number; /** Everybody on the television, only yourself on a phone. */ run?: Sneaker[]; /** Television only, like the next two. */ eye?: Eye; /** How deep he sleeps, from 3 to 1. */ depth?: 1 | 2 | 3; /** How often he has woken up. */ wakes?: number; /** Only in tests, where time runs faster. */ rate?: number; result?: SneakResult;
+}
+/** What the lift warns of. The second of a kind cuts the rope. */ export const HAZARDS = ['raven', 'skull', 'gargoyle', 'pumpkin'] as const; export type Hazard = typeof HAZARDS[number];
+export interface LiftFloor { kind: 'loot' | Hazard; coins?: number; /** For everybody inside. */ each?: number }
+export interface LiftResult { rows: (Row & { coins: number })[]; winners: string[] }
+export interface LiftView extends Base {
+  id: 'lift'; step: Frame | 'drop' | 'choose' | 'leave' | 'crash' | 'trip'; need: number; trip?: number; trips?: number; floor?: number; /** Warnings of this trip. */ seen?: Hazard[]; /** Still in the lift. */ inside?: string[]; /** What everybody inside carries, each the same. */ load?: number; /** Safe, for good. */ bank?: Record<string, number>; card?: LiftFloor;
+  /** Who just got out, and with how much. In a crash: who lost it. */ out?: { id: string; coins: number }[]; /** Only on the phone it belongs to. */ mine?: { choice?: 'stay' | 'out' }; result?: LiftResult;
+}
+/** `items` are pictures or numbers, in the order they lie. */
+export interface CandleTask { n: number; kind: 'taps' | 'odd' | 'find' | 'order'; items?: string[]; what?: string; need?: number }
+export interface CandleResult { rows: (Row & { burnt: number; /** How often it went off right where they had thrown it. */ kills: number })[]; winners: string[] }
+export interface CandleView extends Base {
+  id: 'candle'; step: Frame | 'light' | 'burn' | 'boom'; need: number; lap?: number; laps?: number; holder?: string; giver?: string; passes?: number; /** The holder may throw. */ free?: true; burnt?: Record<string, number>; victim?: string; /** Who threw it at the victim. Nobody, when it never moved. */ killer?: string; /** Only on the phone that holds it. */ mine?: { task?: CandleTask; targets?: string[] }; result?: CandleResult;
+}
+export type MiniView = ImpostorView | AlibiView | HauntedView | DrawingView | OrchestraView | SneakView | LiftView | CandleView;
 export const MINI: Record<MiniId, { name: string; tag: string; how: string }> = {
   impostor: { name: 'The Devil Among Us', tag: 'One of you is lying', how: 'Everybody knows the word. One of you does not.' },
   alibi: { name: 'The Devil’s Alibi', tag: 'The funniest excuse wins', how: 'One absurd charge. Everybody invents an excuse.' },
   drawing: { name: 'Drawing From Hell', tag: 'May the worst artist win', how: 'Everybody draws the same ridiculous thing. The room votes.' },
   orchestra: { name: 'The Infernal Orchestra', tag: 'One song. No talent required.', how: 'Three buttons, one song. Tap when the symbols reach the line.' },
   haunted: { name: 'The Haunted Room', tag: 'Remember everything you see', how: 'Look well. The lights go out, and something changes.' },
+  sneak: { name: 'Don’t Wake the Devil', tag: 'Steal it. Quietly.', how: 'Hold to sneak. Let go before he opens his eyes.' },
+  lift: { name: 'One More Floor', tag: 'Greed goes all the way down', how: 'Get out with your loot, or risk it all for one more floor.' },
+  candle: { name: 'The Cursed Candle', tag: 'Anybody but me', how: 'Solve it, throw it at a friend, and be quick.' },
 };
 /** The longest clue. */
 export const CLUE = 24;

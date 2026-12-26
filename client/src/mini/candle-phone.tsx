@@ -1,0 +1,23 @@
+import { useEffect, useRef, useState } from 'react'; import type { CandleTask, CandleView } from '../../../shared/mini'; import type { View } from '../../../shared/types'; import { Devil } from '../devil'; import { Look, type Run } from '../phone'; import { Before } from './before'; import { Absent, buzz, Fate } from './sneak-phone'; import { prop } from './stage';
+type P = { v: View; me: NonNullable<View['me']>; run: Run };
+export function CandlePad({ v, me, run }: P) {
+  const m = v.mini as CandleView, mine = m.holder === me.id && m.step === 'burn', hit = m.step === 'boom' && m.victim === me.id; useEffect(() => { if (mine) buzz([90, 40, 90]); }, [mine]); useEffect(() => { if (hit) buzz([500, 80, 500]); }, [hit]);
+  if (['title', 'tutorial', 'ready'].includes(m.step)) return <Before v={v} me={me} run={run} title="The Cursed Candle" wait="Quick thumbs. No mercy." />; if (m.step === 'void') return <Look title="Round cancelled">No points this time.</Look>;
+  if (!m.who.includes(me.id)) return <Absent />; const name = v.players.find(p => p.id === (m.holder ?? m.victim))?.name ?? 'Somebody';
+  if (m.step === 'reveal') return <Look title="Look at the TV">Somebody is sweeping up the ashes.</Look>;
+  if (m.step === 'over') { const r = m.result!.rows.find(x => x.id === me.id)!, won = m.result!.winners.includes(me.id); return <Fate v={v} me={me} good={won} title={!r.burnt ? 'Not even singed' : r.burnt === 1 ? 'You exploded once' : `You exploded ${r.burnt} times`} text={won ? 'Quick hands, cold heart.' : 'Remember who threw it.'} points={r.points} />; }
+  if (m.step === 'boom') return hit ? <div className="mg-role mg-burnt" role="status"><h2>BOOM</h2><p>That was you.</p></div> : m.killer === me.id ? <Look title="You did that">{name} exploded. +2, you monster.</Look> : <Look title={`${name} exploded`}>+1 for you. Look innocent.</Look>;
+  if (m.step === 'light') return <Look title={m.holder === me.id ? 'You have it first' : `${name} has it first`}>{m.holder === me.id ? 'Get ready to get rid of it.' : 'It may come your way.'}</Look>;
+  if (!mine) return <Look title={`${name} has it`}>{m.giver === me.id ? 'You threw it. Lovely.' : 'Smile. Be nice. Look away.'}</Look>;
+  return m.mine?.targets ? <Throw v={v} ids={m.mine.targets} run={run} /> : m.mine?.task ? <Task key={m.mine.task.n} t={m.mine.task} run={run} /> : null;
+}
+/** Something for one thumb. A mistake brings a new one. */
+function Task({ t, run }: { t: CandleTask; run: Run }) {
+  const [done, set] = useState<number[]>([]), [n, count] = useState(0), sent = useRef(false); const solve = async (x: unknown) => { if (sent.current) return; sent.current = true; const a = await run('solve', { value: { n: t.n, v: x } }); if (!a.ok) { if (a.code === 'wrong') buzz(150); sent.current = false; set([]); count(0); } };
+  if (t.kind === 'taps') return <div className="mg-task"><h2>Blow it out!</h2><button type="button" className="mg-flame" onPointerDown={e => { e.preventDefault(); const k = n + 1; count(k); if (k === t.need) void solve(k); }}><img src={prop('candle-lit')} alt="" style={{ transform: `rotate(${n % 2 ? 7 : -7}deg) scale(${1 - n * .05})` }} /><b>{Math.max(0, t.need! - n)}</b></button><p>Tap, tap, tap!</p></div>;
+  if (t.kind === 'order') return <div className="mg-task"><h2>1, 2, 3… in order</h2><div className="mg-tiles mg-six">{t.items!.map((x, i) => <button type="button" key={i} disabled={done.includes(i)} onPointerDown={() => { const l = [...done, i]; if (t.items![i] !== String(l.length)) { void solve(l); return; } set(l); if (l.length === t.items!.length) void solve(l); }}>{x}</button>)}</div></div>;
+  return <div className="mg-task"><h2>{t.kind === 'odd' ? 'Which one is different?' : `Find ${t.what}`}</h2><div className="mg-tiles">{t.items!.map((x, i) => <button type="button" key={i} aria-label={`Picture ${i + 1}`} onPointerDown={() => void solve(i)}><img src={prop(x)} alt="" draggable={false} /></button>)}</div></div>;
+}
+/** The last tap of the puzzle must not pick a victim, so the faces wake up a moment later. */
+function Throw({ v, ids, run }: { v: View; ids: string[]; run: Run }) { const [awake, wake] = useState(false), [busy, set] = useState(false); useEffect(() => { const t = setTimeout(() => wake(true), 320); return () => clearTimeout(t); }, []);
+  return <div className="mg-task"><h2>Throw it at…</h2><div className="faces mg-victims">{ids.map(id => { const p = v.players.find(x => x.id === id); return p && <button type="button" key={id} data-victim={id} disabled={!awake || busy || !p.connected} onClick={async () => { set(true); await run('throw', { target: id }); set(false); }}><span className="av"><Devil p={p} still /></span><b>{p.name}</b></button>; })}</div></div>; }
