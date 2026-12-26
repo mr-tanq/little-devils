@@ -66,7 +66,9 @@ export const CHOICE: Question[] = [
   odd('ch-re-07', 'GEN', 'medium', 'Three of these are Spice Girls. Which one is not?', ['Lucky Spice', 'Scary Spice', 'Sporty Spice', 'Baby Spice'], 'The other two were Ginger and Posh.', ['Spice Girls']),
 ];
 
-const x = (kind: string, ...n: number[]) => n.map(i => `xp-dec26-${kind}-${String(i).padStart(3, '0')}`), of = (p: string, n: number) => Array.from({ length: n }, (_, i) => `${p}-${String(i + 1).padStart(2, '0')}`), v = (kind: string, from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => `v3-${kind}-${String(from + i).padStart(3, '0')}`);
+const x = (kind: string, ...n: number[]) => n.map(i => `xp-dec26-${kind}-${String(i).padStart(3, '0')}`), of = (p: string, n: number) => Array.from({ length: n }, (_, i) => `${p}-${String(i + 1).padStart(2, '0')}`),
+  // Expansions II and III number their subjects alike.
+  v = (kind: string, from: number, to: number) => ['v3', 'v4'].flatMap(pack => Array.from({ length: to - from + 1 }, (_, i) => `${pack}-${kind}-${String(from + i).padStart(3, '0')}`));
 /** Picture rounds, lies and secret votes are not in here, and neither is anything from the drawers of the group this was made for: those stay in their own acts, whoever is playing. */
 export const TOPICS: Record<Topic, string[]> = {
   music: ['pk-po-04', 'pk-po-10', 'or-po-02', 'od-ge-01', ...x('pick', 33, 38, 40, 47, 53), ...x('almost', 3), ...of('ch-mu', 7), ...v('pop', 1, 25)],

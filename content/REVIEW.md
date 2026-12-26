@@ -44,3 +44,18 @@ All 504 were read through once for a wrong key, a second right answer, a questio
 | Nothing to guess | gen-070, wtf-059 |
 | Too long for the screen | brain-003, brain-011, brain-018 |
 | Wording only | brain-032, brain-038, wtf-001, wtf-014, food-029, food-032, gen-044, pop-006, nl-045, nl-053 |
+
+## Replay Expansion III (504 questions, ids `v4-…`, `replay-expansion-iii.ts`)
+Added to the 966 that were there: 1,470 in all. None of the old ones changed. The pack counts on another 504 (the first Replay Expansion) and speaks of 1,974. **That one is still not in this repository.**
+
+All 504 were read through once, the same way as the ones before, and compared with the whole bank by program and by eye. **They were not looked up anywhere**, and the linked pages were not opened. No wrong key was found, and no question repeats an older one. Those that give each other away are in `apart.ts`.
+
+39 were corrected under their own id, with the same mechanic and category:
+
+| Why | Which |
+|---|---|
+| The question said the answer | gp-020, gp-030, world-056, pop-035, pop-036, pop-041, pop-051, gen-014, gen-026, gen-037, gen-045, wtf-018, wtf-066 |
+| A second right answer, or a wrong description | gen-030, gen-053, gen-060 |
+| Nothing to guess | gp-037, gen-016, wtf-022 |
+| Choices that gave themselves away | world-032, pop-026, gen-009, gen-050, gen-055, gen-056, gen-058, food-012, wtf-068, nl-014 |
+| Wording only | gp-018, gp-046, nl-006, pop-004, gen-002, food-003, wtf-020, brain-016, brain-029, read-017 |

@@ -60,7 +60,7 @@ export async function startServer(o: Options = {}) {
   if (o.dev) { const { createServer: vite } = await import('vite'); app.use((await vite({ root, server: { middlewareMode: true, hmr: { server: http } }, appType: 'spa' })).middlewares); }
   else { const dist = resolve(root, 'dist/client'); app.use(express.static(dist, { index: false, maxAge: '1h' })); app.get(/^\/(?!api|img|socket\.io).*/, (_q, r) => { r.set('Cache-Control', 'no-cache').sendFile(resolve(dist, 'index.html')); }); }
 
-  const io = new Server(http, { /* the history a host brings along is the longest thing that is ever sent */ maxHttpBufferSize: 65536, allowRequest: (q, cb) => cb(null, sameOrigin(q.headers)), pingInterval: 5000, pingTimeout: 6000 });
+  const io = new Server(http, { /* the history a host brings along is the longest thing that is ever sent */ maxHttpBufferSize: 196608, allowRequest: (q, cb) => cb(null, sameOrigin(q.headers)), pingInterval: 5000, pingTimeout: 6000 });
   interface Seat { room: Room; role: 'tv' | 'player' | 'host'; pid?: string; host: boolean }
   const seats = new Map<Socket, Seat>(); const queued = new Set<Room>();
   const push = (room: Room) => { if (queued.has(room)) return; queued.add(room); setImmediate(() => { queued.delete(room); for (const [s, seat] of seats) if (seat.room === room) { if (seat.pid && (!room.players.has(seat.pid) || room.hasQuit(seat.pid))) { seats.delete(s); s.emit('gone', 'You have left this room.'); } else s.emit('view', { ...room.view(seat.role, seat.pid), isHost: seat.host || undefined }); } }); };
@@ -74,7 +74,7 @@ export async function startServer(o: Options = {}) {
     settings: z.object({ length: z.enum(['quick', 'classic', 'full']), difficulty: z.enum(['mixed', 'easy', 'hard']), powers: z.boolean(), pictures: z.boolean(), pace: z.enum(['brisk', 'party']) }).partial().strict().optional() }).strict();
   const Attach = z.object({ code: z.string().max(12), role: z.enum(['tv', 'player', 'host']), token: z.string().max(64).optional() }).strict();
   const Join = z.object({ code: z.string().max(12), name: z.string().max(80), avatar: Avatar, taught: z.array(z.enum(Object.keys(MINI) as [MiniId, ...MiniId[]])).max(9).optional() }).strict();
-  const Create = z.object({ demo: z.boolean().optional(), history: z.object({ host: z.string().regex(/^[\w-]{16,40}$/), since: z.number().int().min(0), ids: z.array(z.string().max(48)).max(2000) }).strict().optional() }).strict();
+  const Create = z.object({ demo: z.boolean().optional(), history: z.object({ host: z.string().regex(/^[\w-]{16,40}$/), since: z.number().int().min(0), ids: z.array(z.string().max(48)).max(4000) }).strict().optional() }).strict();
   const HOST = new Set(['settings', 'start', 'pause', 'resume', 'skip', 'end', 'replay', 'lobby', 'kick', 'close', 'mini', 'forget']);
 
   io.on('connection', s => {
