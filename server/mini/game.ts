@@ -10,6 +10,7 @@ export interface Table {
   /** How many milliseconds this step has been running, without the time it was paused. */ at(): number;
   /** How fast time runs. 1, except in tests. */ rate: number;
   /** The instrument of somebody's character. */ plays(id: string): Instrument;
+  /** Calls the game's tick after this many milliseconds of this step. A pause holds it back, and the next step forgets it. */ wake(ms: number): void;
   /** Adds time to the step that is running. */ extend(seconds: number): void;
   /** Whether everybody here has had the lesson of this game before. A rehearsal always shows it. */ known(id: MiniId): boolean; /** They have now. */ learnt(id: MiniId): void;
   pay(points: Record<string, number>): void;
@@ -21,6 +22,7 @@ export interface MiniGame {
   readonly id: MiniId;
   begin(): void;
   /** The time of this step is over, or everybody it waited for is done. */ next(): void;
+  /** What it asked to be woken for. */ tick?(): void;
   /** Something a player did. */ act(pid: string, type: string, m: Move): Ack;
   /** Something the host asked for. */ host(order: string): Ack;
   /** The host's skip. */ skip(): Ack;

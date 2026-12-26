@@ -1,6 +1,6 @@
 # Mini-games
 
-All five are here: **The Devil Among Us**, **[The Devil's Alibi](#the-devils-alibi)**, **[The Haunted Room](#the-haunted-room)**, **[Drawing From Hell](#drawing-from-hell)** and **[The Infernal Orchestra](#the-infernal-orchestra)**. Each is an act of the show, between two others, and can be tried from the lobby (**Mini-games**). They need 3 players and are written for 5 or 6. The quiz questions, powers and their scoring are untouched.
+All eight are here: **The Devil Among Us**, **[The Devil's Alibi](#the-devils-alibi)**, **[The Haunted Room](#the-haunted-room)**, **[Drawing From Hell](#drawing-from-hell)**, **[The Infernal Orchestra](#the-infernal-orchestra)**, **[Don't Wake the Devil](#dont-wake-the-devil)**, **[One More Floor](#one-more-floor)** and **[The Cursed Candle](#the-cursed-candle)**. Each is an act of the show, between two others, and can be tried from the lobby (**Mini-games**). They need 3 players and are written for 5 or 6. The quiz questions, powers and their scoring are untouched.
 
 ## In the show
 - `SPOTS` in `server/room.ts` holds the places: Quick has one, after its third act, Classic three (acts 3, 6 and 9) and Full three. None comes twice in a show, those the last show did not have go first, and nobody gets more than ten points for one. They are numbered like the other acts. Each mini-game makes a show about three and a half minutes longer.
@@ -349,3 +349,61 @@ Nothing here has been checked on real hardware, and this game needs it more than
 5. Pause in the middle, and go on.
 6. Turn the Wi-Fi of one phone off for two seconds during the song.
 7. Listen with `npm run chart` and correct what feels wrong.
+
+# Don't Wake the Devil
+Red light, green light, in his bedroom. Everybody holds one big button to sneak to the treasure beside his bed, and lets go before he opens his eyes. `server/mini/sneak.ts`, `client/src/mini/sneak-tv.tsx`, `sneak-phone.tsx`.
+
+| What | How |
+|---|---|
+| Sneaking | From 0 to 100. On tiptoe at first, and after two and a half seconds at a run (`shared/stealth.ts`) |
+| Noise | He sleeps deeper or lighter by luck. Everybody who moves wears it down, whoever runs the most. The Z's get smaller |
+| Turning over | "Hm?" for half a second to a second and a half. One time in three he goes back to sleep. Later in the night he sometimes wakes without any warning |
+| Awake | Two or three seconds. The first 0.65 s nobody can be seen, and a release that was on its way for up to 0.3 s still counts from when the finger went up |
+| Seen | Back a quarter of the way and on the floor for 1.5 s |
+| End | When only one is left on the floor, or after 75 seconds |
+| Points | 10, 8, 6, 5, 4, then 3. Who did not arrive: 1 for every 40 |
+
+A phone is never told what he does, so everybody has to look up. The numbers are in `SNEAK`.
+
+# One More Floor
+A lift to hell. Every floor has gold for everybody inside, or a warning. The second warning of the same kind cuts the rope, and those inside lose what they carry. After each floor everybody decides in secret: get out with it, or one more floor. `server/mini/lift.ts`, `lift-tv.tsx`, `lift-phone.tsx`.
+
+| What | How |
+|---|---|
+| Trips | Three. The last one pays double |
+| The shaft | Three each of raven, skull, gargoyle and pumpkin, and six with gold, shuffled for each trip. The first floor always has gold. Deeper is richer |
+| Choosing | 6 seconds, 4.5 for one who is alone. Closes early, can be changed until then. Who says nothing stays in |
+| Getting out | What they carry, and a share of the coins that could not be divided |
+| The bottom | Floor 7. Whoever gets there walks out |
+| Points | The richest gets 10, the others their share of that |
+
+No screen knows the shaft, no phone sees a floor before the TV has, and nobody's choice is shown until the doors open. About two minutes; with very brave people and very good luck a little over three. The numbers are in `LIFT`.
+
+# The Cursed Candle
+Hot potato. One person holds it and has to solve something small on the phone before they can throw it at somebody. It goes off after 10 to 20 seconds. `server/mini/candle.ts`, `candle-tv.tsx`, `candle-phone.tsx`.
+
+| What | How |
+|---|---|
+| Puzzles | Tap the flame out, tap the numbers in order, find a thing, find the one that is different. Never the same kind twice in a row. A mistake brings a new one |
+| Throwing | At anybody except whoever threw it last |
+| Rounds | Five. Whoever burned starts the next one |
+| Points | 1 for whoever survives a candle, 2 for the one who threw it at the victim |
+| A phone that is gone | Lets go after 1.5 s |
+
+No screen is told when it goes off. The ticking gets faster by itself and means nothing. The numbers are in `CANDLE`.
+
+## What the three share
+`server/mini/act.ts` has the title, the lesson, Ready and the end; a game adds only its own steps. `Table.wake` calls `tick` a moment later within the same step, which the older games never needed: it is how the devil wakes and the candle goes off without any screen knowing when. A pause holds it. All art was there already: the forgotten bedroom, the dining room, the props of The Haunted Room, and the host's own poses. No music was added. **Voice.** 62 new lines (`snk-*`, `lft-*`, `cdl-*`), same host.
+
+| Test | Covers |
+|---|---|
+| `npx vitest run tests/unit/newer.test.ts` | The rules, what each screen may know, late releases, pause, people who leave, points, length, the pretend players |
+| `npx tsx tests/e2e/newer.ts sneak 6` | A whole practice round with three real phones that are held, tapped and thrown with. Also `lift` and `candle`, 4 to 9 players |
+
+### To try by hand
+Not checked on real hardware.
+
+1. Don't Wake the Devil on the real TV: does letting go when he jumps up feel fair? If not, raise `grace` in `SNEAK`.
+2. A real iPhone and a real Samsung: does holding the button open a menu or select text?
+3. The Cursed Candle with six people: is 10 to 20 seconds right, or should it be shorter?
+4. One More Floor: do six seconds give enough time to look at the TV, argue and choose?
