@@ -1,5 +1,7 @@
 import { type ReactNode, useEffect, useState } from 'react'; import { MINI } from '../../../shared/mini'; import { elapsed } from '../../../shared/beats'; import type { PublicPlayer, View } from '../../../shared/types'; import { Devil, Sign } from '../devil'; import { serverNow } from '../net'; import { Bench, type P } from './tv';
 // What the television shows around the newer mini-games: their title, their lesson, the last moment before they begin and the scores.
+/** The pictures made for the three newest mini-games. */ export const newer = (id: string) => `/newer/${id}.webp`; const PACK = { sneak: ['devil-asleep', 'devil-stirring', 'devil-awake', 'gold-pile'], lift: ['lift-shaft', 'lift-cabin', 'lift-crashed', 'gold-pile'], candle: ['candle-calm', 'candle-panic', 'candle-boom'] };
+/** Fetched while the title is still up, so that nothing is missing the first time he wakes. */ export const useNewer = (game: keyof typeof PACK) => useEffect(() => { for (const f of PACK[game]) new Image().src = newer(f); }, [game]);
 export const prop = (id: string) => `/haunted/props/${id}.webp`; export const Prop = ({ id, className = '', label = '' }: { id: string; className?: string; label?: string }) => <img className={className} src={prop(id)} alt={label} draggable={false} />;
 export const crew = (v: View) => v.mini!.who.map(id => v.players.find(p => p.id === id)).filter((p): p is PublicPlayer => !!p);
 /** How long this step has been running, in milliseconds, for things that move all the time. */
