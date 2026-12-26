@@ -11,7 +11,7 @@ export const send = (event: string, data: unknown = {}): Promise<Ack> => new Pro
 });
 /** What this screen has been shown as a host. It lives here, under a random name, so new rooms, a refresh and a server that starts again all know it. */
 interface History { host: string; since: number; ids: string[] }
-export const past = (): History => { try { const h = JSON.parse(store.get('history') ?? '') as History; if (/^[\w-]{16,40}$/.test(h.host) && Array.isArray(h.ids)) return { host: h.host, since: Number(h.since) || 0, ids: h.ids.slice(-2000) }; } catch { /* the first time, or not readable */ } const h = { host: Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''), since: 0, ids: [] }; store.set('history', JSON.stringify(h)); return h; };
+export const past = (): History => { try { const h = JSON.parse(store.get('history') ?? '') as History; if (/^[\w-]{16,40}$/.test(h.host) && Array.isArray(h.ids)) return { host: h.host, since: Number(h.since) || 0, ids: h.ids.slice(-4000) }; } catch { /* the first time, or not readable */ } const h = { host: Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''), since: 0, ids: [] }; store.set('history', JSON.stringify(h)); return h; };
 /* a remote control hears it too, but it is not its history */ socket.on('history', (h: History) => { if (h.host === past().host) store.set('history', JSON.stringify(h)); });
 /** The mini-games this phone has had the lesson of. */
 export const taught = { get: (): string[] => (store.get('taught') ?? '').split(',').filter(Boolean), keep: (l: string[] = []) => { const all = [...new Set([...taught.get(), ...l])].join(); if (all !== (store.get('taught') ?? '')) store.set('taught', all); } };
