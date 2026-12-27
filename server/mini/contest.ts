@@ -18,15 +18,15 @@ export abstract class Contest implements MiniGame {
   begin() { this.go('title', this.rules.seconds.title); }
   protected go(step: ContestStep, seconds: number | null) { this.step = step; this.t.step(seconds); }
   next() {
-    const s = this.rules.seconds;
+    const s = this.rules.seconds, /* more to read and to choose from */ crowd = Math.max(0, this.entries.length - 10) * 2;
     switch (this.step) {
       case 'title': return this.agreed() ? this.accuse() : this.t.known(this.id) ? this.go('ready', this.t.show ? s.wait : null) : this.go('tutorial', s.tutorial);
       case 'tutorial': this.t.learnt(this.id); return this.agreed() ? this.accuse() : this.go('ready', this.t.show ? s.wait : null);
       case 'ready': if (this.agreed()) return this.accuse(); if (this.t.show) this.t.close(); return;
       case 'charge': return this.go('write', s.write);
-      case 'write': this.shut(); this.collect(); if (!this.entries.length) { this.silent = true; return this.off(); } if (this.parades) return this.go('parade', s.parade); if (this.entries.length < 2) { this.count(); return this.go('reveal', s.reveal); } return this.go('gallery', s.gallery);
-      case 'parade': if (this.entries.length < 2) { this.count(); return this.go('reveal', s.reveal); } return this.go('gallery', s.gallery);
-      case 'gallery': return this.go('vote', s.vote);
+      case 'write': this.shut(); this.collect(); if (!this.entries.length) { this.silent = true; return this.off(); } if (this.parades) return this.go('parade', s.parade); if (this.entries.length < 2) { this.count(); return this.go('reveal', s.reveal); } return this.go('gallery', s.gallery + crowd);
+      case 'parade': if (this.entries.length < 2) { this.count(); return this.go('reveal', s.reveal); } return this.go('gallery', s.gallery + crowd);
+      case 'gallery': return this.go('vote', s.vote + crowd);
       case 'vote': this.count(); return this.go('reveal', s.reveal);
       case 'reveal': this.t.pay(Object.fromEntries(this.result!.entries.filter(e => e.by && e.points).map(e => [e.by, e.points]))); this.round++; return this.go('over', this.t.show ? s.rest : null);
       case 'over': case 'void': if (this.t.show) this.t.close(); return;

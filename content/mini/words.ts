@@ -16,8 +16,8 @@ export const WORDS: Word[] = [
 ];
 /** The rehearsal has words of its own, so the host can watch a whole round and spoil nothing. `hints` is what the pretend players write. */
 export const REHEARSAL: (Word & { hints: string[] })[] = [
-  { id: 'demo-cauldron', theme: 'things', text: { en: 'Cauldron' }, hints: ['Bubbles', 'Witch', 'Heavy', 'Stirring', 'Green', 'Kitchen'] },
-  { id: 'demo-cobweb', theme: 'things', text: { en: 'Cobweb' }, hints: ['Corner', 'Spider', 'Sticky', 'Attic', 'Dust', 'Silk'] },
-  { id: 'demo-graveyard', theme: 'places', text: { en: 'Graveyard' }, hints: ['Quiet', 'Fog', 'Stones', 'Midnight', 'Shovel', 'Flowers'] },
+  { id: 'demo-cauldron', theme: 'things', text: { en: 'Cauldron' }, hints: ['Bubbles', 'Witch', 'Heavy', 'Stirring', 'Green', 'Kitchen', 'Soup', 'Iron', 'Potion', 'Steam', 'Fire', 'Round'] },
+  { id: 'demo-cobweb', theme: 'things', text: { en: 'Cobweb' }, hints: ['Corner', 'Spider', 'Sticky', 'Attic', 'Dust', 'Silk', 'Ceiling', 'Thread', 'Broom', 'Flies', 'Window', 'Haunted'] },
+  { id: 'demo-graveyard', theme: 'places', text: { en: 'Graveyard' }, hints: ['Quiet', 'Fog', 'Stones', 'Midnight', 'Shovel', 'Flowers', 'Gates', 'Moon', 'Ghosts', 'Candles', 'Ravens', 'Marble'] },
 ];
-export const BLUFFS = ['Classic', 'Old', 'Night', 'Family', 'Useful', 'Dark'];
+export const BLUFFS = ['Classic', 'Old', 'Night', 'Family', 'Useful', 'Dark', 'Weekend', 'Cheap', 'Winter', 'Loud', 'Popular', 'Tiny'];

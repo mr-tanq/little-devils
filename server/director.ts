@@ -56,7 +56,7 @@ export class Director {
     const again = this.games++ > 0 || back;
     const beats = [{ name: 'dark', at: 0 }, { name: 'curtain', at: 500 }]; const say: Say[] = []; let t = 2300;
     for (const l of again ? [this.line('again', true)!, this.fixed('open', 2)] : [0, 1, 2].map(i => this.fixed('open', i))) { const c = this.chain(t, l.text, [l]); say.push(...c.say); t = c.end + 420; }
-    const hold = again ? 1300 : ps.length > 7 ? 1500 : 1900; ps.forEach((p, i) => { beats.push({ name: `p${i}`, at: t }); const k = this.call(p); say.push({ at: t + 550, file: k.file, text: '' }); t += Math.max(hold, 550 + k.ms + (again ? 250 : 650)); });
+    const big = ps.length > 10, hold = again ? 1300 : ps.length > 7 ? 1500 : 1900; ps.forEach((p, i) => { beats.push({ name: `p${i}`, at: t }); const k = this.call(p); say.push({ at: t + 550, file: k.file, text: '' }); t += Math.max(hold, 550 + k.ms + (again ? 250 : /* a crowd walks on faster */ big ? 400 : 650)); });
     beats.push({ name: 'all', at: t }); const a = back ? null : !again ? this.fixed('open', 3) : this.line('line-up', true)!, c = a ? this.chain(t + 500, a.text, [a]) : { say: [], end: t + 700 }; say.push(...c.say); beats.push({ name: 'logo', at: c.end + 500 }); const z = this.fixed('open', 4), d = this.chain(c.end + 1100, z.text, [z]); say.push(...d.say); return { ms: d.end + 1500, beats, say };
   }
 

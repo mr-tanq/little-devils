@@ -12,7 +12,7 @@ import { BANK } from '../content/index.js';
 import type { Ack } from '../shared/types.js'; import { ART } from '../shared/drawing.js';
 import { seeded } from './deck.js';
 import { addBots, DEMO, demoDeck, demoOffer } from './demo.js';
-import { Memories } from './memory.js'; import { MINI, type MiniId } from '../shared/mini.js'; import { realClock, Room } from './room.js'; import { findRoster, type Roster } from './roster.js';
+import { Memories } from './memory.js'; import { MINI, type MiniId } from '../shared/mini.js'; import { MAX, realClock, Room } from './room.js'; import { findRoster, type Roster } from './roster.js';
 
 const root = (() => { let d = dirname(fileURLToPath(import.meta.url)); while (!existsSync(resolve(d, 'package.json'))) d = dirname(d); return d; })();
 const TTL = 12 * 3600e3, MAX_ROOMS = 200; const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -20,7 +20,7 @@ const uid = (n: number) => { let s = ''; while (s.length < n) s += randomBytes(n
 /** Counts events per key in a sliding window. */
 export const limiter = (max: number, ms: number) => { const m = new Map<string, number[]>(); return (k: string) => { const now = Date.now(); const a = (m.get(k) ?? []).filter(t => now - t < ms); if (m.size > 5000) m.clear(); const ok = a.length < max; if (ok) a.push(now); m.set(k, a); return ok; }; };
 
-export interface Options { port?: number; host?: string; dev?: boolean; speed?: number; seed?: number; ttl?: number; quiet?: boolean; createLimit?: number; roster?: Roster | null; /** Tests bring their own questions, so nobody reads the real ones. */ bank?: typeof BANK }
+export interface Options { port?: number; host?: string; dev?: boolean; speed?: number; seed?: number; ttl?: number; quiet?: boolean; createLimit?: number; roster?: Roster | null; /** Tests: how many pretend players a rehearsal has. */ bots?: number; /** Tests bring their own questions, so nobody reads the real ones. */ bank?: typeof BANK }
 export async function startServer(o: Options = {}) {
   const rooms = new Map<string, Room>(); const app = express(); const http = createServer(app); app.disable('x-powered-by');
   const proxied = process.env.TRUST_PROXY === '1' || !!process.env.RENDER; if (proxied) app.set('trust proxy', 1);
@@ -87,7 +87,7 @@ export async function startServer(o: Options = {}) {
       const { demo, history: old } = Create.parse(d ?? {});
       if (!mayCreate(ip)) return { ok: false, error: 'Too many new rooms from here. Wait a few minutes.', code: 'rate' }; if (rooms.size >= MAX_ROOMS) sweep(); if (rooms.size >= MAX_ROOMS) return { ok: false, error: 'The house is full. Try again later.' };
       let code: string; do code = Array.from({ length: 6 }, () => ABC[randomInt(ABC.length)]).join(''); while (rooms.has(code));
-      const room = new Room(code, uid(32), demo ? DEMO : o.bank ?? BANK, realClock, o.seed === undefined ? seeded(randomInt(2 ** 31)) : seeded(o.seed), uid, () => push(room), o.speed ?? 1, demo ? { deck: demoDeck, offer: demoOffer } : undefined, !demo && old ? memories.open(old.host, Math.min(old.since, Date.now()), old.ids) : undefined); rooms.set(code, room); const f = () => history(room); tell.set(room, f); room.memory.watch.add(f); if (demo) { room.settings.length = 'classic'; const play = addBots(room, o.speed ?? 1, roster); room.onChange = () => { push(room); play(); }; } return { ok: true, code, token: room.hostToken };
+      const room = new Room(code, uid(32), demo ? DEMO : o.bank ?? BANK, realClock, o.seed === undefined ? seeded(randomInt(2 ** 31)) : seeded(o.seed), uid, () => push(room), o.speed ?? 1, demo ? { deck: demoDeck, offer: demoOffer } : undefined, !demo && old ? memories.open(old.host, Math.min(old.since, Date.now()), old.ids) : undefined); rooms.set(code, room); const f = () => history(room); tell.set(room, f); room.memory.watch.add(f); if (demo) { room.settings.length = 'classic'; const play = addBots(room, o.speed ?? 1, roster, undefined, o.bots); room.onChange = () => { push(room); play(); }; } return { ok: true, code, token: room.hostToken };
     });
     /* what time it is here, for devices that have to agree on it */ on('clock', () => ({ ok: true, now: realClock.now() }));
     on('attach', d => {
@@ -95,7 +95,7 @@ export async function startServer(o: Options = {}) {
       if (a.role === 'player') { const p = r.byToken(a.token); if (!p) return { ok: false, error: 'Join with a nickname first.', code: 'token', phase: r.phase } as Ack; sit({ room: r, role: 'player', pid: p.id, host: false }); return { ok: true, playerId: p.id }; }
       const host = !!a.token && a.token === r.hostToken; if (a.role === 'host' && !host) return { ok: false, error: 'This host link is not valid.', code: 'token' }; sit({ room: r, role: a.role, host }); if (host) history(r, s); return { ok: true, host };
     });
-    on('peek', d => { const { code } = z.object({ code: z.string().max(12) }).parse(d); const r = find(code); return r instanceof Room ? { ok: true, code: r.code, phase: r.phase, taken: [...r.players.values()].map(p => ({ creature: p.avatar.creature, color: p.avatar.color })), full: r.players.size >= 10 } : r; });
+    on('peek', d => { const { code } = z.object({ code: z.string().max(12) }).parse(d); const r = find(code); return r instanceof Room ? { ok: true, code: r.code, phase: r.phase, taken: [...r.players.values()].map(p => ({ creature: p.avatar.creature, color: p.avatar.color })), /* somebody who went home may still change their mind */ full: r.players.size >= MAX && ![...r.players.keys()].some(id => r.hasQuit(id)) } : r; });
     on('join', d => { const j = Join.parse(d); const r = find(j.code); if (!(r instanceof Room)) return r; const seat = seats.get(s); if (seat?.room === r && seat.pid) return { ok: false, error: 'You are already in this room.', code: 'dup' }; const a = r.join(j.name, j.avatar, j.taught); if (a.ok) sit({ room: r, role: 'player', pid: a.playerId as string, host: false }); return a; });
     // Five taps in the lobby: the whole room may now pick from the secret characters.
     on('roster', () => { const seat = seats.get(s); if (!seat?.pid) return { ok: false, error: 'Join the room first.', code: 'gone' }; if (seat.room.phase !== 'LOBBY') return { ok: false, error: 'Characters can only be changed in the lobby.' }; if (!roster) return { ok: false, error: 'The secret characters are not on this server.', code: 'none' }; seat.room.openRoster(roster.list, roster.extra); return { ok: true }; });

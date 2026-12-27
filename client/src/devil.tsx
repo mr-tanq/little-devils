@@ -21,6 +21,8 @@ export const readyStage = () => { for (const f of ['curtain-left', 'curtain-righ
 /** The first of these that is painted. */
 export const stageArt = (...ids: string[]) => backdrop(ids.find(i => files[i]?.final) ?? ids[ids.length - 1]);
 export const finished = (id: string) => !!files[id]?.final;
+/** The class for so many people. More than ten stand in two rows, see crowd.css. */ export const crowd = (n: number) => n > 10 ? `n${n} vast` : `n${n}`;
+/** A list of results that has to be lower for many people. */ export const tight = (n: number) => n > 10 ? 'mg-tight mg-packed' : n > 6 ? 'mg-tight' : '';
 export const Sign = ({ ok, label }: { ok: boolean; label?: string }) => <svg className={ok ? 'sign-ok' : 'sign-no'} viewBox="0 0 40 40" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}><path d={ok ? 'M5 22l10 10L35 8' : 'M8 8l24 24M32 8L8 32'} /></svg>;
 export const CREATURES = manifest.creatures;
 /** An optional layer that is still a stand-in would clash with finished artwork, so it is left out once the shell is final. */

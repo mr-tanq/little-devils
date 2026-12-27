@@ -130,7 +130,7 @@ One absurd charge. Everybody writes an excuse, the excuses go up without names, 
 | Test | Covers |
 |---|---|
 | `npx vitest run tests/unit/alibi.test.ts` | Points, limits, every rule above, what each screen receives, both mini-games in one show |
-| `npx tsx tests/e2e/alibi.ts 6` | A whole round with a TV browser and 3 to 10 phone browsers |
+| `npx tsx tests/e2e/alibi.ts 6` | A whole round with a TV browser and 3 to 12 phone browsers |
 | `npx tsx tests/e2e/alibi-endings.ts` | Ties, no votes, one excuse, no excuse, longest names and texts, and the rehearsal |
 
 ### To try by hand
@@ -188,7 +188,7 @@ A room to remember, a moment of darkness, and a few things that are no longer th
 | Test | Covers |
 |---|---|
 | `npx vitest run tests/unit/haunted.test.ts` | 720 generated rooms, the example of the pack, taps, points, timing, what each screen receives, reconnection, host controls, the evening's total, the rehearsal |
-| `npx tsx tests/e2e/haunted.ts 6 normal` | A whole round with a TV browser and 3 to 10 phones: upright, sideways, zoomed in, reloaded. Also `easy` and `hard` |
+| `npx tsx tests/e2e/haunted.ts 6 normal` | A whole round with a TV browser and 3 to 12 phones: upright, sideways, zoomed in, reloaded. Also `easy` and `hard` |
 
 ### To try by hand
 Nothing here has been checked on real hardware.
@@ -238,7 +238,7 @@ Everybody draws the same ridiculous thing with a finger. The drawings hang in a 
 | Test | Covers |
 |---|---|
 | `npx vitest run tests/unit/drawing.test.ts` | The engine, what the server refuses, every rule above, what each screen receives, the evening's points, the rehearsal |
-| `npx tsx tests/e2e/drawing.ts 6` | A whole round with a TV browser and 3 to 10 phones that really draw |
+| `npx tsx tests/e2e/drawing.ts 6` | A whole round with a TV browser and 3 to 12 phones that really draw |
 | `npx tsx tests/e2e/drawing-endings.ts` | Ties, no votes, one drawing, none, longest names, and the rehearsal |
 
 ### To try by hand
@@ -337,7 +337,7 @@ Somebody with a selfie keeps their own face: character and instrument are then p
 | Test | Covers |
 |---|---|
 | `npx vitest run tests/unit/orchestra.test.ts` | The chart, the windows to the millisecond, doubles, tuning, clocks, pause, late taps, points, the rehearsal |
-| `npx tsx tests/e2e/orchestra.ts 6` | A whole round with 3 to 10 phones that really tap. It takes the sound that leaves the browser, finds it in the recording, and compares it with the clock |
+| `npx tsx tests/e2e/orchestra.ts 6` | A whole round with 3 to 12 phones that really tap. It takes the sound that leaves the browser, finds it in the recording, and compares it with the clock |
 
 ### To try by hand
 Nothing here has been checked on real hardware, and this game needs it more than the others.

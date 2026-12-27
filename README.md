@@ -1,5 +1,5 @@
 # Little Devils
-**Good friends. Bad intentions.** A party game for one TV and 2 to 10 phones. Nobody installs an app.
+**Good friends. Bad intentions.** A party game for one TV and 2 to 12 phones. Nobody installs an app.
 
 > This repository contains every answer. If your friends might look, make it private.
 
@@ -121,10 +121,11 @@ Or choose **New > Web Service**, paste the repository address and enter: build `
 ## Tests
 | Command | Covers |
 |---|---|
-| `npm test` | 382 tests: scoring, question decks, room rules, sockets, photo access |
-| `npm run test:e2e` | A full Classic game with six phone browsers and a TV browser, including reloads and a dropped connection. Then 36 screens at six sizes with ten players and very long names |
+| `npm test` | 413 tests: scoring, question decks, room rules, sockets, photo access |
+| `npm run test:e2e` | A full Classic game with six phone browsers and a TV browser, including reloads and a dropped connection. Then the screens at six sizes with twelve players and very long names |
 | `npx tsx tests/e2e/powers.ts` | The Devil's Draw and the attack scenes: five against one, mirror, points and places |
 | `npx tsx tests/e2e/layouts.ts 6` | The same screens with another number of players |
+| `npx tsx tests/e2e/crowd.ts 12 show 3` | A whole rehearsal with any number of players, photographed on the TV and on two phones and checked for clipped, overlapping and tiny things. `games` for the eight mini-games, `long` for very long names. With twelve it also checks that a thirteenth is turned away |
 | `npx tsx tests/e2e/roster.ts` | Secret characters from five taps to the podium. `FAKE_ROSTER=1` uses invented ones |
 | `npx tsx tests/e2e/accident.ts` | Hammering on every attack at two speeds and on three networks, texts that are taken back or never sent, and the host's history. Add `taps` or `text` for one half |
 | `npx tsx tests/e2e/pictures.ts` | Every picture question once on a TV page; prints ids and counts only, saves nothing |
@@ -133,12 +134,12 @@ Or choose **New > Web Service**, paste the repository address and enter: build `
 | `npx tsx tests/e2e/choice.ts` | The Devil's Choice with three real phones: the vote, a tie, nobody voting, a pause, a lost connection. The number of players goes at the end |
 | `npx tsx tests/e2e/faces.ts` | No character is ever without a face, even when the pictures are slow |
 | `npx tsx tests/e2e/exact.ts` | A number guessed to the digit, a short hand of cards, and the acts before the secret characters are found |
-| `npx tsx tests/e2e/impostor.ts 6` | A whole round of The Devil Among Us with 5, 6 or 10 phones |
-| `npx tsx tests/e2e/alibi.ts 6` | A whole round of The Devil's Alibi with 3 to 10 phones |
-| `npx tsx tests/e2e/haunted.ts 6` | A whole round of The Haunted Room with 3 to 10 phones |
-| `npx tsx tests/e2e/drawing.ts 6` | A whole round of Drawing From Hell with 3 to 10 phones |
+| `npx tsx tests/e2e/impostor.ts 6` | A whole round of The Devil Among Us with 5 to 12 phones |
+| `npx tsx tests/e2e/alibi.ts 6` | A whole round of The Devil's Alibi with 3 to 12 phones |
+| `npx tsx tests/e2e/haunted.ts 6` | A whole round of The Haunted Room with 3 to 12 phones |
+| `npx tsx tests/e2e/drawing.ts 6` | A whole round of Drawing From Hell with 3 to 12 phones |
 | `npx tsx tests/e2e/newer.ts sneak 6` | A whole round of Don't Wake the Devil; also `lift` and `candle` |
-| `npx tsx tests/e2e/orchestra.ts 6` | A whole round of The Infernal Orchestra with 3 to 10 phones, and whether its sound is on time |
+| `npx tsx tests/e2e/orchestra.ts 6` | A whole round of The Infernal Orchestra with 3 to 12 phones, and whether its sound is on time |
 | `npx tsx tests/e2e/lobby.ts` | Every button of the phone's lobby, with normal and secret characters |
 | `npx tsx tests/e2e/cast.ts face.jpg` | Pictures of all ten characters with every cartoon face and with a photo |
 

@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Little Devils - Good friends. Bad intentions. A real-time party game for one TV and 2-10 phones.",
+  "description": "Little Devils - Good friends. Bad intentions. A real-time party game for one TV and 2-12 phones.",
   "engines": {
     "node": ">=20"
   },

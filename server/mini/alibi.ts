@@ -36,8 +36,8 @@ export class Alibi extends Contest {
       case 'charge': { const end = line(300, 'charge'); put('hush', 0); const at = Math.max(900, end - 900); put('read', at); return { ms: Math.round(at + 2200 + this.charge!.text.en.length * 42), beats, say }; }
       case 'write': line(500, 'write'); line(ALIBI.seconds.write * 1000 * .55, 'wait'); return { ms: 0, say };
       case 'parade': {
-        put('hush', 0); let t = line(200, 'parade') + 300; const n = this.entries.length;
-        /* he has something to say about every second one, or all of them when there are few */ this.entries.forEach((e, i) => { put(`p${i + 1}`, t); const read = readMs(e.text); t = n < 4 || i % 2 ? Math.max(t + read, line(t + read * .7, 'react') + 350) : t + read; }); return { ms: Math.round(t), beats, say };
+        put('hush', 0); let t = line(200, 'parade') + 300; const n = this.entries.length, /* a crowd's excuses take no longer than those of ten people */ pace = Math.min(1, 10 / n);
+        /* he has something to say about every second one, or all of them when there are few */ this.entries.forEach((e, i) => { put(`p${i + 1}`, t); const read = readMs(e.text) * pace; t = n < 4 || (n > 10 ? i % 3 === 2 : i % 2) ? Math.max(t + read, line(t + read * .7, 'react') + 350) : t + read; }); return { ms: Math.round(t), beats, say };
       }
       case 'gallery': line(300, 'jury'); return { ms: 0, say }; case 'vote': line(200, 'vote'); return { ms: 0, say };
       case 'void': if (this.silent) line(500, 'empty'); else say.push({ at: 500, file: 'imp-void-1', text: LINES['imp-void'][0] }); return { ms: 0, say };
