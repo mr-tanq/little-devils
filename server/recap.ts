@@ -7,7 +7,7 @@ type Who = { id: string; name: string; score: number };
 type Rng = () => number;
 /** A moment before it is written out. `cat` is the recorded line that fits it, and `w` how much the room would enjoy it. */
 export interface Fact { kind: string; cat: string; w: number; who: string[]; on?: string; power?: Power; n?: number; quote?: string }
-const times = (n: number) => n === 2 ? 'twice' : `${n} times`; const NUM = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten']; const points = (n: number) => `${n} ${n === 1 ? 'point' : 'points'}`; const secs = (ms: number) => `${(Math.max(100, ms) / 1000).toFixed(1)} seconds`;
+const times = (n: number) => n === 2 ? 'twice' : `${n} times`; const NUM = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve']; const points = (n: number) => `${n} ${n === 1 ? 'point' : 'points'}`; const secs = (ms: number) => `${(Math.max(100, ms) / 1000).toFixed(1)} seconds`;
 export class Diary {
   facts: Fact[] = []; attacks: Attack[] = []; right = new Map<string, number>(); fooled = new Map<string, number>(); /** The quickest wrong answer. */ hasty: { id: string; ms: number } | null = null; armed = new Set<string>();
   clear() { this.facts = []; this.attacks = []; this.right.clear(); this.fooled.clear(); this.hasty = null; this.armed.clear(); }

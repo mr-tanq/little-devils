@@ -15,7 +15,7 @@ const MINI_TIME = 185;
 export const T = { INTRO: 8, DEAL: 9, /** From the second draw on. */ REDEAL: 5.5, POWER: 6, READ: 4, /** A kind of round everybody has already played tonight. */ REREAD: 2.2, OBSERVE: 8, CHOICE: 20, LOCKED: 1, FINAL_WAGER: 18, FINAL_QUESTION: 25, BLUFF_WRITE: 28, BLUFF_VOTE: 22,
   ANSWER: { pick: 20, almost: 22, blink: 18, real: 15, mystery: 21, order: 25, read: 18, who: 18, odd: 20, fake: 0 } as Record<Question['mechanic'], number>,
   REVEAL: { pick: 7.5, almost: 8.5, fake: 13, blink: 8.5, real: 7.5, mystery: 7.5, order: 8.5, read: 7.5, who: 10, odd: 7.5 } as Record<Question['mechanic'], number> };
-export const MIN = 2, MAX = 10; const GRACE = 5000;
+export const MIN = 2, MAX = 12; const GRACE = 5000;
 /** What each attack does to a phone. However many players pile on, it never lasts longer than this, so everybody can still answer. */
 export const EFFECT = { ice: { ms: () => 5000, need: () => 10 }, wobble: { ms: () => 5000, need: () => 6 }, smoke: { ms: () => 7000, need: () => 10 }, voodoo: { ms: () => 4000, need: () => 0 } };
 /** After an attack, answers stay shut this long on the server, in milliseconds. */ export const SETTLE = 600;
@@ -87,7 +87,7 @@ export class Room {
     if ([...n].length < 2 || [...n].length > 20) return fail('Nicknames need 2 to 20 characters.', 'name');
     for (const o of [...this.players.values()]) if (this.quit.has(o.id) && o.name.toLowerCase() === n.toLowerCase()) this.remove(o.id);
     if ([...this.players.values()].some(p => p.name.toLowerCase() === n.toLowerCase())) return fail('Somebody already took that nickname.', 'name');
-    if (this.players.size >= MAX) return fail('This room is full. Ten devils is the limit.', 'full');
+    if (this.players.size >= MAX) return fail('This room is full. Twelve devils is the limit.', 'full');
     const p: Player = { id: this.id(6), name: n, avatar, token: this.id(32), score: 0, ready: false, connected: true, lostAt: 0, inventory: [], streak: 0, best: 0, fooled: 0, truths: 0, stolen: 0, firsts: 0, taught: new Set(taught), photo: null, photoV: 0 };
     this.players.set(p.id, p); this.bump(); return { ok: true, playerId: p.id, token: p.token };
   }
@@ -359,7 +359,7 @@ export class Room {
     if (this.q && !this.isFinal() && ['pick', 'real', 'odd', 'blink', 'mystery'].includes(this.q.mechanic)) for (const p of this.players.values()) { if (!x.correct.has(p.id)) { p.streak = 0; continue; } p.streak++; p.best = Math.max(p.best, p.streak); }
   }
   private awards(): Award[] {
-    const out: Award[] = []; const top = (k: 'best' | 'fooled' | 'truths' | 'stolen' | 'firsts', min: number, title: string, d: (n: number) => string) => { const m = Math.max(0, ...[...this.players.values()].map(p => p[k])); if (m < min) return; for (const p of [...this.players.values()].filter(q => q[k] === m).slice(0, 2)) out.push({ playerId: p.id, title, detail: d(m) }); };
+    const out: Award[] = []; const top = (k: 'best' | 'fooled' | 'truths' | 'stolen' | 'firsts', min: number, title: string, d: (n: number) => string) => { const m = Math.max(0, ...[...this.players.values()].map(p => p[k])); if (m < min) return; /* everybody who is level gets it */ for (const p of [...this.players.values()].filter(q => q[k] === m)) out.push({ playerId: p.id, title, detail: d(m) }); };
     top('best', 2, 'Hot Streak', n => `${n} right in a row`); top('fooled', 1, 'Bluff Master', n => `Fooled ${n} ${n === 1 ? 'player' : 'players'}`); top('truths', 1, 'Lie Detector', n => `Found the truth ${n === 1 ? 'once' : `${n} times`}`); top('stolen', 1, 'Light Fingers', n => `Stole ${n} ${n === 1 ? 'point' : 'points'}`); top('firsts', 2, 'Quickest Claw', n => `First with the right answer ${n} times`); return out;
   }
 
