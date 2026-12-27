@@ -1,6 +1,6 @@
 # Mini-games
 
-All eight are here: **The Devil Among Us**, **[The Devil's Alibi](#the-devils-alibi)**, **[The Haunted Room](#the-haunted-room)**, **[Drawing From Hell](#drawing-from-hell)**, **[The Infernal Orchestra](#the-infernal-orchestra)**, **[Don't Wake the Devil](#dont-wake-the-devil)**, **[One More Floor](#one-more-floor)** and **[The Cursed Candle](#the-cursed-candle)**. Each is an act of the show, between two others, and can be tried from the lobby (**Mini-games**). They need 3 players and are written for 5 or 6. The quiz questions, powers and their scoring are untouched.
+All eleven are here: **The Devil Among Us**, **[The Devil's Alibi](#the-devils-alibi)**, **[The Haunted Room](#the-haunted-room)**, **[Drawing From Hell](#drawing-from-hell)**, **[The Infernal Orchestra](#the-infernal-orchestra)**, **[Don't Wake the Devil](#dont-wake-the-devil)**, **[One More Floor](#one-more-floor)**, **[The Cursed Candle](#the-cursed-candle)**, **[The Devil's Kitchen](#the-devils-kitchen)**, **[Pillow Fight in Hell](#pillow-fight-in-hell)** and **[The Cursed Derby](#the-cursed-derby)**. Each is an act of the show, between two others, and can be tried from the lobby (**Mini-games**). They need 3 players and are written for 5 or 6. The quiz questions, powers and their scoring are untouched.
 
 ## In the show
 - `SPOTS` in `server/room.ts` holds the places: Quick has one, after its third act, Classic three (acts 3, 6 and 9) and Full three. None comes twice in a show, those the last show did not have go first, and nobody gets more than ten points for one. They are numbered like the other acts. Each mini-game makes a show about three and a half minutes longer.
@@ -407,3 +407,56 @@ Not checked on real hardware.
 2. A real iPhone and a real Samsung: does holding the button open a menu or select text?
 3. The Cursed Candle with six people: is 10 to 20 seconds right, or should it be shorter?
 4. One More Floor: do six seconds give enough time to look at the TV, argue and choose?
+
+# The Devil's Kitchen
+Everybody cooks one soup, and everybody shouts. A phone shows what the soup needs, but the thing is on somebody else's shelf. `server/mini/kitchen.ts`, `kitchen-tv.tsx`, `kitchen-phone.tsx`; the pantry is `content/mini/pantry.ts`.
+
+| What | How |
+|---|---|
+| Orders | One at a time on each phone, with a short clock that gets shorter every course. Never something from the own shelf |
+| The right thing | Counts for whoever threw it in and for whoever shouted, and the soup gets better |
+| A wrong thing | Burns the fingers for a moment and spoils the soup |
+| Courses | Three. All the shelves change hands before the second and the third |
+| Points | Up to 7 for what you did, compared with the busiest cook, and up to 3 for everybody when the soup is good |
+
+The TV never says who is waiting for what, and no phone sees another shelf. If a phone goes away, nobody waits for its things.
+
+# Pillow Fight in Hell
+Everybody chooses at once and in secret: hit somebody, hide under the bed, or grab a pillow. Then it all happens on the TV. `server/mini/pillow.ts`, `pillow-tv.tsx`, `pillow-phone.tsx`.
+
+| What | How |
+|---|---|
+| Hit | Costs a pillow. Whoever is hit loses one heart in a round, however many pillows arrive |
+| Hide | Nothing hits you. Not twice in a row, and not at all once the bed is gone, from the sixth round |
+| Ghosts | Whoever has no heart left pulls somebody's blanket away, and gets a point if that one is hit |
+| Rounds | Seven at most, or until one is left |
+| Points | 1 for a hit, 1 for a haunting, 2 for still standing, 1 for every heart left. Ten at most |
+
+Nobody sees a choice before the pillows fly.
+
+# The Cursed Derby
+A race of six things that are not horses. Everybody owns one in secret, and before each leg pushes one or trips one. Everybody sees who did what. `server/mini/derby.ts`, `derby-tv.tsx`, `derby-phone.tsx`; the accidents are `content/mini/fates.ts`.
+
+| What | How |
+|---|---|
+| Legs | Six. The last one counts double |
+| Suspects | After the race every phone gets one other player and has to say which horse was theirs |
+| Points | 6, 4, 3, 2, 1 or 0 for the place of your horse, 2 for a right guess, 2 if nobody guessed yours |
+| More than six people | Some share a horse, without knowing it |
+
+Only its owner's phone knows a horse before the end. The numbers of all three are in `KITCHEN`, `PILLOW` and `DERBY`.
+
+## Art and voice of these three
+The art is borrowed for now: rooms and props of The Haunted Room, and a cauldron and a blanket drawn in code. No music was added. **Voice.** 61 new lines (`ktc-*`, `plw-*`, `drb-*`), same host.
+
+| Test | Covers |
+|---|---|
+| `npx vitest run tests/unit/newest.test.ts` | The rules, what each screen may know, pause, people who leave, points, length, the pretend players with 3 to 12 |
+| `npx tsx tests/e2e/crowd.ts 12 kitchen,pillow,derby 2` | Whole practice rounds with any number of players, photographed and checked |
+
+### To try by hand
+Not checked on real hardware.
+
+1. The Devil's Kitchen with real shouting: is there enough time for an order? If not, raise `patience` in `KITCHEN`.
+2. Pillow Fight in Hell: is one round long enough to choose?
+3. The Cursed Derby: do people understand from the lesson that everybody sees what they do?
