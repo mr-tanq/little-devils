@@ -29,6 +29,6 @@
 .tv .taker.vast b{font-size:2.6rem;line-height:1;height:5.2rem;margin:0 -4rem}.chaos.vast .actor:not(.star) .nm{margin:0 .8rem;font-size:2.7rem}
 .mg-thieves.vast b{max-width:19rem;font-size:2.3rem;overflow:hidden;text-overflow:ellipsis}.mg-thieves.vast li{width:11rem}
 /* two buttons side by side leave room for the last musician */ .mg-band.vast~.mg-bench{flex-direction:row}.mg-band.vast~.mg-bench .tbtn{margin-left:1rem}
-/* several winners next to each other: a long name stays in its own place */ .votes.n8 .win b,.votes.n9 .win b,.votes.n10 .win b{margin:0 1.6rem}
+/* several winners next to each other: a long name stays in its own place */ .votes:not(.vast) .win b{margin:0 12%}.mg-band.n8 b{margin:0 2.8rem}.chaos.n5 .actor:not(.star) .nm,.chaos.n6 .actor:not(.star) .nm,.chaos.n7 .actor:not(.star) .nm{margin:0 1.6rem}
 /* ---- the phone ---- */
 /* the button stays in reach of the thumb under a long list, and nothing shines through it */ .mg-cast:disabled{opacity:1;background:#4a1f28;color:#b9a3a0}
