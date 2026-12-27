@@ -1,6 +1,6 @@
 // What a screen may know about a mini-game. Every mini-game adds one member to MiniView; everything else about the room stays in View.
 import type { Layout } from './haunted.js'; import type { Instrument, Mood, Tally } from './orchestra.js'; import type { Sneaker } from './stealth.js';
-export type MiniId = 'impostor' | 'alibi' | 'haunted' | 'drawing' | 'orchestra' | 'sneak' | 'lift' | 'candle';
+export type MiniId = 'impostor' | 'alibi' | 'haunted' | 'drawing' | 'orchestra' | 'sneak' | 'lift' | 'candle' | 'kitchen' | 'pillow' | 'derby';
 interface Base { /** Who plays this round. Somebody who was away when it began watches until the next one. */ who: string[]; /** Rounds of this game finished since the lobby. */ round: number; /** It is an act of the show, and its points count. Otherwise it is practice. */ show?: true }
 export type ImpostorStep = 'title' | 'tutorial' | 'ready' | 'role' | 'clue' | 'talk' | 'vote' | 'reveal' | 'over' | 'void';
 /** Sent once the votes have closed, never before. */
@@ -69,7 +69,29 @@ export interface CandleResult { rows: (Row & { burnt: number; /** How often it w
 export interface CandleView extends Base {
   id: 'candle'; step: Frame | 'light' | 'burn' | 'boom'; need: number; lap?: number; laps?: number; holder?: string; giver?: string; passes?: number; /** The holder may throw. */ free?: true; burnt?: Record<string, number>; victim?: string; /** Who threw it at the victim. Nobody, when it never moved. */ killer?: string; /** Only on the phone that holds it. */ mine?: { task?: CandleTask; targets?: string[] }; result?: CandleResult;
 }
-export type MiniView = ImpostorView | AlibiView | HauntedView | DrawingView | OrchestraView | SneakView | LiftView | CandleView;
+/** The thing on somebody's shelf: a picture of the haunted room, and what you have to shout. */ export interface KitchenOrder { n: number; item: string; /** When it is too late, in milliseconds of the step. */ due: number; /** How long it had. */ of: number }
+/** What just happened to the soup. */ export interface KitchenNews { n: number; kind: 'good' | 'bad' | 'late'; item: string; /** Who threw it in, or who waited in vain. */ by: string; /** Whose order it was. */ for?: string }
+export interface KitchenResult { rows: (Row & { cooked: number; called: number; spoiled: number })[]; winners: string[]; soup: number; bonus: number }
+export interface KitchenView extends Base {
+  id: 'kitchen'; step: Frame | 'apron' | 'cook' | 'swap' | 'taste'; need: number; course?: number; courses?: number; /** 0 is poison, 100 is divine. */ soup?: number; served?: number; /** Television only. */ news?: KitchenNews[]; result?: KitchenResult;
+  /** Only ever on the phone it belongs to. */ mine?: { shelf: string[]; order?: KitchenOrder; /** Fingers burnt until then. */ burnt?: number };
+}
+export type PillowMove = 'hide' | 'grab' | 'hit' | 'haunt'; export interface PillowBlow { by: string; to: string; /** It landed, hit the bed, or met another pillow of somebody already on the floor. */ hit: boolean }
+export interface PillowFighter { id: string; hearts: number; pillows: number; /** Hid last time, so not now. */ hid?: true; /** On the floor since this round. */ out?: number }
+export interface PillowResult { rows: (Row & { hits: number; hearts: number; haunts: number })[]; winners: string[] }
+export interface PillowView extends Base {
+  id: 'pillow'; step: Frame | 'aim' | 'fight'; need: number; lap?: number; laps?: number; /** No more hiding. */ wild?: true; fighters?: PillowFighter[];
+  /** Only while they fight, never before. */ blows?: PillowBlow[]; moves?: Record<string, 'hide' | 'grab' | 'hit' | 'none'>; /** Whose blanket was pulled away, and by whom. */ bared?: Record<string, string[]>; /** Who fell this round. */ fell?: string[];
+  /** Only ever on the phone it belongs to. */ mine?: { move?: PillowMove; target?: string }; result?: PillowResult;
+}
+/** The horses of the derby. None of them is a horse. */ export const HORSES = { teapot: 'Sir Pours-a-Lot', skull: 'Numb Skull', pumpkin: 'Fat Gourdon', 'cat-black': 'Bad Luck', gramophone: 'Loud Gary', gargoyle: 'Ugly Betsy' } as const; export type Horse = keyof typeof HORSES;
+export interface DerbyLeg { /** Who did what to whom. */ bets: { by: string; horse: Horse; kind: 'push' | 'trip' }[]; /** Where they stood before, and where they stand now. */ from: Record<string, number>; to: Record<string, number>; /** Something that happened by itself. */ fate?: { horse: Horse; text: string; steps: number } }
+export interface DerbyResult { places: { horse: Horse; place: number; /** Whose it was. */ backers: string[] }[]; rows: (Row & { horse: Horse; place: number; /** Whom they suspected, and whether they were right. */ right: boolean; hidden: boolean })[]; winners: string[] }
+export interface DerbyView extends Base {
+  id: 'derby'; step: Frame | 'stable' | 'bet' | 'run' | 'accuse'; need: number; lap?: number; laps?: number; horses?: Horse[]; at?: Record<string, number>; course?: number; leg?: DerbyLeg; result?: DerbyResult;
+  /** Only ever on the phone it belongs to. */ mine?: { horse: Horse; bet?: { horse: Horse; kind: 'push' | 'trip' }; suspect?: string; guess?: Horse };
+}
+export type MiniView = ImpostorView | AlibiView | HauntedView | DrawingView | OrchestraView | SneakView | LiftView | CandleView | KitchenView | PillowView | DerbyView;
 export const MINI: Record<MiniId, { name: string; tag: string; how: string }> = {
   impostor: { name: 'The Devil Among Us', tag: 'One of you is lying', how: 'Everybody knows the word. One of you does not.' },
   alibi: { name: 'The Devil’s Alibi', tag: 'The funniest excuse wins', how: 'One absurd charge. Everybody invents an excuse.' },
@@ -79,6 +101,9 @@ export const MINI: Record<MiniId, { name: string; tag: string; how: string }> = 
   sneak: { name: 'Don’t Wake the Devil', tag: 'Steal it. Quietly.', how: 'Hold to sneak. Let go before he opens his eyes.' },
   lift: { name: 'One More Floor', tag: 'Greed goes all the way down', how: 'Get out with your loot, or risk it all for one more floor.' },
   candle: { name: 'The Cursed Candle', tag: 'Anybody but me', how: 'Solve it, throw it at a friend, and be quick.' },
+  kitchen: { name: 'The Devil’s Kitchen', tag: 'Too many cooks. All of them loud.', how: 'You know what the soup needs. Somebody else has it. Shout.' },
+  pillow: { name: 'Pillow Fight in Hell', tag: 'Hit your friends. Softly.', how: 'Hit, hide or grab a pillow. Everybody chooses at the same time.' },
+  derby: { name: 'The Cursed Derby', tag: 'Your horse is a teapot', how: 'Push your secret horse, trip the others, and lie about it.' },
 };
 /** The longest clue. */
 export const CLUE = 24;
