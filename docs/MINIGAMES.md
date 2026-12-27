@@ -447,7 +447,7 @@ A race of six things that are not horses. Everybody owns one in secret, and befo
 Only its owner's phone knows a horse before the end. The numbers of all three are in `KITCHEN`, `PILLOW` and `DERBY`.
 
 ## Art and voice of these three
-The art is borrowed for now: rooms and props of The Haunted Room, and a cauldron and a blanket drawn in code. No music was added. **Voice.** 61 new lines (`ktc-*`, `plw-*`, `drb-*`), same host.
+The art was made for them: `client/public/newest` has the three places, the cauldron, the host with his spoon, the pillow, the blanket, the feathers and the six runners. The cauldron has a hole, and the soup behind it is drawn in code because it changes colour. The things in the pantry are the props of The Haunted Room. No music was added. **Voice.** 61 new lines (`ktc-*`, `plw-*`, `drb-*`), same host.
 
 | Test | Covers |
 |---|---|
