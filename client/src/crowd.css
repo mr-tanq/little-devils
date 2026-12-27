@@ -6,7 +6,7 @@
 .tv .seats.rows{flex-wrap:wrap;top:52.5rem;right:36rem}.tv .seats.rows .slot{flex:none;width:16.66%}.seats.rows .slot .devil{width:13.6rem}.seats.rows .ghost{height:13.6rem;font-size:8rem;line-height:13.6rem}.seats.rows .slot b{font-size:2.5rem;line-height:1.1}.seats.rows .slot small{display:block;font-size:2.1rem;line-height:1.1}
 .troupe.vast{flex-wrap:wrap}.troupe.vast span{flex:none;width:16.66%}.troupe.vast span:nth-child(-n+6){margin-bottom:1rem}
 .crew.vast{flex-wrap:wrap}.crew.vast span{flex:none;width:16.66%}.crew.vast .devil{width:18rem;margin:0 auto}.crew.vast b{font-size:3rem}
-.votes.vast{height:60rem;flex-wrap:wrap;align-content:flex-end}.votes.vast>div{flex:none;width:16.66%}.votes.vast .body2{width:18.6rem}.votes.vast b{font-size:2.8rem}.votes.vast .slips{height:4.4rem;padding-top:.2rem}.votes.vast .slips i{width:2rem;height:1.5rem;margin:.15rem .2rem}.votes.vast .win{transform:scale(1.12)}
+.votes.vast{height:60rem;flex-wrap:wrap;align-content:flex-end}.votes.vast>div{flex:none;width:16.66%}.votes.vast .body2{width:18.6rem}.votes.vast b{margin:0 1.5rem;font-size:2.8rem}.votes.vast .slips{height:4.4rem;padding-top:.2rem}.votes.vast .slips i{width:2rem;height:1.5rem;margin:.15rem .2rem}.votes.vast .win{transform:scale(1.12)}
 .tv .topts.fake.vast>div{width:calc(33.33% - 1.2rem);margin:.4rem .6rem;min-height:7rem;font-size:2.4rem;line-height:1.05;padding:.4rem 1.4rem .4rem 3.6rem}
 .tv .lies.vast>div{width:calc(33.33% - 1rem);margin:.3rem .5rem;min-height:7rem;padding:.3rem 1rem}.tv .lies.vast q{font-size:2.2rem;line-height:1.02}.tv .lies.vast small{font-size:1.95rem;line-height:1.05;display:block}.tv .lies.vast .face{width:3.6rem}.tv .lies.vast .faces{max-width:11rem}.tv .lies.vast .sign-no,.tv .lies.vast .sign-ok{width:2.6rem;height:2.6rem;margin-right:.9rem}
 /* ---- the recap and the podium ---- */
@@ -28,5 +28,7 @@
 .topts.small .face{width:5.8rem}.topts.small .faces{max-width:24rem}.awards span{overflow-wrap:anywhere;word-break:break-word}
 .tv .taker.vast b{font-size:2.6rem;line-height:1;height:5.2rem;margin:0 -4rem}.chaos.vast .actor:not(.star) .nm{margin:0 .8rem;font-size:2.7rem}
 .mg-thieves.vast b{max-width:19rem;font-size:2.3rem;overflow:hidden;text-overflow:ellipsis}.mg-thieves.vast li{width:11rem}
+/* two buttons side by side leave room for the last musician */ .mg-band.vast~.mg-bench{flex-direction:row}.mg-band.vast~.mg-bench .tbtn{margin-left:1rem}
+/* several winners next to each other: a long name stays in its own place */ .votes.n8 .win b,.votes.n9 .win b,.votes.n10 .win b{margin:0 1.6rem}
 /* ---- the phone ---- */
 /* the button stays in reach of the thumb under a long list, and nothing shines through it */ .mg-cast:disabled{opacity:1;background:#4a1f28;color:#b9a3a0}
