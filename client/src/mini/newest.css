@@ -33,3 +33,5 @@
 .mg-suspect{display:flex;align-items:center;margin-bottom:10px}.mg-suspect .devil{width:92px;flex:none}.mg-suspect h2{margin:0 0 0 10px;font-size:24px;text-align:left;overflow-wrap:anywhere}.mg-yard{grid-template-columns:repeat(2,1fr)}.mg-tiles.mg-yard button{font-family:inherit;font-size:16px}.mg-yard img{height:72px}.mg-yard b{display:block;font-size:16px;line-height:1.1}.mg-yard button[aria-pressed=true]{border-color:var(--gold);background:#4a1f28}
 .calm .mg-hurry,.calm .mg-ghost .mg-self,.calm .mg-gallops img,.calm .mg-fire path,.calm .mg-bubble{animation:none}
 @media(max-height:680px){.mg-order img{height:58px}.mg-order b{font-size:31px}.mg-larder button{min-height:92px}.mg-larder img{height:54px}.mg-steed img{height:150px}.mg-yard img{height:52px}.mg-stalls li{margin-bottom:5px;padding:3px 8px}.mg-stalls button{min-height:46px}.mg-stalls img{height:42px}.mg-arms .mg-choice{min-height:84px}}
+.mg-full .mg-hearth{top:21rem;left:79rem;width:34rem;height:29rem}.mg-full .mg-taste{top:20rem}.mg-full .mg-taste i{height:22rem}.mg-full .mg-taste small{display:none}
+.mg-deeds.mg-past{opacity:0;transition:opacity .5s 1s}
