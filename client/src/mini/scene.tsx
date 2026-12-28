@@ -1,8 +1,7 @@
-import { type ReactNode, useEffect } from 'react'; import { PLACES, PROPS, sized, spotAt, type HauntedPlace, type Layout } from '../../../shared/haunted'; import type { HauntedChange } from '../../../shared/mini';
+import { type ReactNode, useEffect } from 'react'; import { pictures } from '../courier'; import { PLACES, PROPS, sized, spotAt, type HauntedPlace, type Layout } from '../../../shared/haunted'; import type { HauntedChange } from '../../../shared/mini';
 export const placeOf = (id?: string) => PLACES.find(p => p.id === id) ?? PLACES[0]; const pc = (n: number) => `${(n * 100).toFixed(3)}%`; const prop = (id: string) => `/haunted/props/${id}.webp`, wall = (id: string) => `/haunted/rooms/${id}.webp`;
-const seen = new Set<string>(); const fetchArt = (src: string) => { if (seen.has(src)) return; seen.add(src); const i = new Image(); i.src = src; };
 /** Fetches the props, and the room as soon as it is known, so nothing pops in while people are looking. All props every time, so what is fetched says nothing. */
-export function useHaunted(place?: string) { useEffect(() => { for (const id in PROPS) fetchArt(prop(id)); }, []); useEffect(() => { if (place) fetchArt(wall(place)); }, [place]); }
+export function useHaunted(place?: string) { useEffect(() => { pictures(Object.keys(PROPS).map(prop), true); }, []); useEffect(() => { if (place) pictures([wall(place)], true); }, [place]); }
 /** The room, 16 by 9, with everything in it placed in shares of the picture. The same on the television and on a phone, whatever their size. */
 export const Scene = ({ place, layout, children, look = '' }: { place: HauntedPlace; layout: Layout; children?: ReactNode; look?: string }) => <div className={`mg-scene ${look}`}><img className="mg-wall" src={wall(place.id)} alt="" draggable={false} />{place.slots.map(s => { const p = layout[s.id]; if (!p) return null; const z = sized(s, p); return <img key={`${s.id}-${p}`} className="mg-prop" src={prop(p)} alt="" draggable={false} style={{ left: pc(s.x - z.w / 2), top: pc(s.y - z.h), width: pc(z.w), height: pc(z.h) }} />; })}{children}</div>;
 /** A ring around a place, or a cross on the wall. */

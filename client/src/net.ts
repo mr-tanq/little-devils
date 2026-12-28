@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
-import { beatAt, beats, elapsed } from '../../shared/beats'; import type { Ack, View } from '../../shared/types';
+import { beatAt, beats, elapsed } from '../../shared/beats'; import { hold } from './courier'; import type { Ack, View } from '../../shared/types';
 
 export const socket = io({ autoConnect: true, reconnectionDelay: 400, reconnectionDelayMax: 2500 });
 export const store = { get(k: string) { try { return localStorage.getItem('ld:' + k); } catch { return mem.get(k) ?? null; } }, set(k: string, v: string) { mem.set(k, v); try { localStorage.setItem('ld:' + k, v); } catch { /* private mode */ } }, del(k: string) { mem.delete(k); try { localStorage.removeItem('ld:' + k); } catch { /* private mode */ } } };
@@ -16,16 +16,19 @@ export const past = (): History => { try { const h = JSON.parse(store.get('histo
 /** The mini-games this phone has had the lesson of. */
 export const taught = { get: (): string[] => (store.get('taught') ?? '').split(',').filter(Boolean), keep: (l: string[] = []) => { const all = [...new Set([...taught.get(), ...l])].join(); if (all !== (store.get('taught') ?? '')) store.set('taught', all); } };
 export const go = (p: string) => { history.pushState(null, '', p); dispatchEvent(new PopStateEvent('popstate')); };
-let offset = 0; export const serverNow = () => Date.now() + offset;
+/** How far the clock of the server is ahead. A message that came quickly knows best: one that was held up on the way says a time that has already passed. So the largest of the last minute and a half counts. */
+export const clock = (keep = 90e3) => { let l: { at: number; d: number }[] = []; return (d: number, at: number) => { l = l.filter(x => at - x.at < keep && x.d > d); l.push({ at, d }); return l[0].d; }; };
+const hear = clock(); let offset = 0; export const serverNow = () => Date.now() + offset;
+/** The steps of the mini-games where every moment counts. */ const BUSY = new Set(['sneak', 'burn', 'cook', 'drill', 'play']);
 export type Role = 'tv' | 'player' | 'host';
 export function useRoom(code: string, role: Role, token: string | null, on: boolean) {
   const [view, setView] = useState<View | null>(null); const [online, setOnline] = useState(socket.connected); const [error, setError] = useState<{ text: string; code?: string } | null>(null); const phase = useRef('');
   const attach = useCallback(async () => { if (!on) return; const a = await send('attach', { code, role, token: token ?? undefined }); if (!a.ok) setError({ text: a.error, code: a.code }); else setError(null); }, [code, role, token, on]);
   useEffect(() => {
     if (!on) return; const up = () => { setOnline(true); void attach(); }, down = () => setOnline(false);
-    const got = (v: View) => { if (v.code !== code) return; offset = v.serverNow - Date.now(); phase.current = v.phaseId; prune(v); setView(o => o && o.revision > v.revision ? o : v); }; const gone = (m: string) => { dropPhotos(); setView(null); setError({ text: m, code: 'gone' }); };
+    const got = (v: View) => { if (v.code !== code) return; offset = hear(v.serverNow - Date.now(), performance.now()); phase.current = v.phaseId; hold(BUSY.has(v.mini?.step ?? '')); prune(v); setView(o => o && o.revision > v.revision ? o : v); }; const gone = (m: string) => { dropPhotos(); setView(null); setError({ text: m, code: 'gone' }); };
     socket.on('connect', up); socket.on('disconnect', down); socket.on('view', got); socket.on('gone', gone); if (socket.connected) up();
-    return () => { socket.off('connect', up); socket.off('disconnect', down); socket.off('view', got); socket.off('gone', gone); };
+    return () => { hold(false); socket.off('connect', up); socket.off('disconnect', down); socket.off('view', got); socket.off('gone', gone); };
   }, [attach, code, on]);
   const act = useCallback((type: string, extra: Record<string, unknown> = {}) => send('act', { code, type, phaseId: phase.current || undefined, actionId: Math.random().toString(36).slice(2) + Date.now().toString(36), ...extra }), [code]);
   return { view, online, error, act, retry: attach };
@@ -59,7 +62,8 @@ const prune = (v: View) => { for (const k of [...photos.keys()]) { const [c, id]
 export const dropPhotos = () => { for (const k of [...photos.keys()]) drop(k); for (const [k, p] of portraits) { portraits.delete(k); hung.delete(k); void p.then(x => x && Object.values(x).forEach(u => URL.revokeObjectURL(u))); } };
 /** The private characters come the same way: with the token, never from a public address. All five pictures arrive before any is shown, so a mood never blinks. */
 const PARTS = ['body', 'idle', 'smug', 'sulk', 'shock'] as const; export type PortraitArt = Record<typeof PARTS[number], string>; const portraits = new Map<string, Promise<PortraitArt | null>>(); /** What has already arrived, so that a character in a new scene is there from the first frame. */ const hung = new Map<string, PortraitArt>();
-const fetchPart = async (at: string, token: string) => { for (let n = 0; ; n++) { try { const r = await fetch(at, { headers: { 'x-token': token }, cache: 'no-store' }); if (r.ok) { const u = URL.createObjectURL(await r.blob()); const i = new Image(); i.src = u; try { await i.decode(); } catch { /* older browsers draw it anyway */ } return u; } if (r.status < 500) return null; } catch { /* the Wi-Fi blinked */ } if (n === 5) return null; await new Promise(f => setTimeout(f, 700 * (n + 1))); } };
+/* a menu of portraits is thirty drawings: one after the other, so that the game itself gets through */ let queue: Promise<unknown> = Promise.resolve(); const fetchPart = (at: string, token: string) => { const p = queue.then(() => drawPart(at, token)); queue = p; return p; };
+const drawPart = async (at: string, token: string) => { for (let n = 0; ; n++) { try { const r = await fetch(at, { headers: { 'x-token': token }, cache: 'no-store' }); if (r.ok) { const u = URL.createObjectURL(await r.blob()); const i = new Image(); i.src = u; try { await i.decode(); } catch { /* older browsers draw it anyway */ } return u; } if (r.status < 500) return null; } catch { /* the Wi-Fi blinked */ } if (n === 5) return null; await new Promise(f => setTimeout(f, 700 * (n + 1))); } };
 /** undefined while it is on its way, null when this screen may not have it. */
 export function usePortrait(code: string, token: string | null, id: string | undefined) {
   const [got, set] = useState<{ k: string; art: PortraitArt | null } | null>(null); const k = id && token ? `${code}/${id}` : '';
