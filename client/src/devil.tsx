@@ -1,3 +1,4 @@
+import { pictures } from './courier';
 import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { COLORS } from '../../shared/info';
 import type { Avatar, Portrait, Power, PublicPlayer } from '../../shared/types';
@@ -15,9 +16,9 @@ function Steady({ src }: { src: string }) { const [shown, show] = useState(src);
 /** Backgrounds without finished art borrow the finished stage instead of clashing with it. */
 export const backdrop = (id: string) => files[id]?.final ? art(id) : files['bg/stage']?.final ? art('bg/stage') : art(id);
 /** Fetch the cards and powers early, so none of them pops in halfway through a scene. */
-export const readyArt = () => { for (const [k, a] of Object.entries(files)) if (/^(power|card|mc|award)\/|^fx\/(gloom|streak|bat|exact|dots|stars|sweat|crown)/.test(k)) new Image().src = '/art/' + a.file; };
+export const readyArt = () => { const l: string[] = []; for (const [k, a] of Object.entries(files)) if (/^(power|card|mc|award)\/|^fx\/(gloom|streak|bat|exact|dots|stars|sweat|crown)/.test(k)) l.push('/art/' + a.file); pictures(l); };
 /** The scenery of the big scenes, for the TV only. */
-export const readyStage = () => { for (const f of ['curtain-left', 'curtain-right', 'frame', 'final', 'stage', 'podium', 'recap']) new Image().src = `/art/backgrounds/${f}.webp`; };
+export const readyStage = () => pictures(['curtain-left', 'curtain-right', 'frame', 'stage', 'recap', 'final', 'podium'].map(f => `/art/backgrounds/${f}.webp`), true);
 /** The first of these that is painted. */
 export const stageArt = (...ids: string[]) => backdrop(ids.find(i => files[i]?.final) ?? ids[ids.length - 1]);
 export const finished = (id: string) => !!files[id]?.final;
