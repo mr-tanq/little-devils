@@ -44,3 +44,4 @@
 .mg-flame{flex:1;position:relative;min-height:280px;border:4px solid var(--gold);border-radius:32px;background:radial-gradient(circle,#6d2a0c,#1a0d12 70%);touch-action:none;-webkit-user-select:none;user-select:none}.mg-flame img{height:380px;max-height:62vh;pointer-events:none}.mg-flame b{position:absolute;right:20px;top:12px;font-size:52px;color:var(--gold)}.mg-burnt{background:#1a0d0a;border-color:var(--wrong)}.mg-burnt h2{color:#ff5a3c;font-size:76px}.mg-victims button{min-height:112px}
 .calm .mg-plunge,.calm .mg-boom,.calm .mg-sinks,.calm .mg-doomed,.calm .mg-has .devil,.calm .mg-shakes img,.calm .mg-glare{animation:none}
 @media(max-height:640px){.mg-hold{min-height:200px}.mg-tiles button{min-height:70px}.mg-tiles img{height:76px}.mg-choice{min-height:96px}.mg-flame{min-height:200px}.mg-flame img{height:230px}}
+.mg-door.mg-hush .lead{font-size:4.2rem}
