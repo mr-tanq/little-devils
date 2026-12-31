@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "lib": ["ES2019", "DOM", "DOM.Iterable"], "noEmit": true, "types": ["vite/client"] },
+  "include": ["client/src"]
+}

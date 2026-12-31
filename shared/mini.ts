@@ -30,7 +30,7 @@ export interface DrawingView extends ContestView { id: 'drawing' }
 /** The longest excuse, in letters as people count them. */
 export const EXCUSE = 140;
 /** Cuts a text into what people call letters, so an emoji is one. */
-export const letters = (s: string): string[] => { const S = (Intl as { Segmenter?: typeof Intl.Segmenter }).Segmenter; return S ? Array.from(new S(undefined, { granularity: 'grapheme' }).segment(s), x => x.segment) : [...s]; };
+export const letters = (s: string): string[] => { const S = (Intl as { Segmenter?: new (l: undefined, o: { granularity: 'grapheme' }) => { segment(s: string): Iterable<{ segment: string }> } }).Segmenter; return S ? Array.from(new S(undefined, { granularity: 'grapheme' }).segment(s), x => x.segment) : [...s]; };
 export type HauntedStep = 'title' | 'tutorial' | 'ready' | 'door' | 'look' | 'dark' | 'search' | 'reveal' | 'over' | 'void'; export type HauntedLevel = 'easy' | 'normal' | 'hard';
 /** One thing that is different. A move has two places, where it stood and where it stands. */
 export interface HauntedChange { id: string; kind: 'variant' | 'remove' | 'add' | 'move' | 'replace'; slots: string[] }
