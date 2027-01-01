@@ -86,7 +86,7 @@ function Screen({ v, act, join, calm }: { v: View; act: Act; join: string; calm:
     case 'QUESTION': case 'BLUFF_VOTE': case 'FINAL_QUESTION': case 'LOCKED': return <><Top v={v} timer={v.phase !== 'LOCKED'} /><Ask v={v} /><Strip v={v} mode="wait" /></>;
     case 'REVEAL': case 'FINAL_REVEAL': return <><Top v={v} /><div key={v.phaseId} className={`rwrap b-${beat.name.replace(/\d+/, '')} ${beat.is('verdict') ? 'judged' : ''} ${beat.is('points') ? 'paid' : ''} ${beat.settled ? 'settled' : ''}`}><Tell v={v} beat={beat} line={line} /></div>{v.question!.mechanic !== 'who' && <Strip v={v} mode="deltas" beat={beat} />}</>;
     case 'INTERMISSION': return <DevilsRecap key={v.phaseId} v={v} beat={beat} calm={calm} host={<MC pose={beat.is('stake') ? 'grand-finale' : mien(v, line) ?? (beat.is('before') ? 'idle' : beat.is('m0') ? 'point' : 'suspicious')} line={line} />} />;
-    case 'FINAL_WAGER': return <><Top v={v} timer /><div className="mid centre"><h1 className="title huge">The Last Bargain</h1><p className="lead">The final question is about</p><p className="bigcat">{CATEGORY[v.finalCategory!]}</p><p className="lead">Bet up to 20 points in secret, on your phone. No powers this time.</p></div><Strip v={v} mode="wait" /></>;
+    case 'FINAL_WAGER': return <><Top v={v} timer /><div className="mid centre"><h1 className="title huge">The Last Bargain</h1><p className="lead">The final question is about</p><p className="bigcat">{CATEGORY[v.finalCategory!]}</p><p className="lead">Bet as much as you dare in secret, on your phone. No powers this time.</p></div><Strip v={v} mode="wait" /></>;
     case 'PODIUM': return <Podium v={v} act={act} calm={calm} beat={beat} />;
   }
 }

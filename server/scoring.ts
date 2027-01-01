@@ -3,7 +3,7 @@ import type { Attack, Cast, Power } from '../shared/types.js';
 export const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
 /** 1st, 2nd, 3rd, 4th, 5th, and one point for everybody after that. */
 export const LADDER = [10, 8, 6, 4, 2]; export const rung = (place: number) => LADDER[place - 1] ?? 1;
-export const ORDER = { each: 2, bonus: 2 }, FAKE = { truth: 5, fooled: 2 }, READ = 5, STEAL = 2, DARE = 3, MAX_BET = 20, EXACT = 5;
+export const ORDER = { each: 2, bonus: 2 }, FAKE = { truth: 5, fooled: 2 }, READ = 5, STEAL = 2, DARE = 3, EXACT = 5;
 /** Right answers, in the order the server accepted them. Wrong answers do not take a place. */
 export const firstRight = (accepted: string[], right: ReadonlySet<string>) => new Map(accepted.filter(id => right.has(id)).map((id, i) => [id, i + 1]));
 /** Closest first. Equally close is equally good, and the next one drops: 1, 1, 3. */
@@ -36,7 +36,7 @@ export function bluffScores(options: BluffOption[], votes: Map<string, string>):
 }
 /** Standard competition ranking: 1, 1, 3. */
 export const ranks = (scores: Map<string, number>) => new Map([...scores].map(([id, s]) => [id, 1 + [...scores.values()].filter(o => o > s).length]));
-export const maxWager = (score: number) => Math.min(Math.max(0, score), MAX_BET);
+export const maxWager = (score: number) => Math.max(0, score);
 export const validWager = (n: unknown, score: number): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= maxWager(score);
 
 export interface Intent { by: string; power: Power; target?: string }
